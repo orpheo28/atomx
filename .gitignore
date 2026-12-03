@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tgz
+# Local checks when running from the sources, and the optional tools fetched by `npm run vendor`
+data/
+vendor/
+.env
+.env.*
+.DS_Store

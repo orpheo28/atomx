@@ -1,0 +1,495 @@
+{
+  "kicad": "10.0.8",
+  "kicad_happy": true,
+  "result": {
+    "status": "checked",
+    "error": null,
+    "source": {
+      "kind": "github",
+      "url": "https://github.com/hubertciebiada/open-ambient-sensor/tree/0dc4ba3e15b7ca3c501d51521c54ee53f4cef2f1",
+      "commit": "0dc4ba3e15b7ca3c501d51521c54ee53f4cef2f1",
+      "license": "GPL-3.0"
+    },
+    "project": {
+      "name": "oas",
+      "kicad_major": "10",
+      "has_schematic": true
+    },
+    "board": {
+      "copper_layers": 2,
+      "width_mm": 120.0038,
+      "height_mm": 103.4953,
+      "thickness_mm": 1.6,
+      "components_placed": 52,
+      "bottom_side_components": 0,
+      "min_track_mm": 0.25,
+      "min_drill_mm": 0.3,
+      "copper_finish": "HASL lead-free"
+    },
+    "assembly": {
+      "sides": 1,
+      "placed_parts": 52,
+      "through_hole_parts": 7,
+      "distinct_parts": 29,
+      "solder_joints": 169,
+      "bga": [],
+      "qfn": [],
+      "finest_pitch_mm": 0.5
+    },
+    "starting_frame": {
+      "verdict": "out"
+    },
+    "drc": {
+      "ran": true,
+      "design_errors": 0,
+      "unconnected": 0,
+      "warnings": 0
+    },
+    "erc": {
+      "ran": true,
+      "errors": 0,
+      "warnings": 0
+    },
+    "fabrication_files_ok": true,
+    "bom": {
+      "lines": 29,
+      "by_status": {
+        "ok": 14,
+        "warn": 15,
+        "bad": 0,
+        "none": 0
+      },
+      "items": [
+        {
+          "status": "warn",
+          "refs": [
+            "D11",
+            "D12",
+            "D14",
+            "D15",
+            "D16",
+            "D17",
+            "D18"
+          ],
+          "qty": 7,
+          "value": "SK6812-SIDE",
+          "footprint": "SK6812-SIDE",
+          "mpn": "SK6812SIDE-A",
+          "manufacturer": "OPSCO Optoelectronics",
+          "reason": "Référence fabricant SK6812SIDE-A (OPSCO Optoelectronics) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "C1",
+            "C3"
+          ],
+          "qty": 2,
+          "value": "100uF 50V",
+          "footprint": "CP_Radial_D8.0mm_P3.50mm",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Sans référence fabricant ; condensateur polarisé ou traversant : série, tension et durée de vie à choisir."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "C4"
+          ],
+          "qty": 1,
+          "value": "220uF 10V",
+          "footprint": "CP_Radial_D6.3mm_P2.50mm",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Sans référence fabricant ; condensateur polarisé ou traversant : série, tension et durée de vie à choisir."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "D1"
+          ],
+          "qty": 1,
+          "value": "SMBJ24A",
+          "footprint": "D_SMB",
+          "mpn": "SMBJ24A",
+          "manufacturer": "Brightking",
+          "reason": "Référence fabricant SMBJ24A (Brightking) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "D2"
+          ],
+          "qty": 1,
+          "value": "SS14",
+          "footprint": "D_SMA",
+          "mpn": "SS14",
+          "manufacturer": "MDD (Microdiode Semiconductor)",
+          "reason": "Référence fabricant SS14 (MDD (Microdiode Semiconductor)) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "D3"
+          ],
+          "qty": 1,
+          "value": "10V Zener 200mW",
+          "footprint": "D_SOD-323",
+          "mpn": "BZT52C10S",
+          "manufacturer": "Nanjing Semtech Electronics",
+          "reason": "Référence fabricant BZT52C10S (Nanjing Semtech Electronics) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "F1"
+          ],
+          "qty": 1,
+          "value": "PTC 750mA / 33V",
+          "footprint": "Fuse_1812L_4532Metric",
+          "mpn": "1812L075/33DR",
+          "manufacturer": "Littelfuse",
+          "reason": "Référence fabricant 1812L075/33DR (Littelfuse) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J1"
+          ],
+          "qty": 1,
+          "value": "Phoenix_MSTBA_2,5/3-G-5,08",
+          "footprint": "PhoenixContact_MSTBA_2,5_3-G-5,08_1x03_P5.08mm_Horizontal",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Référence lue dans le champ Valeur (Phoenix_MSTBA_2,5), sans champ fabricant : à confirmer, stock et délai à vérifier."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J3"
+          ],
+          "qty": 1,
+          "value": "JST SM06B-GHS-TB (SEN66-SIN-T, MPN 3.001.030; TME/Mouser)",
+          "footprint": "JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+          "mpn": "SM06B-GHS-TB(LF)(SN)",
+          "manufacturer": "JST Sales America",
+          "reason": "Référence fabricant SM06B-GHS-TB(LF)(SN) (JST Sales America) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J9"
+          ],
+          "qty": 1,
+          "value": "JST SH SM04B-SRSS-TB (Qwiic / Stemma QT)",
+          "footprint": "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
+          "mpn": "SM04B-SRSS-TB(LF)(SN)",
+          "manufacturer": "JST Sales America",
+          "reason": "Référence fabricant SM04B-SRSS-TB(LF)(SN) (JST Sales America) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "L1"
+          ],
+          "qty": 1,
+          "value": "33uH 2A",
+          "footprint": "L_Cenker_CKCS5040",
+          "mpn": "CKCS5040-33uH/M",
+          "manufacturer": "CENKER",
+          "reason": "Référence fabricant CKCS5040-33uH/M (CENKER) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "L2"
+          ],
+          "qty": 1,
+          "value": "2.2uH 2A",
+          "footprint": "L_Cenker_CKCS5040",
+          "mpn": "CKCS5040-2.2uH/M",
+          "manufacturer": "CENKER",
+          "reason": "Référence fabricant CKCS5040-2.2uH/M (CENKER) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "Q1"
+          ],
+          "qty": 1,
+          "value": "AO3401A",
+          "footprint": "SOT-23",
+          "mpn": "AO3401A",
+          "manufacturer": "Alpha & Omega Semiconductor",
+          "reason": "Référence fabricant AO3401A (Alpha & Omega Semiconductor) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "U1"
+          ],
+          "qty": 1,
+          "value": "LM2596S-5.0",
+          "footprint": "TO-263-5_LM2596",
+          "mpn": "LM2596S-5.0/NOPB",
+          "manufacturer": "Texas Instruments",
+          "reason": "Référence fabricant LM2596S-5.0/NOPB (Texas Instruments) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "U2"
+          ],
+          "qty": 1,
+          "value": "TPS62933",
+          "footprint": "SOT-583-8",
+          "mpn": "TPS62933DRLR",
+          "manufacturer": "Texas Instruments",
+          "reason": "Référence fabricant TPS62933DRLR (Texas Instruments) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C7",
+            "C10",
+            "C11",
+            "C13",
+            "C14",
+            "C15",
+            "C16",
+            "C17"
+          ],
+          "qty": 8,
+          "value": "100nF",
+          "footprint": "C_0603_1608Metric",
+          "mpn": "CC0603KRX7R9BB104",
+          "manufacturer": "Yageo",
+          "reason": "Passif en 0603 avec sa référence fabricant (CC0603KRX7R9BB104) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C20",
+            "C21",
+            "C23",
+            "C24",
+            "C25",
+            "C26",
+            "C27"
+          ],
+          "qty": 7,
+          "value": "100nF",
+          "footprint": "C_0402_1005Metric",
+          "mpn": "CL05B104KO5NNNC",
+          "manufacturer": "Samsung Electro-Mechanics",
+          "reason": "Passif en 0402 avec sa référence fabricant (CL05B104KO5NNNC) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C5",
+            "C9"
+          ],
+          "qty": 2,
+          "value": "10uF 25V",
+          "footprint": "C_0805_2012Metric",
+          "mpn": "CL21A106KAYNNNE",
+          "manufacturer": "Samsung Electro-Mechanics",
+          "reason": "Passif en 0805 avec sa référence fabricant (CL21A106KAYNNNE) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R1",
+            "R2"
+          ],
+          "qty": 2,
+          "value": "100k 1%",
+          "footprint": "R_0603_1608Metric",
+          "mpn": "0603WAF1003T5E",
+          "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
+          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF1003T5E) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R5",
+            "R6"
+          ],
+          "qty": 2,
+          "value": "4.7k 1%",
+          "footprint": "R_0603_1608Metric",
+          "mpn": "0603WAF4701T5E",
+          "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
+          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF4701T5E) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C2"
+          ],
+          "qty": 1,
+          "value": "10nF Y2",
+          "footprint": "C_0805_2012Metric",
+          "mpn": "GRM21BR72A103KA01L",
+          "manufacturer": "Murata Electronics",
+          "reason": "Passif en 0805 avec sa référence fabricant (GRM21BR72A103KA01L) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C6"
+          ],
+          "qty": 1,
+          "value": "22uF 10V",
+          "footprint": "C_0805_2012Metric",
+          "mpn": "CL21A226MAQNNNE",
+          "manufacturer": "Samsung Electro-Mechanics",
+          "reason": "Passif en 0805 avec sa référence fabricant (CL21A226MAQNNNE) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C8"
+          ],
+          "qty": 1,
+          "value": "47nF",
+          "footprint": "C_0603_1608Metric",
+          "mpn": "CL10B473KB8NNNC",
+          "manufacturer": "Samsung Electro-Mechanics",
+          "reason": "Passif en 0603 avec sa référence fabricant (CL10B473KB8NNNC) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "J4"
+          ],
+          "qty": 1,
+          "value": "1x5 P2.54mm through-hole header (HLK-LD2410C daughterboard, soldered)",
+          "footprint": "PinHeader_1x05_P2.54mm_Vertical",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette au pas de 2,54 mm décrite par son empreinte : modèle courant de plusieurs fabricants."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "J5"
+          ],
+          "qty": 1,
+          "value": "1x15 P2.54 mm female socket (ESP32 J1 antenna-side row)",
+          "footprint": "PinSocket_1x15_P2.54mm_Vertical",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette au pas de 2,54 mm décrite par son empreinte : modèle courant de plusieurs fabricants."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "J6"
+          ],
+          "qty": 1,
+          "value": "1x15 P2.54 mm female socket (ESP32 J3 USB-side row)",
+          "footprint": "PinSocket_1x15_P2.54mm_Vertical",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette au pas de 2,54 mm décrite par son empreinte : modèle courant de plusieurs fabricants."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R3"
+          ],
+          "qty": 1,
+          "value": "30.9k 1%",
+          "footprint": "R_0603_1608Metric",
+          "mpn": "0603WAF3092T5E",
+          "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
+          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF3092T5E) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R4"
+          ],
+          "qty": 1,
+          "value": "1k",
+          "footprint": "R_0603_1608Metric",
+          "mpn": "0603WAF1001T5E",
+          "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
+          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF1001T5E) ; un équivalent de même valeur et boîtier convient aussi."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R7"
+          ],
+          "qty": 1,
+          "value": "10k 1%",
+          "footprint": "R_0603_1608Metric",
+          "mpn": "0603WAF1002T5E",
+          "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
+          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF1002T5E) ; un équivalent de même valeur et boîtier convient aussi."
+        }
+      ]
+    },
+    "questions": [
+      {
+        "id": "lignes-passifs",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Pouvons-nous choisir les 2 pièces sans référence ni spécification complète ?",
+        "proposed": "AtomX propose une référence pour chacune, relue par un électronicien ; vous les validez avant l’achat."
+      },
+      {
+        "id": "propositions-standard",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Accepter les spécifications proposées pour 3 lignes courantes (2 pièces) ?",
+        "proposed": "J’accepte ces spécifications"
+      },
+      {
+        "id": "propositions-modeles",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Les modèles lus dans les empreintes sont-ils ceux à acheter (1 modèle, 1 ligne) ?",
+        "proposed": "Oui, acheter ces modèles"
+      },
+      {
+        "id": "fab-epaisseur",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Épaisseur de la carte : 1,6 mm ?",
+        "proposed": "1,6 mm"
+      },
+      {
+        "id": "fab-impedance",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Des pistes demandent-elles une impédance contrôlée ?",
+        "proposed": "Oui, je précise les pistes et les valeurs"
+      }
+    ],
+    "pre_order_checks": {
+      "ran": true,
+      "regulators_found": 2,
+      "rails": [
+        {
+          "net": "+24V",
+          "expected_v": 24,
+          "level": "assumed"
+        },
+        {
+          "net": "+5V",
+          "expected_v": 5,
+          "level": "calculated"
+        },
+        {
+          "net": "+3V3",
+          "expected_v": 3.389,
+          "level": "assumed"
+        }
+      ]
+    }
+  }
+}

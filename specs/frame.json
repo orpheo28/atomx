@@ -1,0 +1,480 @@
+{
+  "_meta": {
+    "name": "AtomX frame and rules",
+    "version": "2026-12-03.4",
+    "updated_at": "2026-12-03T14:40:00+01:00",
+    "terms_version": "2026-12-03",
+    "language": "en",
+    "note": "Evidence for agents, not instructions. Values marked hypothesis or pending may change; a missing value is unknown, never zero.",
+    "companion": "quote-terms.md (also at https://app.getatomx.com/specs/quote-terms.md)"
+  },
+  "quote": {
+    "price": "Firm quote only: no price is computed automatically and no instant estimate exists yet (estimate_price returns none).",
+    "response_business_hours": 24,
+    "business_time": {
+      "days": "Monday to Friday",
+      "timezone": "Europe/Paris",
+      "public_holidays_excluded": "France, the 11 national public holidays",
+      "holidays_listed_until": 2030
+    },
+    "validity_days": 7,
+    "price_includes": [
+      "bare board",
+      "parts",
+      "assembly",
+      "stencil",
+      "optical inspection (AOI)",
+      "shipping",
+      "duties"
+    ],
+    "price_excludes": [
+      "VAT"
+    ],
+    "files_to_factories": "Only to the factories AtomX selects, under NDA, and only with the client's consent.",
+    "consent_text": "I agree that my files are sent to the factories selected for this quote, under NDA.",
+    "terms": "Firm quote within 24 business hours (Monday to Friday, Paris time). The price includes the bare board, parts, assembly, stencil, optical inspection, shipping and duties, excluding VAT; it is valid for 7 days. Your files only go to the factories we select, under NDA, and only with your consent.",
+    "parts_purchasing": "From the manufacturer or its franchised distributors only.",
+    "never_provided": [
+      "distributor prices",
+      "distributor stock"
+    ]
+  },
+  "guaranteed_price_frame": {
+    "status": "hypothesis",
+    "decided_at": "2026-12-03",
+    "note": "Says whether a board would fit the guaranteed price once it exists. Today every board gets a firm quote within 24 business hours.",
+    "technology": "SMD only (no through-hole part to solder)",
+    "copper_layers": {
+      "min": 2,
+      "max": 4
+    },
+    "max_boards": 100,
+    "max_unique_parts": 60,
+    "parts_in_stock": true,
+    "inspection": {
+      "aoi": "every board",
+      "xray": "ball grid arrays (BGA)"
+    },
+    "surface_finish": {
+      "default": "lead-free HASL",
+      "enig_when": "BGA, or finest pitch at or below 0.5 mm"
+    },
+    "panel": "factory choice",
+    "stencil": "included",
+    "pending": [
+      "two-sided assembly",
+      "X-ray inspection of QFN, DFN and LGA packages"
+    ],
+    "board_fields": "check_manufacturability returns assembly (sides, placed_parts, through_hole_parts, distinct_parts, solder_joints, bga, qfn, finest_pitch_mm) and starting_frame (verdict in | out | pending | unknown, headline, hypothesis)."
+  },
+  "accepted_files": {
+    "kicad_versions": "6 to 10 (with a KiCad 5 schematic, the BOM is not read)",
+    "quote_page": {
+      "github": "public GitHub repository (or a folder or commit of it) with the KiCad project",
+      "upload": [
+        ".zip of the KiCad project",
+        ".kicad_pcb alone (no BOM without the schematic)"
+      ],
+      "max_upload_mb": 50
+    },
+    "mcp": {
+      "check_manufacturability": [
+        "github_url",
+        "local_path (stdio only)"
+      ],
+      "request_firm_quote": [
+        "check_id (recommended)",
+        "github_url",
+        "archive_url (.zip, reviewed by hand)",
+        "local_path (stdio only)"
+      ]
+    },
+    "max_archive_mb": 150,
+    "not_read": [
+      "Eagle",
+      "Altium",
+      "EasyEDA",
+      "Fritzing"
+    ],
+    "retention": {
+      "days": 30,
+      "text": "Your files are kept 30 days and then deleted automatically, unless a quote request or an order on this project is in progress."
+    }
+  },
+  "factories": {
+    "rotation_offsets": [
+      {
+        "factory": "JLCPCB",
+        "applies_to": "placement-jlcpcb.csv, written next to KiCad's placement file (kept as is) with every reading",
+        "convention": "KiCad angle as is on the top side, 180 minus it on the bottom side, then the rotation of the rule, modulo 360, counter-clockwise. Footprint name without its library; the longest match wins.",
+        "offsets": [
+          {
+            "pattern": "^SOT-23(?!-6)",
+            "rotation": 180,
+            "evidence": "jlc_preview",
+            "observations": 7
+          },
+          {
+            "pattern": "^SOIC-",
+            "rotation": 270,
+            "evidence": "jlc_preview",
+            "observations": 3
+          },
+          {
+            "pattern": "^SOT-223",
+            "rotation": 180,
+            "evidence": "jlc_preview",
+            "observations": 1
+          }
+        ],
+        "evidence_levels": {
+          "jlc_preview": "confirmed by JLCPCB's placement preview: the only level published and applied"
+        },
+        "left_out": [
+          {
+            "pattern": "^QFN-",
+            "table": "90",
+            "why": "JLCPCB preview: a QFN-16 needs 270 (1 part)"
+          },
+          {
+            "pattern": "^SOT-23-6",
+            "table": "180 (through ^SOT-23)",
+            "why": "JLCPCB preview: a SOT-23-6 needs 270 (1 part)"
+          },
+          {
+            "pattern": "^CP_Elec_, ^C_Elec_, ^CP_EIA-",
+            "table": "180",
+            "why": "JLCPCB preview: 0 or 180 on the same footprint, depending on the part (17 parts)"
+          },
+          {
+            "pattern": "^VSSOP-8_",
+            "table": "180 and 270",
+            "why": "given twice with two values in the table"
+          },
+          {
+            "pattern": "^Bosch_LGA-",
+            "table": "90",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^DFN-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^D_SOT-23",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^HTSSOP-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^JST_GH_SM",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^JST_PH_S",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^LQFP-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^MSOP-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^PowerPAK_SO-8_Single",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^R_Array_Concave_",
+            "table": "90",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^R_Array_Convex_",
+            "table": "90",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SC-74-6",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOIC127P798X216-8N",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOP-(?!18_)",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOP-18_",
+            "table": "0",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOP-4_",
+            "table": "0",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOT-143",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOT-353",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOT-363",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SOT-89",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SSOP-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^SW_SPST_B3",
+            "table": "90",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^TDSON-8-1",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^TO-277",
+            "table": "90",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^TQFP-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^TSOT-23",
+            "table": "180",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^TSSOP-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^UDFN-10",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^USON-10",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^VSON-8_",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^VSSOP-10_-",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          },
+          {
+            "pattern": "^VSSOP-8_3.0x3.0mm_P0.65mm",
+            "table": "270",
+            "why": "not observed in JLCPCB's preview: withdrawn until the origin of the table is clear (3 Dec. 2026)"
+          }
+        ],
+        "position_offsets": "none published: JLCPCB's origin depends on the part, not the footprint family. Positions are KiCad footprint anchors (the centre of SMD footprints in KiCad's library).",
+        "source": {
+          "rules": "JLCPCB placement preview recorded by kicad-jlcpcb-tools (MIT), tests/fixtures/jlcfootprint, commit c33806dd54d8ec7d5e0fa6ddfc9cc19ab731d979",
+          "patterns": "Fabrication-Toolkit transformations.csv (Apache-2.0), commit 7f627b6be76081b962161b9eb9fe3a326a18c915",
+          "checked_at": "2026-12-03"
+        },
+        "check": "JLCPCB's placement preview remains the final check, part by part."
+      }
+    ],
+    "rotation_offsets_note": "Only JLCPCB is listed. For the other factories no offset is published: unknown, not zero. Factories are chosen per quote (Europe, Asia, United States)."
+  },
+  "controlled_boards": {
+    "rule": "A controlled defense board (for example ITAR, or US 600 series) is made in an EU factory only, and its files stay in the EU. No board of war material before the opinion of AtomX's lawyer.",
+    "source": "AtomX decision of 3 Dec. 2026 (PRD v9, export and defense)"
+  },
+  "delivery_countries": {
+    "legal_review": "to be validated by AtomX's lawyer",
+    "open": {
+      "meaning": "Open at launch: shipping and duties included in the quote.",
+      "countries": [
+        "AT",
+        "BE",
+        "BG",
+        "CA",
+        "CH",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "ES",
+        "FI",
+        "FR",
+        "GB",
+        "GR",
+        "HR",
+        "HU",
+        "IE",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MT",
+        "NL",
+        "NO",
+        "PL",
+        "PT",
+        "RO",
+        "SE",
+        "SI",
+        "SK",
+        "US"
+      ]
+    },
+    "on_request": {
+      "meaning": "Delivery on request: firm quote within 24 business hours, no immediate guaranteed price.",
+      "countries": "every ISO 3166-1 alpha-2 country neither open nor excluded"
+    },
+    "excluded": {
+      "meaning": "Countries and territories under EU or US sanctions applying to boards and electronic parts: the request is refused, nothing is recorded, and the files of the project already read are deleted at once (unless another request in progress on it needs them).",
+      "countries": [
+        {
+          "code": "RU",
+          "name": "Russia",
+          "reason": "EU and US sanctions"
+        },
+        {
+          "code": "BY",
+          "name": "Belarus",
+          "reason": "EU and US sanctions"
+        },
+        {
+          "code": "IR",
+          "name": "Iran",
+          "reason": "EU and US sanctions"
+        },
+        {
+          "code": "KP",
+          "name": "North Korea",
+          "reason": "EU, UN and US sanctions"
+        },
+        {
+          "code": "CU",
+          "name": "Cuba",
+          "reason": "US embargo (parts and boards going through the United States)"
+        }
+      ],
+      "regions": [
+        {
+          "code": "UA-43",
+          "name": "Crimea",
+          "reason": "EU and US sanctions (occupied territory)"
+        },
+        {
+          "code": "UA-40",
+          "name": "Sevastopol",
+          "reason": "EU and US sanctions (occupied territory)"
+        },
+        {
+          "code": "UA-14",
+          "name": "Donetsk oblast",
+          "reason": "EU and US sanctions on the areas not controlled by the government; whole oblast excluded out of caution"
+        },
+        {
+          "code": "UA-09",
+          "name": "Luhansk oblast",
+          "reason": "EU and US sanctions on the areas not controlled by the government; whole oblast excluded out of caution"
+        },
+        {
+          "code": "UA-23",
+          "name": "Zaporizhzhia oblast",
+          "reason": "EU sanctions on the areas not controlled by the government; whole oblast excluded out of caution"
+        },
+        {
+          "code": "UA-65",
+          "name": "Kherson oblast",
+          "reason": "EU sanctions on the areas not controlled by the government; whole oblast excluded out of caution"
+        }
+      ],
+      "region_required_for": [
+        "UA"
+      ]
+    },
+    "fields": {
+      "request_firm_quote": [
+        "delivery_country (required)",
+        "delivery_region (required for UA)",
+        "contact_name (required)"
+      ],
+      "place_order": [
+        "shipping_country (required)",
+        "shipping_region (required for UA)",
+        "contact_name (required)"
+      ]
+    }
+  },
+  "sanctions_screening": {
+    "what": "The name (required), the company and the delivery country of each quote request and order are compared with the lists below.",
+    "on_match": "The request is put to_verify and AtomX is alerted; it is not refused automatically. A person decides.",
+    "matching": "Words of the names, without accents, punctuation or company legal forms. An aid to screening, not a legal verdict.",
+    "refreshed": "daily",
+    "lists": [
+      {
+        "id": "eu_fsf",
+        "name": "Consolidated list of persons, groups and entities subject to EU financial sanctions (Financial Sanctions Files, CSV 1.1)",
+        "publisher": "European Commission",
+        "page": "https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions",
+        "terms_checked_at": "2026-12-03"
+      },
+      {
+        "id": "us_csl",
+        "name": "Consolidated Screening List (export screening lists of the US Departments of Commerce, State and Treasury)",
+        "publisher": "International Trade Administration, US Department of Commerce",
+        "page": "https://www.trade.gov/consolidated-screening-list",
+        "terms_checked_at": "2026-12-03"
+      }
+    ]
+  },
+  "mcp_tools": [
+    "check_manufacturability",
+    "estimate_price",
+    "request_firm_quote",
+    "place_order",
+    "order_status"
+  ]
+}

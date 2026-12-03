@@ -1,0 +1,64 @@
+{
+  "name": "atomx-mcp",
+  "version": "0.3.0",
+  "mcpName": "io.github.getatomx/atomx",
+  "description": "Get your circuit board made from your AI agent: reads your KiCad project on your machine (BOM, DRC, ERC, pre-order checks), prices it per factory, requests a firm quote and orders. MCP server for Claude Code, Codex, Cursor and any MCP client.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "atomx-mcp": "dist/stdio.js"
+  },
+  "main": "dist/server.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getatomx/atomx.git",
+    "directory": "packages/mcp"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "pcb",
+    "pcba",
+    "kicad",
+    "electronics",
+    "manufacturing",
+    "claude"
+  ],
+  "scripts": {
+    "start": "node src/stdio.ts",
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test test/local.test.ts test/stdio.test.ts test/skill.test.ts",
+    "inspector": "npx -y @modelcontextprotocol/inspector node src/stdio.ts",
+    "check-publish": "node scripts/check-publish.ts",
+    "prepublishOnly": "npm run check-publish && npm run typecheck && npm test && npm run build",
+    "pack-test": "node scripts/pack-test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "fflate": "^0.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@atomx/check": "*",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  },
+  "homepage": "https://app.getatomx.com/docs",
+  "bugs": {
+    "url": "https://github.com/getatomx/atomx/issues"
+  },
+  "author": "AtomX contributors",
+  "exports": {
+    ".": "./dist/server.js"
+  }
+}

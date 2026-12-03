@@ -1,0 +1,4 @@
+{
+  "extends": "../packages/mcp/tsconfig.json",
+  "include": ["*.ts"]
+}

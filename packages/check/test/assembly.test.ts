@@ -1,0 +1,82 @@
+// Assembly price variables read from the board, and the starting frame of the guaranteed price (synthetic boards).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readKicadPcb } from '../src/analysis/pcb.ts';
+import { assemblyFacts, startingFrame, type AssemblyFacts } from '../src/analysis/assembly.ts';
+
+const pad = (num: string, x: number, y: number, w = 0.25, h = 0.8, shape = 'roundrect', type = 'smd', layers = '"F.Cu" "F.Paste" "F.Mask"') =>
+  `(pad "${num}" ${type} ${shape} (at ${x} ${y}) (size ${w} ${h}) (layers ${layers}))`;
+const qfnPads = Array.from({ length: 8 }, (_, i) => pad(String(i + 1), -1.75 + i * 0.5, 2)).join(' ') + ' ' + pad('9', 0, 0, 2.6, 2.6, 'rect') + ' ' + pad('9', 0.6, 0.6, 1, 1, 'rect', 'smd', '"F.Paste"');
+const balls = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'].map((n, i) => pad(n, (i % 3) * 0.8, Math.floor(i / 3) * 0.8, 0.4, 0.4, 'circle')).join(' ');
+const shunt = [pad('1', -1.5, 0, 1.2, 2), pad('2', 1.5, 0, 1.2, 2), pad('3', -0.9, 0.3, 0.3, 0.3), pad('4', 0.9, 0.3, 0.3, 0.3)].join(' ');
+
+const BOARD = `(kicad_pcb (version 20260206) (generator "pcbnew")
+  (layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user))
+  (footprint "Package_DFN_QFN:QFN-8_2x2mm_P0.5mm" (layer "F.Cu") (attr smd) (property "Reference" "U1") ${qfnPads})
+  (footprint "Package_BGA:BGA-9_3x3" (layer "F.Cu") (attr smd) (property "Reference" "U2") ${balls})
+  (footprint "Resistor_SMD:R_2512_Shunt" (layer "F.Cu") (attr smd) (property "Reference" "R9") ${shunt})
+  (footprint "Resistor_SMD:R_0603" (layer "B.Cu") (attr smd) (property "Reference" "R1") ${pad('1', -0.8, 0, 0.8, 0.95)} ${pad('2', 0.8, 0, 0.8, 0.95)})
+  (footprint "Resistor_SMD:R_0603" (layer "F.Cu") (attr smd dnp) (property "Reference" "R2") ${pad('1', -0.8, 0)} ${pad('2', 0.8, 0)})
+  (footprint "Connector:Header_1x02" (layer "F.Cu") (attr through_hole) (property "Reference" "J1") ${pad('1', 0, 0, 1.7, 1.7, 'circle', 'thru_hole', '"*.Cu" "*.Mask"')} ${pad('2', 2.54, 0, 1.7, 1.7, 'circle', 'thru_hole', '"*.Cu" "*.Mask"')})
+  (footprint "MountingHole:M3" (layer "F.Cu") (attr through_hole exclude_from_bom) (property "Reference" "H1") ${pad('', 0, 0, 3.2, 3.2, 'circle', 'np_thru_hole', '"*.Cu" "*.Mask"')})
+  (footprint "TestPoint:Pad" (layer "F.Cu") (attr exclude_from_pos_files exclude_from_bom) (property "Reference" "TP1") ${pad('1', 0, 0, 1, 1, 'circle')})
+  (gr_rect (start 0 0) (end 40 25) (layer "Edge.Cuts"))
+)`;
+
+test('assembled parts, sides, solder joints, ball grid and QFN packages, finest pitch', () => {
+  const a = readKicadPcb(BOARD).assembly;
+  // DNP, mounting hole and test pad are not assembled.
+  assert.deepEqual([a.mounted, a.top, a.bottom, a.smd, a.tht], [5, 4, 1, 4, 1]);
+  // QFN: 8 pins + thermal pad (its paste-only window is not a joint); BGA 9 balls; shunt 4; resistor 2; header 2.
+  assert.deepEqual([a.solder_joints, a.smd_joints, a.tht_joints], [9 + 9 + 4 + 2 + 2, 24, 2]);
+  assert.deepEqual(a.bga_refs, ['U2']);
+  assert.deepEqual(a.qfn_refs, ['U1']);
+  // 0.5 mm between QFN pins; the shunt's sense pads (0.6 mm from its main pads) are not a pitch.
+  assert.equal(a.finest_pitch_mm, 0.5);
+  assert.equal(a.finest_pitch_ref, 'U1');
+});
+
+test('KiCad 5 boards: through-hole parts without attr, references in fp_text', () => {
+  const a = readKicadPcb(`(kicad_pcb (version 20171130) (layers (0 F.Cu signal) (31 B.Cu signal))
+  (module Header (layer F.Cu) (fp_text reference J1 (at 0 0)) (pad 1 thru_hole circle (at 0 0) (size 1.7 1.7) (layers *.Cu *.Mask)) (pad 2 thru_hole circle (at 2.54 0) (size 1.7 1.7) (layers *.Cu *.Mask)))
+  (module Logo (layer F.Cu) (attr virtual) (fp_text reference G1 (at 0 0)))
+)`).assembly;
+  assert.deepEqual([a.mounted, a.tht, a.solder_joints, a.tht_joints], [1, 1, 2, 2]);
+});
+
+const facts = (patch: Partial<AssemblyFacts> = {}): AssemblyFacts => ({
+  width_mm: 50, height_mm: 30, copper_layers: 4, thickness_mm: 1.6, sides: 1, top_parts: 40, bottom_parts: 0, placed_parts: 40, smd_parts: 40,
+  through_hole_parts: 0, distinct_parts: 25, solder_joints: 200, smd_joints: 200, tht_joints: 0, bga: [], qfn: [], finest_pitch_mm: 0.65, finest_pitch_ref: 'U1', sources: [], ...patch,
+});
+
+test('starting frame: in, with HASL, AOI, panel and stencil', () => {
+  const f = startingFrame(facts(), 50);
+  assert.equal(f.verdict, 'in');
+  assert.match(f.headline, /sous réserve du stock/);
+  assert.ok(f.includes.includes('Finition HASL sans plomb.'));
+  assert.ok(f.includes.includes('Pochoir compris.'));
+});
+
+test('starting frame: out, and why', () => {
+  const f = startingFrame(facts({ copper_layers: 6, through_hole_parts: 3, distinct_parts: 75 }), 250);
+  assert.equal(f.verdict, 'out');
+  assert.match(f.headline, /6 couches de cuivre/);
+  assert.match(f.headline, /3 composants traversants à souder/);
+  assert.match(f.headline, /75 références différentes/);
+  assert.match(f.headline, /250 cartes demandées/);
+});
+
+test('starting frame: two sides and QFN X-ray are pending; BGA and fine pitch bring X-ray and ENIG', () => {
+  const f = startingFrame(facts({ sides: 2, bottom_parts: 12, qfn: ['U3'], bga: ['U7'], finest_pitch_mm: 0.4, finest_pitch_ref: 'U3' }));
+  assert.equal(f.verdict, 'pending');
+  assert.match(f.headline, /deux faces assemblées et rayons X des QFN/);
+  assert.ok(f.includes.some((i) => /^Rayons X pour le boîtier à billes \(U7\)/.test(i)));
+  assert.ok(f.includes.some((i) => /^Finition ENIG/.test(i)));
+  assert.equal(startingFrame(facts({ finest_pitch_mm: 0.5 })).includes.find((i) => i.startsWith('Finition')), 'Finition ENIG : pas de 0,5 mm (U1).');
+});
+
+test('starting frame: unknown without the board, and assemblyFacts on an analysis without assembly data', () => {
+  const f = assemblyFacts({ board: null, bom: null });
+  assert.equal(f.placed_parts, null);
+  assert.equal(startingFrame(f).verdict, 'unknown');
+});

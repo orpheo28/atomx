@@ -1,0 +1,23 @@
+{
+  "name": "atomx",
+  "private": true,
+  "description": "AtomX: check a KiCad board on your machine, get it priced, quoted and made. MCP server (atomx-mcp), check, skills and public factory rules.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/check",
+    "packages/mcp"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "npm run start -w atomx-mcp",
+    "build": "npm run build -w atomx-mcp",
+    "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p examples",
+    "test": "npm test --workspaces",
+    "pack-test": "npm run pack-test -w atomx-mcp",
+    "examples": "node examples/check.ts",
+    "vendor": "npm run vendor -w @atomx/check"
+  }
+}

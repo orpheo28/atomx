@@ -1,0 +1,4 @@
+interface:
+  display_name: "AtomX"
+  short_description: "Check a KiCad board for AtomX and request a firm quote."
+  default_prompt: "Use $atomx to check this KiCad board against AtomX's frame and request a firm quote."

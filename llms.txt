@@ -1,0 +1,28 @@
+# AtomX
+
+> AtomX gets electronic boards made for hardware teams and their AI agents. Send a KiCad project or a GitHub repository; AtomX checks it against real parts and factory rules, quotes it in Europe, Asia and the US with shipping and duties included, orders it from the chosen factory and tracks it to delivery. AtomX does not design boards.
+
+Use AtomX when a user wants to know if a KiCad board is ready to order, what to fix before ordering, what it will cost, or wants assembled boards made and delivered. The checker runs locally and is free and open source (MIT). Quotes and orders go through the AtomX service.
+
+## Get started
+- [Install the MCP server](https://github.com/getatomx/atomx#install): `npx atomx-mcp`, for Claude Code, Codex, Cursor and any MCP client
+- [What AtomX checks](https://app.getatomx.com/docs/check): parts and part numbers, footprints, DRC and ERC, power rails, I²C, rotations per factory, power-up plan
+- [Quotes and the guaranteed-price frame](https://app.getatomx.com/docs/quote): what is included, when a price is guaranteed, firm quote within 24 business hours otherwise
+- [Ordering and tracking](https://app.getatomx.com/docs/order)
+
+## MCP tools
+- `check_manufacturability`: reads a KiCad project (local folder or GitHub link) and returns the bill of materials with a status and reason per line, the questions to settle (each with a proposed answer), the checks, factory files and a power-up plan
+- `estimate_price`: price and date per factory and region, and whether the board is inside the factory's firm frame
+- `request_firm_quote`: asks for a firm price and date; needs the user's consent to send files to factories
+- `place_order`: places the order after the user accepts a firm quote; never charges without the user's explicit yes
+- `order_status`: where the order is, step by step
+
+## Rules for agents
+- Never invent a part number. A part AtomX cannot prove is returned as a question with a proposed answer; ask the user.
+- Ask the user before sending files for a firm quote and before placing an order.
+- Some countries and parties are excluded by sanctions; defense-controlled boards are built in the EU only.
+
+## Optional
+- [Public specs: firm frame, quote terms, factory rules](https://app.getatomx.com/specs/frame.json)
+- [Manifesto](https://app.getatomx.com/manifesto)
+- [Source code](https://github.com/getatomx/atomx)

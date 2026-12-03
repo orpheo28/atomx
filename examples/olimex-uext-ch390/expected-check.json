@@ -1,0 +1,336 @@
+{
+  "kicad": "10.0.8",
+  "kicad_happy": true,
+  "result": {
+    "status": "checked",
+    "error": null,
+    "source": {
+      "kind": "github",
+      "url": "https://github.com/OLIMEX/UEXT-CH390/tree/3482be5431e20c475a6c3001b68c04df6a78bc60/HARDWARE/UEXT-CH390_Rev.A",
+      "commit": "3482be5431e20c475a6c3001b68c04df6a78bc60",
+      "license": "MIT"
+    },
+    "project": {
+      "name": "UEXT-CH390_Rev_A",
+      "kicad_major": "10",
+      "has_schematic": true
+    },
+    "board": {
+      "copper_layers": 2,
+      "width_mm": 21,
+      "height_mm": 50,
+      "thickness_mm": 1.6,
+      "components_placed": 14,
+      "bottom_side_components": 0,
+      "min_track_mm": 0.1778,
+      "min_drill_mm": 0.3,
+      "copper_finish": null
+    },
+    "assembly": {
+      "sides": 1,
+      "placed_parts": 23,
+      "through_hole_parts": 3,
+      "distinct_parts": 11,
+      "solder_joints": 90,
+      "bga": [],
+      "qfn": [
+        "U1"
+      ],
+      "finest_pitch_mm": 0.4
+    },
+    "starting_frame": {
+      "verdict": "out"
+    },
+    "drc": {
+      "ran": true,
+      "design_errors": 0,
+      "unconnected": 0,
+      "warnings": 34
+    },
+    "erc": {
+      "ran": true,
+      "errors": 3,
+      "warnings": 20
+    },
+    "fabrication_files_ok": true,
+    "bom": {
+      "lines": 16,
+      "by_status": {
+        "ok": 6,
+        "warn": 4,
+        "bad": 1,
+        "none": 5
+      },
+      "items": [
+        {
+          "status": "bad",
+          "refs": [
+            "LAN1"
+          ],
+          "qty": 1,
+          "value": "RJLBC-060TC1(LPJ4013EDNL)",
+          "footprint": "RJLBC-060TC1",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Deux références possibles dans le fichier (RJLBC-060TC1 ou LPJ4013EDNL) : à trancher avant l’achat."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "pUEXT1"
+          ],
+          "qty": 1,
+          "value": "SH1.0-10P-180D",
+          "footprint": "BM10B-SRSS-TB",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Référence lue dans le champ Valeur (SH1.0-10P-180D), sans champ fabricant : à confirmer, stock et délai à vérifier."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "Q1"
+          ],
+          "qty": 1,
+          "value": "ABM8-25.000MHZ-D2Y-T/3225",
+          "footprint": "TSX-3.2x2.5mm_GND(3)",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Référence lue dans le champ Valeur (ABM8-25.000MHZ-D2Y-T), sans champ fabricant : à confirmer, stock et délai à vérifier."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "U1"
+          ],
+          "qty": 1,
+          "value": "CH390D",
+          "footprint": "QFN-20_3x3_Pitch_0.4mm",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Référence lue dans le champ Valeur (CH390D), sans champ fabricant : à confirmer, stock et délai à vérifier."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "UEXT1"
+          ],
+          "qty": 1,
+          "value": "P-B-V-10-LF",
+          "footprint": "GBH-254-SMT-10",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Référence lue dans le champ Valeur (P-B-V-10-LF), sans champ fabricant : à confirmer, stock et délai à vérifier."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C2",
+            "C6"
+          ],
+          "qty": 2,
+          "value": "100nF/10V/20%/X5R/C0402",
+          "footprint": "C_0402_5MIL_DWS",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C3",
+            "C7"
+          ],
+          "qty": 2,
+          "value": "1uF/6.3V/10%/X5R/C0402",
+          "footprint": "C_0402_5MIL_DWS",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R1",
+            "R2"
+          ],
+          "qty": 2,
+          "value": "2.2k/R0402",
+          "footprint": "R_0402_5MIL_DWS",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C1"
+          ],
+          "qty": 1,
+          "value": "1nF/2000V/10%/X7R/C1206",
+          "footprint": "C_1206_5MIL_DWS_ISO",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (1206) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C5"
+          ],
+          "qty": 1,
+          "value": "10uF/6.3V/20%/X5R/C0402",
+          "footprint": "C_0402_5MIL_DWS",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R3"
+          ],
+          "qty": 1,
+          "value": "10k/R0402",
+          "footprint": "R_0402_5MIL_DWS",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "none",
+          "refs": [
+            "C8",
+            "C9"
+          ],
+          "qty": 2,
+          "value": "NA/C0402",
+          "footprint": "C_0402_5MIL_DWS",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Valeur « NA/C0402 » : noté non monté par l’auteur (convention à confirmer) ; rien à acheter."
+        },
+        {
+          "status": "none",
+          "refs": [
+            "FID1",
+            "FID2"
+          ],
+          "qty": 2,
+          "value": "Fiducial",
+          "footprint": "Fiducial1x3",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+        },
+        {
+          "status": "none",
+          "refs": [
+            "FID3",
+            "FID4"
+          ],
+          "qty": 2,
+          "value": "Fiducial",
+          "footprint": "Fiducial1x3_Paste",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+        },
+        {
+          "status": "none",
+          "refs": [
+            "MH1",
+            "MH2"
+          ],
+          "qty": 2,
+          "value": "Mounting_Hole_NPTH",
+          "footprint": "Mounting_Hole_Drill-3.3mm_Clerance-7mm",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+        },
+        {
+          "status": "none",
+          "refs": [
+            "C4"
+          ],
+          "qty": 1,
+          "value": "NA(100nF/10V/20%/X5R/C0402)",
+          "footprint": "C_0402_5MIL_DWS",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Valeur « NA(100nF/10V/20%/X5R/C0402) » : noté non monté par l’auteur (convention à confirmer) ; rien à acheter."
+        }
+      ]
+    },
+    "questions": [
+      {
+        "id": "projet-variante",
+        "topic": "projet",
+        "blocking": false,
+        "title": "Quelle variante de la carte fabriquer ?",
+        "proposed": "Variante par défaut"
+      },
+      {
+        "id": "ligne-alt-1-LAN1",
+        "topic": "nomenclature",
+        "blocking": true,
+        "title": "Quelle référence acheter pour LAN1 ?",
+        "proposed": "Celle qui est disponible au moment de l’achat"
+      },
+      {
+        "id": "propositions-standard",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Accepter les spécifications proposées pour 6 lignes courantes (6 pièces) ?",
+        "proposed": "J’accepte ces spécifications"
+      },
+      {
+        "id": "propositions-pieces",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Les pièces nommées dans le champ Valeur sont-elles celles à acheter (4 pièces, 4 lignes) ?",
+        "proposed": "Oui, acheter ces pièces"
+      },
+      {
+        "id": "fab-finition",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Quelle finition du cuivre ?",
+        "proposed": "ENIG"
+      },
+      {
+        "id": "fab-masque",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Quelle couleur de vernis (masque de soudure) ?",
+        "proposed": "Vert"
+      },
+      {
+        "id": "fab-epaisseur",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Épaisseur de la carte : 1,6 mm ?",
+        "proposed": "1,6 mm"
+      },
+      {
+        "id": "fab-impedance",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Des pistes demandent-elles une impédance contrôlée ?",
+        "proposed": "Non"
+      }
+    ],
+    "pre_order_checks": {
+      "ran": true,
+      "regulators_found": 0,
+      "rails": [
+        {
+          "net": "+3.3V",
+          "expected_v": 3.3,
+          "level": "assumed"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,173 @@
+// Local mode (`npx atomx-mcp`): what leaves the machine. A fake AtomX service records every call. A price sends the
+// price variables and the BOM lines only (no reference designator, no path, no name); a firm quote sends the files only
+// with the user's consent, and only the KiCad files of the folder; an excluded destination sends nothing; a check of
+// this machine is answered here; the service's own errors reach the agent as they are.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { unzipSync } from 'fflate';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { SqliteStore, type BomLine } from '@atomx/check';
+import { createAtomxServer } from '../src/server.ts';
+import { apiUrl, DEFAULT_API_URL, httpService, ServiceError, zipProject, type AtomxService } from '../src/remote.ts';
+
+type Call = { tool: string; body: unknown; zip?: Uint8Array | null };
+
+function fakeService(fail: ServiceError | null = null): AtomxService & { calls: Call[] } {
+  const calls: Call[] = [];
+  const guard = () => { if (fail) throw fail; };
+  return {
+    url: 'https://atomx.test',
+    calls,
+    async estimate(body) { calls.push({ tool: 'estimate', body }); guard(); return { status: 'estimate_unavailable', estimates: [], reason: 'No factory price grid is connected to AtomX yet, so no instant estimate is given.', price: null, currency: null, firm_quote: 'terms', next_tool: 'request_firm_quote' }; },
+    async quote(fields, project) { calls.push({ tool: 'quote', body: fields, zip: project?.zip ?? null }); guard(); return { quote_request_id: 'AQ-20261203-ABCDEFGHJK', status: 'received', delivery_status: 'open', response_target: '2026-12-04T17:00:00.000Z', terms: 'terms', consent_recorded: 'consent', project: 'p', web_url: null, bringup_plan_url: null, message: 'ok', next_tool: 'order_status' }; },
+    async order(fields) { calls.push({ tool: 'order', body: fields }); guard(); return { order_intent_id: 'AO-20261203-ABCDEFGHJK', status: 'pending_atomx_confirmation', executed: false, charged: false, quote_status: 'received', quote: null, delivery_status: 'open', message: 'ok' }; },
+    async status(id) { calls.push({ tool: 'status', body: id }); guard(); return { id, kind: 'quote', status: 'received', status_meaning: '', created_at: '', updated_at: '', parent_id: null, web_url: null, quote: null, response_target: null, terms: null, check: null, linked: [], history: [] }; },
+  };
+}
+
+const line = (o: Partial<BomLine>): BomLine => ({
+  refs: ['R1'], qty: 1, value: '10k', footprint: 'R_0402_1005Metric', footprint_lib: 'Resistor_SMD', dnp: false, mpn: null, manufacturer: null, lcsc: null,
+  distributors: [], package: '0402', status: 'ok', label: '', reason: '', cause: 'passive_standard', prefill: null as unknown as BomLine['prefill'], ...o,
+});
+
+/** A folder with a KiCad project and files that must never leave the machine. */
+function projectFolder(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'atomx-local-projet-'));
+  writeFileSync(join(dir, 'secret-board.kicad_pro'), '{}');
+  writeFileSync(join(dir, 'secret-board.kicad_pcb'), '(kicad_pcb (version 20240108))');
+  writeFileSync(join(dir, 'secret-board.kicad_sch'), '(kicad_sch (version 20231120))');
+  writeFileSync(join(dir, '.env'), 'TOKEN=never');
+  writeFileSync(join(dir, 'notes-privees.txt'), 'never');
+  mkdirSync(join(dir, 'firmware'));
+  writeFileSync(join(dir, 'firmware', 'main.c'), 'int main(){}');
+  return dir;
+}
+
+async function connect(service: AtomxService) {
+  const store = new SqliteStore(mkdtempSync(join(tmpdir(), 'atomx-local-')));
+  const server = createAtomxServer({ store, transport: 'stdio', allowLocalPaths: true, publicUrl: null, service });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'local-test', version: '1' });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const folder = projectFolder();
+  // A check made on this machine (the reading itself is covered by the core tests and the local run on real projects).
+  const analysis = {
+    project: { name: 'secret-board', kicad_major: '8', has_schematic: true },
+    board: { copper_layers: 2, outline_mm: { width: 40, height: 30 }, thickness_mm: 1.6, fab: { copper_finish: null }, stats: null,
+      assembly: { mounted: 3, top: 3, bottom: 0, smd: 3, tht: 0, solder_joints: 10, smd_joints: 10, tht_joints: 0, bga_refs: [], qfn_refs: [], finest_pitch_mm: 0.5, finest_pitch_ref: 'U1' } },
+    bom: { lines: [line({ refs: ['R1', 'R2'], qty: 2 }), line({ refs: ['U1'], value: 'ESP32-C3', footprint: 'QFN-32', mpn: 'ESP32-C3', manufacturer: 'Espressif', status: 'warn' })], summary: { purchased_lines: 2, lines: 2, by_status: { bad: 0, warn: 1, ok: 1, none: 0 }, mpn_share: 0.5 } },
+    questions: [], limits: [], fabrication: { ok: true }, drc: { ran: false, design_errors: 0, unconnected: 0, design_warnings: 0, types: [] },
+  };
+  const check = await store.create('check', 'checked', { input: { kind: 'local', path: folder }, steps: [], analysis, source: { kind: 'local', url: null, commit: null, license: null } });
+  const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args });
+  return { store, client, call, checkId: check.id, folder, close: async () => { await client.close(); await store.close(); } };
+}
+
+const quoteArgs = (checkId: string, o: Record<string, unknown> = {}) => ({ check_id: checkId, quantity: 10, delivery_country: 'fr', contact_name: 'Local Test', consent_files_to_factories: true, ...o });
+
+test('the service address: ATOMX_API_URL, else https://app.getatomx.com', () => {
+  assert.equal(DEFAULT_API_URL, 'https://app.getatomx.com');
+  assert.equal(apiUrl({}), 'https://app.getatomx.com');
+  assert.equal(apiUrl({ ATOMX_API_URL: 'http://localhost:3100/' }), 'http://localhost:3100');
+  assert.equal(apiUrl({ ATOMX_API_URL: 'not a url' }), 'https://app.getatomx.com');
+});
+
+test('a price sends the price variables and the BOM lines only', async () => {
+  const s = fakeService();
+  const { call, checkId, folder, close } = await connect(s);
+  const r = await call('estimate_price', { check_id: checkId, quantity: 10, delivery_country: 'de' });
+  assert.ok(!r.isError, JSON.stringify(r.content));
+  const out = r.structuredContent as { status: string; sent_to_atomx: string };
+  assert.equal(out.status, 'estimate_unavailable');
+  assert.match(out.sent_to_atomx, /^Price variables .* and 2 BOM line\(s\) .* No file\.$/);
+  assert.equal(s.calls.length, 1);
+  const body = s.calls[0].body as { variables: Record<string, unknown>; bom: Record<string, unknown>[]; quantity: number; delivery_country: string };
+  assert.equal(body.quantity, 10);
+  assert.equal(body.delivery_country, 'DE');
+  assert.equal(body.variables.smd_joints, 10);
+  assert.equal(body.variables.finish, 'ENIG', 'pitch of 0.5 mm: ENIG by the AtomX rule');
+  assert.deepEqual(Object.keys(body.bom[0]).sort(), ['footprint', 'manufacturer', 'mpn', 'qty', 'status', 'value']);
+  const sent = JSON.stringify(body);
+  for (const secret of ['secret-board', folder, 'R1', 'U1']) assert.ok(!sent.includes(`"${secret}"`) && !sent.includes(folder), `${secret} must not leave the machine`);
+  await close();
+});
+
+test('a firm quote: nothing without consent; with it, the KiCad files of the folder only', async () => {
+  const s = fakeService();
+  const { call, checkId, folder, close } = await connect(s);
+  const no = await call('request_firm_quote', quoteArgs(checkId, { consent_files_to_factories: false }));
+  assert.equal(no.isError, true);
+  assert.match(JSON.stringify(no.content), /no file sent/);
+  assert.equal(s.calls.length, 0, 'nothing reached AtomX');
+
+  const r = await call('request_firm_quote', quoteArgs(checkId, { answers: { 'q-1': 'yes' } }));
+  assert.ok(!r.isError, JSON.stringify(r.content));
+  const out = r.structuredContent as { quote_request_id: string; files_sent: string };
+  assert.equal(out.quote_request_id, 'AQ-20261203-ABCDEFGHJK');
+  assert.match(out.files_sent, new RegExp(`^3 KiCad file\\(s\\) of the folder ${folder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} .*with the user's consent\\.$`));
+  const sentFields = s.calls[0].body as Record<string, unknown>;
+  assert.equal(sentFields.check_id, null, 'a check id of this machine means nothing to AtomX');
+  assert.equal(sentFields.consent_files_to_factories, true);
+  assert.deepEqual(sentFields.answers, { 'q-1': 'yes' });
+  assert.ok(!JSON.stringify(sentFields).includes(folder), 'the local path is not sent');
+  const names = Object.keys(unzipSync(s.calls[0].zip!)).sort();
+  assert.deepEqual(names, ['secret-board.kicad_pcb', 'secret-board.kicad_pro', 'secret-board.kicad_sch']);
+  await close();
+});
+
+test('a GitHub project is not uploaded: AtomX reads the same commit', async () => {
+  const s = fakeService();
+  const { store, call, close } = await connect(s);
+  const gh = await store.create('check', 'checked', { input: { kind: 'github', url: 'https://github.com/o/r' }, steps: [], source: { kind: 'github', url: 'https://github.com/o/r/tree/0123456789abcdef0123456789abcdef01234567', commit: '0123456789abcdef0123456789abcdef01234567' } });
+  const r = await call('request_firm_quote', quoteArgs(gh.id));
+  assert.match((r.structuredContent as { files_sent: string }).files_sent, /^No file from this machine/);
+  assert.equal((s.calls[0].body as { github_url: string }).github_url, 'https://github.com/o/r/tree/0123456789abcdef0123456789abcdef01234567');
+  assert.equal(s.calls[0].zip, null);
+  await close();
+});
+
+test('an excluded destination sends nothing', async () => {
+  const s = fakeService();
+  const { call, checkId, close } = await connect(s);
+  const r = await call('request_firm_quote', quoteArgs(checkId, { delivery_country: 'RU' }));
+  assert.equal(r.isError, true);
+  assert.match(JSON.stringify(r.content), /Nothing was sent to AtomX/);
+  assert.equal(s.calls.length, 0);
+  await close();
+});
+
+test('order and status: a check of this machine is answered here, the rest by AtomX', async () => {
+  const s = fakeService();
+  const { call, checkId, close } = await connect(s);
+  const local = await call('order_status', { id: checkId });
+  assert.ok(!local.isError, JSON.stringify(local.content));
+  assert.equal((local.structuredContent as { kind: string }).kind, 'check');
+  assert.equal(s.calls.length, 0);
+  const remote = await call('order_status', { id: 'AQ-20261203-ABCDEFGHJK' });
+  assert.equal((remote.structuredContent as { status: string }).status, 'received');
+  const o = await call('place_order', { quote_request_id: 'AQ-20261203-ABCDEFGHJK', shipping_country: 'FR', contact_name: 'Local Test' });
+  assert.equal((o.structuredContent as { charged: boolean }).charged, false);
+  assert.deepEqual(s.calls.map((c) => c.tool), ['status', 'order']);
+  await close();
+});
+
+test('the service unreachable or refusing: the agent gets the reason, no price is made up', async () => {
+  const { call, checkId, close } = await connect(fakeService(new ServiceError('The AtomX service at https://atomx.test could not be reached (TypeError). Nothing was sent or recorded; no price is given without it.', null)));
+  const r = await call('estimate_price', { check_id: checkId, quantity: 10 });
+  assert.equal(r.isError, true);
+  assert.match(JSON.stringify(r.content), /no price is given without it/);
+  await close();
+  // The real client against an address where nothing listens.
+  const http = httpService('http://127.0.0.1:9', 'test');
+  await assert.rejects(http.status('AQ-20261203-ABCDEFGHJK'), /could not be reached/);
+});
+
+test('zipProject keeps the KiCad files and refuses an empty folder', () => {
+  const z = zipProject(projectFolder());
+  assert.equal(z.files, 3);
+  assert.throws(() => zipProject(mkdtempSync(join(tmpdir(), 'atomx-vide-'))), /No KiCad file/);
+});

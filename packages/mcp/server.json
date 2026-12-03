@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.getatomx/atomx",
+  "title": "AtomX",
+  "description": "Check a KiCad board on your machine, then get it priced, quoted and made by AtomX.",
+  "version": "0.3.0",
+  "websiteUrl": "https://app.getatomx.com/docs",
+  "repository": {
+    "url": "https://github.com/getatomx/atomx",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "atomx-mcp",
+      "version": "0.3.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ATOMX_API_URL",
+          "description": "The AtomX service (default https://app.getatomx.com)",
+          "isRequired": false
+        },
+        {
+          "name": "ATOMX_DATA_DIR",
+          "description": "Where the local checks are kept (default ~/.atomx)",
+          "isRequired": false
+        },
+        {
+          "name": "ATOMX_KICAD_CLI",
+          "description": "Path to kicad-cli when KiCad is not in a standard place",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

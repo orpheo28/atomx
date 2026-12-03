@@ -1,0 +1,28 @@
+{
+  "name": "@atomx/check",
+  "version": "0.3.0",
+  "private": true,
+  "description": "AtomX Check: reads a KiCad project on your machine (BOM, questions, DRC, ERC, pre-order checks, bring-up plan, files per factory). Bundled into atomx-mcp.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./store": "./src/store/index.ts",
+    "./analysis": "./src/analysis/index.ts",
+    "./terms": "./src/terms.ts",
+    "./countries": "./src/countries.ts",
+    "./api": "./src/api.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test test/*.test.ts",
+    "vendor": "node scripts/kicad-happy.ts && node scripts/ibom.ts"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

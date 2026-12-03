@@ -1,0 +1,399 @@
+{
+  "kicad": "10.0.8",
+  "kicad_happy": true,
+  "result": {
+    "status": "checked",
+    "error": null,
+    "source": {
+      "kind": "github",
+      "url": "https://github.com/mlab-modules/DRV10987V01/tree/14b91fe28b9e17e4d5cdd061c51c0d766386c3e1",
+      "commit": "14b91fe28b9e17e4d5cdd061c51c0d766386c3e1",
+      "license": null
+    },
+    "project": {
+      "name": "DRV10987V01",
+      "kicad_major": "7",
+      "has_schematic": true
+    },
+    "board": {
+      "copper_layers": 2,
+      "width_mm": 50.292,
+      "height_mm": 40.132,
+      "thickness_mm": 1.6,
+      "components_placed": 24,
+      "bottom_side_components": 19,
+      "min_track_mm": 0.25,
+      "min_drill_mm": 0.2,
+      "copper_finish": null
+    },
+    "assembly": {
+      "sides": 2,
+      "placed_parts": 30,
+      "through_hole_parts": 11,
+      "distinct_parts": 18,
+      "solder_joints": 121,
+      "bga": [],
+      "qfn": [],
+      "finest_pitch_mm": 0.65
+    },
+    "starting_frame": {
+      "verdict": "out"
+    },
+    "drc": {
+      "ran": true,
+      "design_errors": 18,
+      "unconnected": 0,
+      "warnings": 3
+    },
+    "erc": {
+      "ran": true,
+      "errors": 4,
+      "warnings": 1
+    },
+    "fabrication_files_ok": true,
+    "bom": {
+      "lines": 20,
+      "by_status": {
+        "ok": 8,
+        "warn": 10,
+        "bad": 0,
+        "none": 2
+      },
+      "items": [
+        {
+          "status": "warn",
+          "refs": [
+            "D1"
+          ],
+          "qty": 1,
+          "value": "BZV55C-5,6V",
+          "footprint": "D_SMA",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Référence lue dans le champ Valeur (BZV55C-5,6V), sans champ fabricant : à confirmer, stock et délai à vérifier."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "IC1"
+          ],
+          "qty": 1,
+          "value": "DRV10987DPWPR",
+          "footprint": "TSSOP-24_4.4x7.8mm_P0.65mm_PowerPAD",
+          "mpn": "DRV10987DPWPR",
+          "manufacturer": "Texas Instruments",
+          "reason": "Référence fabricant DRV10987DPWPR (Texas Instruments) : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J2"
+          ],
+          "qty": 1,
+          "value": "I2C",
+          "footprint": "Straight_2x05",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J3"
+          ],
+          "qty": 1,
+          "value": "HEADER_2x04_PARALLEL",
+          "footprint": "Straight_2x04",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J5"
+          ],
+          "qty": 1,
+          "value": "AUX",
+          "footprint": "Straight_2x03",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J6"
+          ],
+          "qty": 1,
+          "value": "MOTOR",
+          "footprint": "Straight_2x03",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J10"
+          ],
+          "qty": 1,
+          "value": "PWR",
+          "footprint": "Straight_2x03",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J11"
+          ],
+          "qty": 1,
+          "value": "WAGO",
+          "footprint": "TerminalBlock_WAGO_236-102_1x02_P5.00mm_45Degree",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Modèle lu dans l’empreinte : WAGO 236-102 (lu dans l’empreinte), 2 contacts, pas 5,00 mm ; à confirmer."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "J12"
+          ],
+          "qty": 1,
+          "value": "WAGO",
+          "footprint": "TerminalBlock_WAGO_236-103_1x03_P5.00mm_45Degree",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Modèle lu dans l’empreinte : WAGO 236-103 (lu dans l’empreinte), 3 contacts, pas 5,00 mm ; à confirmer."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "L1"
+          ],
+          "qty": 1,
+          "value": "47uH DE0703-47",
+          "footprint": "L_Ferrocore_DLG-0703",
+          "mpn": "DE0703-47",
+          "manufacturer": null,
+          "reason": "Référence fabricant DE0703-47 : stock et délai à vérifier (aucun distributeur interrogé)."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C1",
+            "C6",
+            "C7"
+          ],
+          "qty": 3,
+          "value": "10uF",
+          "footprint": "C_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "qty": 3,
+          "value": "4k7",
+          "footprint": "R_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0805) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C3",
+            "C8"
+          ],
+          "qty": 2,
+          "value": "100nF",
+          "footprint": "C_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C4",
+            "C5"
+          ],
+          "qty": 2,
+          "value": "1uF",
+          "footprint": "C_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C2"
+          ],
+          "qty": 1,
+          "value": "10nF",
+          "footprint": "C_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "D2"
+          ],
+          "qty": 1,
+          "value": "GREEN",
+          "footprint": "LED_1206_2",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "LED en 1206, couleur indiquée (« GREEN ») : modèle courant de plusieurs fabricants."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R6"
+          ],
+          "qty": 1,
+          "value": "160R",
+          "footprint": "R_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0805) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R7"
+          ],
+          "qty": 1,
+          "value": "100R",
+          "footprint": "R_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passif décrit par sa valeur et son boîtier (0805) : un équivalent de plusieurs fabricants convient."
+        },
+        {
+          "status": "none",
+          "refs": [
+            "M1",
+            "M2",
+            "M3",
+            "M4"
+          ],
+          "qty": 4,
+          "value": "HOLE M3",
+          "footprint": "MountingHole_3mm",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+        },
+        {
+          "status": "none",
+          "refs": [
+            "R4",
+            "R5"
+          ],
+          "qty": 2,
+          "value": "DNF",
+          "footprint": "R_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Valeur « DNF » : noté non monté par l’auteur (convention à confirmer) ; rien à acheter."
+        }
+      ]
+    },
+    "questions": [
+      {
+        "id": "lignes-passifs",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Pouvons-nous choisir les 5 pièces sans référence ni spécification complète ?",
+        "proposed": "AtomX propose une référence pour chacune, relue par un électronicien ; vous les validez avant l’achat."
+      },
+      {
+        "id": "propositions-standard",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Accepter les spécifications proposées pour 8 lignes courantes (8 pièces) ?",
+        "proposed": "J’accepte ces spécifications"
+      },
+      {
+        "id": "propositions-pieces",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Les pièces nommées dans le champ Valeur sont-elles celles à acheter (1 pièce, 1 ligne) ?",
+        "proposed": "Oui, acheter ces pièces"
+      },
+      {
+        "id": "propositions-modeles",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Les modèles lus dans les empreintes sont-ils ceux à acheter (2 modèles, 2 lignes) ?",
+        "proposed": "Oui, acheter ces modèles"
+      },
+      {
+        "id": "drc-erreurs",
+        "topic": "drc",
+        "blocking": false,
+        "title": "Les 18 erreurs du contrôle des règles (DRC) sont-elles voulues ?",
+        "proposed": "À relire par l’électronicien d’AtomX"
+      },
+      {
+        "id": "fab-finition",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Quelle finition du cuivre ?",
+        "proposed": "HASL sans plomb"
+      },
+      {
+        "id": "fab-masque",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Quelle couleur de vernis (masque de soudure) ?",
+        "proposed": "Vert"
+      },
+      {
+        "id": "fab-epaisseur",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Épaisseur de la carte : 1,6 mm ?",
+        "proposed": "1,6 mm"
+      },
+      {
+        "id": "fab-impedance",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Des pistes demandent-elles une impédance contrôlée ?",
+        "proposed": "Non"
+      },
+      {
+        "id": "assemblage-faces",
+        "topic": "assemblage",
+        "blocking": false,
+        "title": "Assembler les composants des deux faces ?",
+        "proposed": "Oui, les deux faces"
+      }
+    ],
+    "pre_order_checks": {
+      "ran": true,
+      "regulators_found": 1,
+      "rails": [
+        {
+          "net": "+5V",
+          "expected_v": 5,
+          "level": "assumed"
+        }
+      ]
+    }
+  }
+}
