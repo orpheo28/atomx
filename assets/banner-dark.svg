@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="AtomX. Electronics factories, orderable by AI agents. check, quote, order, track.">
+<rect x="0.5" y="0.5" width="1279" height="359" rx="16" fill="#0C0F16" stroke="#252B3B"/>
+<path d="M 0 318 H 380 l 24 -24 H 600" fill="none" stroke="#252B3B" stroke-width="2"/>
+<circle cx="604" cy="294" r="5" fill="#0C0F16" stroke="#343C52" stroke-width="2"/>
+<path d="M 0 330 H 480 l 24 -24 H 700" fill="none" stroke="#252B3B" stroke-width="2"/>
+<circle cx="704" cy="306" r="5" fill="#0C0F16" stroke="#343C52" stroke-width="2"/>
+<path d="M 0 342 H 320 l 24 -24 H 540" fill="none" stroke="#252B3B" stroke-width="2"/>
+<circle cx="544" cy="318" r="5" fill="#0C0F16" stroke="#343C52" stroke-width="2"/>
+<text x="80" y="104" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500" fill="#8D94A8" text-anchor="start" letter-spacing="1.5">OPEN SOURCE  ·  MIT  ·  MCP SERVER</text>
+<text x="76" y="186" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="92" font-weight="700" fill="#EDEFF5" text-anchor="start" letter-spacing="-3">AtomX</text>
+<text x="80" y="234" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="400" fill="#B4BACB" text-anchor="start" >Electronics factories, orderable by AI agents.</text>
+<rect x="80" y="258" width="262" height="38" rx="8" fill="#131722" stroke="#343C52"/>
+<text x="98" y="283" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="500" fill="#8D94A8" text-anchor="start" >$</text>
+<text x="116" y="283" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600" fill="#9DB2F2" text-anchor="start" >npx -y atomx-mcp</text>
+<path d="M 800 92 V 278" stroke="#343C52" stroke-width="2"/>
+<circle cx="800" cy="92" r="15" fill="#131722" stroke="#9DB2F2" stroke-width="2"/>
+<text x="800" y="97" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#9DB2F2" text-anchor="middle" >1</text>
+<text x="834" y="98" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#EDEFF5" text-anchor="start" >check</text>
+<text x="928" y="98" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >parts, footprints, DRC, ERC, questions</text>
+<circle cx="800" cy="154" r="15" fill="#131722" stroke="#9DB2F2" stroke-width="2"/>
+<text x="800" y="159" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#9DB2F2" text-anchor="middle" >2</text>
+<text x="834" y="160" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#EDEFF5" text-anchor="start" >quote</text>
+<text x="928" y="160" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >a firm price and date, delivered</text>
+<circle cx="800" cy="216" r="15" fill="#131722" stroke="#9DB2F2" stroke-width="2"/>
+<text x="800" y="221" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#9DB2F2" text-anchor="middle" >3</text>
+<text x="834" y="222" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#EDEFF5" text-anchor="start" >order</text>
+<text x="928" y="222" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >one approval, an exact total</text>
+<circle cx="800" cy="278" r="15" fill="#131722" stroke="#9DB2F2" stroke-width="2"/>
+<text x="800" y="283" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#9DB2F2" text-anchor="middle" >4</text>
+<text x="834" y="284" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#EDEFF5" text-anchor="start" >track</text>
+<text x="928" y="284" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >every step until delivery</text>
+</svg>

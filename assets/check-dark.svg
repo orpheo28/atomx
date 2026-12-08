@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" role="img" aria-label="An AI agent checks the Olimex UEXT-CH390 board with AtomX: 16 BOM lines, 1 to specify, 4 to check; DRC 0 errors, ERC 3 errors; 8 questions, 1 blocking; firm quote within 24 business hours.">
+<rect x="0.5" y="0.5" width="999" height="659" rx="14" fill="#131722" stroke="#343C52"/>
+<path d="M 0.5 44 V 14.5 a 14 14 0 0 1 14 -14 H 985.5 a 14 14 0 0 1 14 14 V 44 Z" fill="#0F121A"/>
+<line x1="0" y1="44" x2="1000" y2="44" stroke="#252B3B"/>
+<circle cx="24" cy="22" r="6" fill="#E5534B" opacity="0.85"/>
+<circle cx="44" cy="22" r="6" fill="#D9A33A" opacity="0.85"/>
+<circle cx="64" cy="22" r="6" fill="#4FA05A" opacity="0.85"/>
+<text x="500.0" y="27" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500" fill="#8D94A8" text-anchor="middle" >your agent  ·  atomx-mcp</text>
+<text x="36" y="84" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="700" fill="#9DB2F2" text-anchor="start" >›</text>
+<text x="58" y="84" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="500" fill="#EDEFF5" text-anchor="start" >Check OLIMEX/UEXT-CH390 Rev. A with AtomX, then quote 25 boards to France.</text>
+<circle cx="41" cy="117" r="5" fill="#5CCB8E"/>
+<text x="58" y="122" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="600" fill="#B4BACB" text-anchor="start" >atomx · check_manufacturability</text>
+<text x="964" y="122" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#8D94A8" text-anchor="end" >read with KiCad 10.0.8  ·  on this machine</text>
+<rect x="58" y="144" width="80" height="28" rx="6" fill="#0F121A" stroke="#252B3B"/><text x="69" y="163" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >2 layers</text>
+<rect x="146" y="144" width="95" height="28" rx="6" fill="#0F121A" stroke="#252B3B"/><text x="157" y="163" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >21 × 50 mm</text>
+<rect x="249" y="144" width="131" height="28" rx="6" fill="#0F121A" stroke="#252B3B"/><text x="260" y="163" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >23 placed parts</text>
+<rect x="388" y="144" width="138" height="28" rx="6" fill="#0F121A" stroke="#252B3B"/><text x="399" y="163" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >90 solder joints</text>
+<rect x="534" y="144" width="160" height="28" rx="6" fill="#0F121A" stroke="#252B3B"/><text x="545" y="163" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >finest pitch 0.4 mm</text>
+<rect x="702" y="144" width="73" height="28" rx="6" fill="#0F121A" stroke="#252B3B"/><text x="713" y="163" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >QFN: U1</text>
+<text x="58" y="214" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" fill="#EDEFF5" text-anchor="start" >Bill of materials</text>
+<text x="200" y="214" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8D94A8" text-anchor="start" >16 lines</text>
+<clipPath id="bar"><rect x="58" y="226" width="906" height="12" rx="6"/></clipPath><g clip-path="url(#bar)">
+<rect x="58.0" y="226" width="339.8" height="12" fill="#5CCB8E"/>
+<rect x="397.8" y="226" width="226.5" height="12" fill="#E9B062"/>
+<rect x="624.2" y="226" width="56.6" height="12" fill="#F4877C"/>
+<rect x="680.9" y="226" width="283.1" height="12" fill="#626B82"/>
+</g>
+<circle cx="63" cy="259" r="5" fill="#5CCB8E"/>
+<text x="74" y="264" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >6 standard</text>
+<circle cx="179" cy="259" r="5" fill="#E9B062"/>
+<text x="190" y="264" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >4 to check</text>
+<circle cx="295" cy="259" r="5" fill="#F4877C"/>
+<text x="306" y="264" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >1 to specify</text>
+<circle cx="425" cy="259" r="5" fill="#626B82"/>
+<text x="436" y="264" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >5 nothing to buy</text>
+<rect x="58" y="290" width="906" height="36" rx="7" fill="#2C1212"/>
+<rect x="58" y="290" width="4" height="36" rx="2" fill="#F4877C"/>
+<text x="76" y="313" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#EDEFF5" text-anchor="start" >LAN1</text>
+<text x="132" y="313" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >RJLBC-060TC1(LPJ4013EDNL)</text>
+<text x="408" y="313" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#B4BACB" text-anchor="start" >Two possible part numbers in the file: settle before buying.</text>
+<rect x="58" y="332" width="906" height="36" rx="7" fill="#2A1F0C"/>
+<rect x="58" y="332" width="4" height="36" rx="2" fill="#E9B062"/>
+<text x="76" y="355" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#EDEFF5" text-anchor="start" >U1</text>
+<text x="132" y="355" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >CH390D</text>
+<text x="408" y="355" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#B4BACB" text-anchor="start" >Part number read from the Value field, no manufacturer: to confirm.</text>
+<rect x="58" y="374" width="906" height="36" rx="7" fill="#2A1F0C"/>
+<rect x="58" y="374" width="4" height="36" rx="2" fill="#E9B062"/>
+<text x="76" y="397" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#EDEFF5" text-anchor="start" >Q1</text>
+<text x="132" y="397" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500" fill="#B4BACB" text-anchor="start" >ABM8-25.000MHZ-D2Y-T</text>
+<text x="408" y="397" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#B4BACB" text-anchor="start" >Part number read from the Value field, no manufacturer: to confirm.</text>
+<rect x="58.0" y="428" width="292.7" height="66" rx="9" fill="#131722" stroke="#252B3B"/>
+<text x="74.0" y="452" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="600" fill="#8D94A8" text-anchor="start" letter-spacing="1.2">DRC</text>
+<circle cx="79.0" cy="473" r="5" fill="#5CCB8E"/>
+<text x="92.0" y="479" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="650" fill="#EDEFF5" text-anchor="start" >0 errors</text>
+<text x="334.6666666666667" y="479" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8D94A8" text-anchor="end" >34 warnings</text>
+<rect x="364.7" y="428" width="292.7" height="66" rx="9" fill="#131722" stroke="#252B3B"/>
+<text x="380.6666666666667" y="452" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="600" fill="#8D94A8" text-anchor="start" letter-spacing="1.2">ERC</text>
+<circle cx="385.7" cy="473" r="5" fill="#F4877C"/>
+<text x="398.6666666666667" y="479" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="650" fill="#EDEFF5" text-anchor="start" >3 errors</text>
+<text x="641.3333333333334" y="479" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8D94A8" text-anchor="end" >20 warnings</text>
+<rect x="671.3" y="428" width="292.7" height="66" rx="9" fill="#131722" stroke="#252B3B"/>
+<text x="687.3333333333334" y="452" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="600" fill="#8D94A8" text-anchor="start" letter-spacing="1.2">QUESTIONS</text>
+<circle cx="692.3" cy="473" r="5" fill="#E9B062"/>
+<text x="705.3333333333334" y="479" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="650" fill="#EDEFF5" text-anchor="start" >8 to settle</text>
+<text x="948.0" y="479" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8D94A8" text-anchor="end" >1 blocking</text>
+<rect x="58" y="512" width="906" height="62" rx="9" fill="#172036"/>
+<text x="76" y="537" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" fill="#EDEFF5" text-anchor="start" >Which part to buy for LAN1?</text>
+<text x="76" y="559" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#B4BACB" text-anchor="start" >Proposed answer: the one available when the parts are bought.</text>
+<rect x="872" y="526" width="76" height="24" rx="12" fill="#2C1212" stroke="#F4877C" stroke-opacity="0.5"/>
+<text x="910" y="542" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#F4877C" text-anchor="middle" >blocking</text>
+<text x="58" y="614" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#9DB2F2" text-anchor="start" >→</text>
+<text x="82" y="614" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#EDEFF5" text-anchor="start" >Outside the automatic-price frame: a firm price and date within 24 business hours.</text>
+<text x="58" y="638" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8D94A8" text-anchor="start" >request_firm_quote sends the files only after you agree, and only to the factories selected.</text>
+</svg>
