@@ -1,7 +1,7 @@
 {
   "name": "atomx-mcp",
   "version": "0.3.0",
-  "mcpName": "io.github.getatomx/atomx",
+  "mcpName": "io.github.orpheo28/atomx",
   "description": "Get your circuit board made from your AI agent: reads your KiCad project on your machine (BOM, DRC, ERC, pre-order checks), prices it per factory, requests a firm quote and orders. MCP server for Claude Code, Codex, Cursor and any MCP client.",
   "license": "MIT",
   "type": "module",
@@ -19,7 +19,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/getatomx/atomx.git",
+    "url": "git+https://github.com/orpheo28/atomx.git",
     "directory": "packages/mcp"
   },
   "keywords": [
@@ -55,7 +55,7 @@
   },
   "homepage": "https://app.getatomx.com/docs",
   "bugs": {
-    "url": "https://github.com/getatomx/atomx/issues"
+    "url": "https://github.com/orpheo28/atomx/issues"
   },
   "author": "AtomX contributors",
   "exports": {

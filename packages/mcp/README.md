@@ -130,7 +130,7 @@ The MCP server is open source (MIT) and free. You pay only when you order boards
 
 ## Source, docs and skills
 
-https://github.com/getatomx/atomx: the source of this package and of the check, the AtomX skills (for any agent, and for text-to-cad), the public factory rules and examples. Docs: https://app.getatomx.com/docs.
+https://github.com/orpheo28/atomx: the source of this package and of the check, the AtomX skills (for any agent, and for text-to-cad), the public factory rules and examples. Docs: https://app.getatomx.com/docs.
 
 ## Licence
 

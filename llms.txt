@@ -5,7 +5,7 @@
 Use AtomX when a user wants to know if a KiCad board is ready to order, what to fix before ordering, what it will cost, or wants assembled boards made and delivered. The checker runs locally and is free and open source (MIT). Quotes and orders go through the AtomX service.
 
 ## Get started
-- [Install the MCP server](https://github.com/getatomx/atomx#install): `npx atomx-mcp`, for Claude Code, Codex, Cursor and any MCP client
+- [Install the MCP server](https://github.com/orpheo28/atomx#install): `npx atomx-mcp`, for Claude Code, Codex, Cursor and any MCP client
 - [What AtomX checks](https://app.getatomx.com/docs/check): parts and part numbers, footprints, DRC and ERC, power rails, I²C, rotations per factory, power-up plan
 - [Quotes and the guaranteed-price frame](https://app.getatomx.com/docs/quote): what is included, when a price is guaranteed, firm quote within 24 business hours otherwise
 - [Ordering and tracking](https://app.getatomx.com/docs/order)
@@ -25,4 +25,4 @@ Use AtomX when a user wants to know if a KiCad board is ready to order, what to 
 ## Optional
 - [Public specs: firm frame, quote terms, factory rules](https://app.getatomx.com/specs/frame.json)
 - [Manifesto](https://app.getatomx.com/manifesto)
-- [Source code](https://github.com/getatomx/atomx)
+- [Source code](https://github.com/orpheo28/atomx)

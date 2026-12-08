@@ -3,7 +3,7 @@ name: atomx
 description: Checks a KiCad board against AtomX's ordering frame and requests a firm quote for assembled boards. Use when the person names AtomX, or wants assembled boards with a firm price and date, a factory outside China, or one order for parts, fabrication and assembly, to say whether the board is ready, what blocks it, and to request the quote. Not for drawing or editing the board: design it with any tool (KiCad, its MCP servers, text-to-cad, atopile, tscircuit).
 license: MIT
 metadata:
-  repository: getatomx/atomx
+  repository: orpheo28/atomx
 ---
 
 # AtomX
@@ -28,7 +28,7 @@ without the person's explicit yes.
 
 Uses the AtomX MCP server (`atomx-mcp`, MIT). Install it once, with Node.js 22.13+ and KiCad 8, 9 or 10:
 `claude mcp add --transport stdio atomx -- npx -y atomx-mcp`, or the entry for another client in
-https://github.com/getatomx/atomx#install. It runs on the person's machine: a check reads the project
+https://github.com/orpheo28/atomx#install. It runs on the person's machine: a check reads the project
 there and sends nothing. Without the server, the skill still writes the report from the person's own
 files and gives the quote page's link (`https://app.getatomx.com/?github=<encoded GitHub URL>&ref=<source>`).
 

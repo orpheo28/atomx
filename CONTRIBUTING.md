@@ -7,7 +7,7 @@ Thank you for helping. AtomX's rule applies to every contribution: **nothing is 
 Node.js 24 runs the TypeScript sources directly. Node 22.13 is enough to run the published package.
 
 ```bash
-git clone https://github.com/getatomx/atomx.git
+git clone https://github.com/orpheo28/atomx.git
 cd atomx
 npm install
 npm run typecheck

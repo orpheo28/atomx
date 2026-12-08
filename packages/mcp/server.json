@@ -1,12 +1,12 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.getatomx/atomx",
+  "name": "io.github.orpheo28/atomx",
   "title": "AtomX",
   "description": "Check a KiCad board on your machine, then get it priced, quoted and made by AtomX.",
   "version": "0.3.0",
   "websiteUrl": "https://app.getatomx.com/docs",
   "repository": {
-    "url": "https://github.com/getatomx/atomx",
+    "url": "https://github.com/orpheo28/atomx",
     "source": "github",
     "subfolder": "packages/mcp"
   },
