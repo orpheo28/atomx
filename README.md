@@ -428,7 +428,7 @@ No. AtomX owns no factory. It is to have boards made by the factories connected 
 <details>
 <summary><b>Why not order from JLCPCB directly?</b></summary>
 
-You can, and JLCPCB is one of the factories AtomX can use. AtomX helps when you need more: a factory outside China, parts JLCPCB does not stock, one firm price and date, or a production run.
+You can, and for many prototypes it is the right choice. AtomX is built for what one fab's checkout does not give you: the board checked before the order, one price and date per factory from its own formula, and the same four calls from any agent. No JLCPCB price is connected to AtomX.
 
 </details>
 

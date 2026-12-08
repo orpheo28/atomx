@@ -2,7 +2,7 @@
 
 AtomX makes an electronics assembly factory orderable by AI agents. Your price formula is hosted without being shown, and agents get your price in one call. Each order is to reach you complete and paid. You install nothing: you answer on the page of each request today, and by replying to an email once the factory inbox is built.
 
-**The state of the day** is at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories)): which factories are connected, and whether one has accepted its frame in writing. Until a factory has, its prices are `estimate`, and no quote link of its own is online. Payment does not exist yet. Nothing is put online in a factory's name without its written agreement.
+**The state of the day** is at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories)): which factories are connected, and whether one has accepted its frame in writing. Until a factory has, its prices are `estimate`. Each connected factory has its own quote link ([the factory link](factory-link.md)); while the factory has not agreed in writing to be named, the link shows "Pilot factory" and its region. Payment does not exist yet. Nothing is put online in a factory's name without its written agreement.
 
 ## Two modes, two contracts
 
@@ -16,7 +16,7 @@ AtomX makes an electronics assembly factory orderable by AI agents. Your price f
 | What AtomX receives | Nothing | 15 % of your price, paid by the customer inside the total |
 | Guarantee | Yours | AtomX's: the price, remake or refund, the margin given back if the date is missed |
 
-On your own link, AtomX takes nothing, and your price does not rise for your customers. A customer of the network can still come to you directly.
+On your own link, AtomX takes nothing, and your price does not rise for your customers. A customer of the network can still come to you directly. The link, its button and the sentence for an agent: [the factory link](factory-link.md).
 
 ## Two levels of firmness
 
@@ -31,7 +31,7 @@ The price is always computed at once. Your frame decides how firm it is:
 2. You return your prices and your grid, even incomplete.
 3. AtomX fits your formula and shows you your own price on a control board kept out of the fitting, with the gap.
 4. You accept your frame in writing: processes, ceiling, tolerance on the control board (5 % proposed), lead time, and the terms on your data.
-5. You receive your page and your link, to put on your site.
+5. You receive your page and your link (`/f/<id>`, [the factory link](factory-link.md)), to put on your site.
 
 ## Your record
 

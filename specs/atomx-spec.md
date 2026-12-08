@@ -1,6 +1,6 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 7, 8 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 8, 8 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -361,7 +361,7 @@ The MCP server 0.4.0 names its tools after the four calls. The five tools of 0.3
 | `order` | `order` | `place_order` | The order of a recorded quote, with `expected_total` and `idempotency_key`, in `awaiting_approval`, and its `approval_url`; the user approves on the link, then the order stays `approved` (sandbox). Errors `total_changed`, `quote_expired`, `consent_missing`, `country_excluded` | Payment, sending to the factory |
 | `track` | `track` | `order_status` | Status and history of a check, a quote request or an order; for an order, the order of this specification (`GET /api/v1/orders/{id}`), the steps read from the factory's replies (`steps[].source`), `expected_delivery` and `delay` | Listing the caller's orders |
 
-Nothing is paid: the whole path stops after approval, before payment. In the sandbox, an `estimate` can be ordered to try the path: `expected_total` is then `_meta.orderable_total`, the part of the total that is priced. The registry is live (`GET /api/v1/factories`, and the page `/usines`): it lists the factories connected on a given day, and none at all when no formula is loaded; a factory stays unnamed until it agrees in writing. No factory quote link is live.
+Nothing is paid: the whole path stops after approval, before payment. In the sandbox, an `estimate` can be ordered to try the path: `expected_total` is then `_meta.orderable_total`, the part of the total that is priced. The registry is live (`GET /api/v1/factories`, and the page `/usines`): it lists the factories connected on a given day, and none at all when no formula is loaded; a factory stays unnamed until it agrees in writing. Each connected factory has its quote link (`quote_url`, the page `/f/<id>`), and `quote` takes `factory`, the link's id: this factory only, on `factory_link`, with `host_margin` zero; the order of such a quote carries `channel: factory_link`.
 
 ## 10. Not in this specification
 

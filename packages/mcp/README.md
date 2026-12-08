@@ -131,7 +131,7 @@ The MCP server is open source (MIT) and free. Checking and quoting are free. You
 
 **Is this a PCB design tool?** No. Design with whatever you like. AtomX starts when the board is drawn.
 
-**Why not order from JLCPCB directly?** You can, and JLCPCB is one of the factories AtomX can use. AtomX helps when you need more: a factory outside China, parts JLCPCB does not stock, one firm price and date, a series.
+**Why not order from JLCPCB directly?** You can, and for many prototypes it is the right choice. AtomX is built for what one fab's checkout does not give you: the board checked before the order, one price and date per factory from its own formula, and the same four calls from any agent. No JLCPCB price is connected to AtomX.
 
 **Where do my files go?** Nowhere for a check made by this local server. For a firm quote, to AtomX and then only to the factories selected for your request, one at a time, and only with your consent. No factory has signed a confidentiality agreement yet. AtomX keeps them 30 days, then deletes them, unless a quote or an order on them is in progress.
 

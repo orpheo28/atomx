@@ -147,4 +147,4 @@ Every error has the same shape:
 | `rate_limited` | 429 | Too many calls (or keys); wait `Retry-After` seconds |
 | `internal_error` | 500 | An error at AtomX; nothing was recorded twice |
 
-`unknown_check` and `check_not_finished` come from the hosted MCP server; `unknown_factory` and `design_changed` are codes of the specification that no route returns yet. `outside_frame` is not an error: the quote comes back `to_confirm`. The codes are the same as in section 6 of the [specification](../specs/atomx-spec.md).
+`unknown_check` and `check_not_finished` come from the hosted MCP server; `unknown_factory` comes from `POST /api/v1/estimate` and `POST /api/v1/quotes` with an unknown `factory` ([the factory link](factory-link.md)); `design_changed` is a code of the specification that no route returns yet. `outside_frame` is not an error: the quote comes back `to_confirm`. The codes are the same as in section 6 of the [specification](../specs/atomx-spec.md).

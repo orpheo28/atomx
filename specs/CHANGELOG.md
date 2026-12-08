@@ -2,6 +2,12 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 8, 8 Dec. 2026
+
+**Added, on the host:** the factory's quote link. `factory.quote_url` is `https://app.getatomx.com/f/<id>`, with an opaque and stable id, and `factory.channels` lists `factory_link` and `network`. `quote` (`POST /api/v1/estimate`, `POST /api/v1/quotes`, the MCP tool) takes `factory`, the link's id: only this factory answers, the quotes are on `factory_link` with `host_margin` zero, and a firm request goes to this factory alone (no other factory is asked if it does not answer). The answer of `estimate` gives `channel` and `factory_link`. An order keeps the `channel` of its quote. `unknown_factory` (404) is now returned, for an unknown `factory`.
+
+**Breaking:** none.
+
 ## 0.1-draft, revision 7, 8 Dec. 2026
 
 **Changed:**

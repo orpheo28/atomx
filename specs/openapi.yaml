@@ -22,6 +22,13 @@ info:
       specification).
     - The registry of factories is `GET /api/v1/factories`.
 
+    **A factory's own quote link.** Each connected factory has a quote link, `https://app.getatomx.com/f/<id>` (its
+    `quote_url` in the registry), that it puts on its site for its own customers. The same link for agents: `factory`
+    with that id in `POST /api/v1/estimate` and `POST /api/v1/quotes` prices and asks this factory only, on the
+    `factory_link` channel of the specification (section 2.4): the factory sells, and the total is its price with
+    nothing added (`host_margin` is zero). Without `factory`, the network: every connected factory, and the total is
+    the factory's price plus AtomX's margin. An unknown id is refused with `unknown_factory` (404).
+
     The routes are under `/api/v1`, not the specification's `/v1`. `estimate` records one quote per factory
     (`quotes`), whose `id` is what `order` takes.
 
@@ -232,6 +239,9 @@ paths:
 
         When no factory formula can price the board, `status` is `estimate_unavailable` and no price is given. A price
         that no factory has accepted in writing is an estimate, not a commitment.
+
+        With `factory` (the id of a factory's quote link), only this factory answers, and its quotes are on the
+        `factory_link` channel: the factory's price, no AtomX margin. An unknown id: `unknown_factory` (404).
       requestBody:
         required: true
         content:
@@ -250,6 +260,7 @@ paths:
                 $ref: "#/components/schemas/EstimateAnswer"
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "404": { $ref: "#/components/responses/UnknownFactory" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
   /api/v1/quotes:
@@ -268,6 +279,10 @@ paths:
         checks it again. The person's consent is recorded word for word and returned in `consent_recorded`.
 
         A delivery country under sanctions is refused before anything is recorded.
+
+        With `factory` (the id of a factory's quote link), the request goes to this factory only, and its firm quote is
+        the factory's price with no AtomX margin (`factory_link`); if the factory does not answer within 24 hours, no
+        other factory is asked and the request expires. An unknown id: `unknown_factory` (404).
       requestBody:
         required: true
         content:
@@ -304,6 +319,7 @@ paths:
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/InvalidApiKey" }
         "403": { $ref: "#/components/responses/CountryExcluded" }
+        "404": { $ref: "#/components/responses/UnknownFactory" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "422": { $ref: "#/components/responses/ConsentMissing" }
         "429": { $ref: "#/components/responses/RateLimited" }
@@ -553,6 +569,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    UnknownFactory:
+      description: "`unknown_factory`: no connected factory has this quote link (`factory`). Nothing is recorded."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
     PayloadTooLarge:
       description: "`payload_too_large`: the project is over 50 MB."
       content:
@@ -614,7 +635,8 @@ components:
         | `internal_error` | 500 |
 
         `unknown_check` and `check_not_finished` are returned by the hosted MCP server, not by these routes.
-        `unknown_factory` and `design_changed` are codes of the specification that no route returns yet.
+        `unknown_factory` is returned by `POST /api/v1/estimate` and `POST /api/v1/quotes` for an unknown `factory`.
+        `design_changed` is a code of the specification that no route returns yet.
       enum:
         - invalid_request
         - invalid_api_key
@@ -1115,6 +1137,10 @@ components:
           type: [string, "null"]
           pattern: "^[A-Za-z]{2}$"
           description: ISO 3166-1 alpha-2. Any other value is read as unknown.
+        factory:
+          type: [string, "null"]
+          maxLength: 40
+          description: "The id of a factory's quote link (the end of its `quote_url`, `/f/<id>`): this factory only, on `factory_link`, its price with no AtomX margin. Absent: the network."
       example:
         variables: { "version": 1, "width_mm": 50, "height_mm": 40, "copper_layers": 2, "thickness_mm": 1.6, "sides": 1, "top_parts": 20, "bottom_parts": 0, "placed_parts": 20, "smd_parts": 20, "through_hole_parts": 0, "distinct_parts": 8, "smd_joints": 80, "tht_joints": 0, "bga_count": 0, "qfn_count": 0, "finest_pitch_mm": 0.5, "finish": "ENIG", "finish_source": "atomx_rule", "stencils": 1 }
         bom: [{ "qty": 4, "value": "100nF", "footprint": "Capacitor_SMD:C_0402_1005Metric", "mpn": null, "manufacturer": null, "status": "warn" }]
@@ -1261,6 +1287,10 @@ components:
           type: array
           description: "The quotes recorded, one per factory that can build the board: `order` takes their `id`."
           items: { $ref: "#/components/schemas/SpecQuote" }
+        channel:
+          enum: [factory_link, network]
+          description: "`factory_link` with `factory`: this factory only, its price with no AtomX margin. `network` otherwise: AtomX's margin is in each quote's `total`."
+        factory_link: { type: [string, "null"], description: "The id of the factory link, on `factory_link`; `null` on the network" }
     Assembly:
       enum: [assembled_and_tested, assembled, bare_pcb]
     FirmQuoteRequest:
@@ -1288,6 +1318,10 @@ components:
         consent_files_to_factories:
           type: boolean
           description: "Must be `true`: the person agrees that the files are sent to the factories that can build the board."
+        factory:
+          type: [string, "null"]
+          maxLength: 40
+          description: "The id of a factory's quote link: the request goes to this factory only, at its price with no AtomX margin (`factory_link`)."
       example:
         github_url: https://github.com/OLIMEX/UEXT-CH390
         quantity: 10
@@ -1317,6 +1351,7 @@ components:
         message: { type: string }
         next_tool: { const: track, description: "`track`, with `quote_request_id`" }
         mode: { $ref: "#/components/schemas/Mode" }
+        channel: { enum: [factory_link, network], description: "`factory_link`: sent to the factory of the link only, its price with no AtomX margin" }
     FirmQuote:
       type: [object, "null"]
       required: [price, currency, price_includes, delivery_date, valid_until, factory_region, note]

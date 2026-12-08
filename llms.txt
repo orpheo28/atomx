@@ -19,6 +19,7 @@ Use AtomX when a user wants to know if a KiCad board is ready to order, what to 
 - [Track](https://app.getatomx.com/docs/track): every status of a check, a quote request and an order
 - [HTTP API](https://app.getatomx.com/docs/api): a free sandbox key (`POST /api/v1/keys`), routes, `curl` examples, limits, errors
 - [Connect your factory](https://app.getatomx.com/docs/factories)
+- [The factory link](https://app.getatomx.com/docs/factory-link): a factory's own quote link, `/f/<id>`, and `quote` with `factory` for agents: this factory's price only, with nothing added
 - [Privacy](https://app.getatomx.com/docs/privacy): what leaves the machine
 
 ## MCP tools: four verbs

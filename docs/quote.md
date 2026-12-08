@@ -39,6 +39,8 @@ In the answer of `quote`, each factory's `mode` is one of these three values. **
 | The total | The factory's price, with nothing added: AtomX takes nothing | The factory's price plus AtomX's margin of 15 %, included in the guaranteed price, in one amount you pay |
 | What the factory receives | Its price | Its full price: AtomX takes no commission from it |
 
+On a factory's own link, your agent passes `factory` with the link's id (the end of `/f/<id>`): `quote` then prices with this factory only, and a firm request goes to it alone. An unknown id is refused with `unknown_factory`. See [the factory link](factory-link.md).
+
 ## A firm request: `request_firm: true`
 
 With `request_firm: true`, `quote` also sends a firm request to the factories that can build the board and deliver your country. Each one answers on its own page: it accepts the price and the date, asks a question, or refuses. The firm price is then computed by code. A question from the factory comes back to you through `track`.

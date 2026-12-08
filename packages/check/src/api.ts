@@ -337,6 +337,11 @@ export interface EstimateAnswer extends EstimateResult {
   /** The quotes recorded by quote, one per factory that can build the board: their id is what order takes. Empty when
    * nothing was recorded (the price shown on a page). */
   quotes?: SpecQuote[];
+  /** factory_link: asked on a factory's own link (`factory`), this factory only, its price with no AtomX margin;
+   * network: every connected factory, AtomX's margin in the quotes' total (specification, section 2.4). */
+  channel?: 'factory_link' | 'network';
+  /** The public id of the factory link, on factory_link; null on the network. */
+  factory_link?: string | null;
 }
 
 // ---------- Firm quote (POST /api/v1/quotes) ----------
@@ -358,6 +363,9 @@ export interface FirmQuoteFields {
   notes?: string | null;
   answers?: Record<string, string>;
   consent_files_to_factories: boolean;
+  /** The public id of a factory's quote link: the request goes to this factory only, on factory_link (its price with
+   * no AtomX margin). Absent: the network. */
+  factory?: string | null;
 }
 
 export interface FirmQuoteAnswer {
@@ -384,6 +392,8 @@ export interface FirmQuoteAnswer {
   message: string;
   /** The tool to call next: track, with quote_request_id. */
   next_tool: 'track';
+  /** factory_link: sent to the factory of the link only, its price with no AtomX margin; network otherwise. */
+  channel?: 'factory_link' | 'network';
 }
 
 /** The firm quote computed from the factory's answer (core firm-quote.ts): one total for the client. */

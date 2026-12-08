@@ -29,6 +29,7 @@ The first public release. No earlier version was published on npm.
 - One-line installs: Claude Code, Cursor ("Add to Cursor" link), Codex, and any MCP client; the hosted server `https://mcp.getatomx.com/mcp` in `server.json` (`remotes`).
 - Specification 0.1 (draft), its JSON Schemas and validated examples; the docs: [get started](docs/install.md), [HTTP API](docs/api.md), [connect your factory](docs/factories.md).
 - [`ROADMAP.md`](ROADMAP.md), and issue forms for a bug, a factory that wants to connect ([`connect-a-factory.yml`](.github/ISSUE_TEMPLATE/connect-a-factory.yml)), and a feature request.
+- `quote` takes `factory`, the id of a factory's own quote link (`/f/<id>`): only this factory answers, at its price with nothing added (`channel: factory_link`); an unknown id is `unknown_factory`. See [the factory link](docs/factory-link.md).
 - `checkNextStep` in the check: the `next_step` of `check` points to a firm request only when a connected factory can build the board; otherwise it says so and points to `quote` for an estimate.
 
 ### Changed

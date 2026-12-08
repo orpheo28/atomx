@@ -57,7 +57,7 @@ export interface ServerOptions {
 export interface HostedBackend {
   /** The price of a check of the service's store, from the factories' grids; with `source` (quote), the quotes of
    * the specification are recorded and returned in `quotes`. */
-  estimateForCheck(checkId: string, quantity: number, country: string | null, source?: RequestSource | null): Promise<EstimateAnswer>;
+  estimateForCheck(checkId: string, quantity: number, country: string | null, source?: RequestSource | null, factory?: string | null): Promise<EstimateAnswer>;
   /** Refuses an excluded destination (throws ServiceInputError) and deletes the files of the check. */
   screenDestination(country: string, region: string | null | undefined, checkId: string | null, channel: string, project: string | null): Promise<unknown>;
   requestFirmQuote(fields: FirmQuoteFields, source: RequestSource, publicUrl: string | null | undefined): Promise<FirmQuoteAnswer>;
@@ -88,7 +88,7 @@ const LOCAL_INSTRUCTIONS = `This server runs on the user's machine. check reads 
 
 const INSTRUCTIONS = `AtomX connects electronics factories to AI agents: it gets printed circuit boards priced, made and delivered. It buys the parts from the manufacturer or its franchised distributors only, and ships the assembled, tested board.
 Four tools, the four verbs of the AtomX specification. Typical flow: check (a KiCad project on GitHub, or a local folder) -> show the BOM colours and the questions to the user -> quote with delivery_country (the price per factory at once, each a recorded quote with its id; with the user's answers and consent, quote with request_firm: true for a firm price) -> order (a quote id, the total the user saw, an idempotency key) -> give the user approval_url: they approve there, never the agent -> track.
-Version ${VERSION}. No person at AtomX prices, reviews or routes a request: a price comes only from a factory's own formula, run by code, and each amount names its source; without a formula, no price. A price is guaranteed inside the frame the factory accepted in writing (held 3 days); to_confirm outside it (the factory confirms within 24 hours, otherwise the next factory is asked or the request expires); an estimate while the factory has not accepted a frame in writing, held by nobody. A firm request goes on its own to the connected factory that can build the board, most proven first; the factory's question reaches the user as written (track, factory_question). A null value is unknown, never zero. Nothing is charged: payment is not open yet, and only the user approves an order, never an agent.
+Version ${VERSION}. No person at AtomX prices, reviews or routes a request: a price comes only from a factory's own formula, run by code, and each amount names its source; without a formula, no price. A price is guaranteed inside the frame the factory accepted in writing (held 3 days); to_confirm outside it (the factory confirms within 24 hours, otherwise the next factory is asked or the request expires); an estimate while the factory has not accepted a frame in writing, held by nobody. A firm request goes on its own to the connected factory that can build the board, most proven first; the factory's question reaches the user as written (track, factory_question). A factory's own quote link (/f/<id>) has the same call: quote with factory: "<id>" prices this factory only, with no AtomX margin. A null value is unknown, never zero. Nothing is charged: payment is not open yet, and only the user approves an order, never an agent.
 Two modes. Without a key, or with a live key (atx_live_), every request is real: a firm request goes to real factories and an order is recorded in the service; only a firm quote can be ordered. With a sandbox key (atx_test_, free: POST https://app.getatomx.com/api/v1/keys, then send it as "Authorization: Bearer atx_test_…"), the whole path runs apart from the real one: a firm request is quoted at once (the formula's price as if the factory had accepted, or a demonstration amount of the "Sandbox factory" in XTS, never a price), order and the approval link work, and track then shows the order waiting for the factory; nothing is sent to a factory and nothing is paid. Every answer of quote, order and track says which ("mode"). Reasons, questions and the bring-up plan are in English; each pre-order finding is given in English (title_en, reason_en) and in its original French (title, reason).
 What a firm quote commits AtomX to: ${QUOTE_TERMS_EN}
 Delivery countries: open (EU, UK, Switzerland, Norway, US, Canada), on request (other countries: no immediate guaranteed price) or excluded (countries and territories under EU or US sanctions: no request is recorded). The list is in /specs/frame.json on the AtomX site. Names and companies are screened against the EU and US sanctions lists; a match stops the request, with the reason.
@@ -97,6 +97,9 @@ The tools of 0.3 (check_manufacturability, estimate_price, request_firm_quote, p
 ${RETENTION_TEXT_EN}`;
 
 // ---------- Schemas ----------
+
+/** The id of a factory's quote link: the price of this factory only, on its own link (factory_link). */
+const factoryInput = z.string().max(40).optional().describe("Id of a factory's quote link (the end of its address /f/<id>, as the factory gives it): price and ask this factory only, at its own price with no AtomX margin. Leave out for every connected factory (network). Unknown id: unknown_factory");
 
 const projectInput = {
   github_url: z.string().url().optional().describe('Public GitHub repository with the KiCad project; may point to a folder or a commit, e.g. https://github.com/owner/repo/tree/main/hardware'),
@@ -555,6 +558,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
       check_id: z.string().optional().describe('Id returned by check (recommended)'),
       quantity: z.number().int().positive().max(100000).describe('Number of boards'),
       delivery_country: z.string().length(2).optional().describe('ISO 3166-1 alpha-2 country code, e.g. FR, DE, US: for shipping, duties and the date'),
+      factory: factoryInput,
     },
     outputSchema: {
       status: z.enum(['estimated', 'estimate_unavailable']),
@@ -567,6 +571,8 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
       sent_to_atomx: z.string().nullable().describe('Local mode: what left this machine for the estimate'),
       next_tool: z.literal('quote').describe('quote again, with request_firm: true, for a firm price'),
       quotes: z.array(specQuote).optional().describe('One recorded quote of the AtomX specification per factory that can price the board (needs delivery_country): order takes its id and its _meta.orderable_total'),
+      channel: z.enum(['factory_link', 'network']).optional().describe("factory_link: with factory, this factory only, its price with no AtomX margin; network: every connected factory, AtomX's margin in each quote's total"),
+      factory_link: z.string().nullable().optional(),
     },
     annotations: { readOnlyHint: true, openWorldHint: !!service },
   };
@@ -581,7 +587,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
         if (row.status !== 'checked') return errorResult('The check is not finished: call track with its id, then quote.');
         const a = (row.payload as unknown as CheckPayload).analysis!;
         const bom = priceBom(a.bom?.lines);
-        const r = await service.estimate({ variables: priceVariables(a), bom, quantity: args.quantity, delivery_country: country, design_checked_at: row.created_at }, source.client);
+        const r = await service.estimate({ variables: priceVariables(a), bom, quantity: args.quantity, delivery_country: country, design_checked_at: row.created_at, factory: args.factory ?? null }, source.client);
         const out = { ...r, sent_to_atomx: `Price variables (size, layers, parts, joints, sides, through-hole, inspection, finish) and ${bom.length} BOM line(s) (quantity, value, footprint, part number), to ${service.url}. No file.` };
         return { content: text(out), structuredContent: out };
       }
@@ -591,7 +597,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
         const r = { ...none, reason: `${none.reason} An estimate needs the check_id of check.` };
         return { content: text(r), structuredContent: r };
       }
-      const out = { ...(await hosted!.estimateForCheck(args.check_id.trim(), args.quantity, country, source)), sent_to_atomx: null };
+      const out = { ...(await hosted!.estimateForCheck(args.check_id.trim(), args.quantity, country, source, args.factory ?? null)), sent_to_atomx: null };
       return { content: text(out), structuredContent: out };
     } catch (e) {
       return known(e);
@@ -619,6 +625,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
       notes: z.string().max(4000).optional().describe('Constraints: parts to keep, origin requirements, test needs, budget'),
       answers: z.record(z.string(), z.string().max(1000)).optional().describe('Answers to the questions of check: question id -> answer'),
       consent_files_to_factories: z.boolean().describe(`Required, and true only if the user agreed: "${CONSENT_TEXT_EN}" Without it AtomX cannot ask factories for a firm price${service ? ', and no file leaves this machine' : ''}.`),
+      factory: factoryInput,
     },
     outputSchema: {
       quote_request_id: z.string(),
@@ -636,6 +643,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
       quote: quoteResponse.nullable().optional().describe('The firm quote once quoted: order takes quote_request_id as quote_id and quote.price as expected_total'),
       message: z.string(),
       next_tool: z.literal('track'),
+      channel: z.enum(['factory_link', 'network']).optional(),
     },
     annotations: { readOnlyHint: false, openWorldHint: !!service, idempotentHint: false },
   };
@@ -657,6 +665,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
       notes: args.notes ?? null,
       answers: args.answers,
       consent_files_to_factories: args.consent_files_to_factories === true,
+      factory: args.factory ?? null,
     };
     const noConsent = `No quote request recorded${service ? ' and no file sent' : ''}: ask the user first and pass consent_files_to_factories: true only if they agree: "${CONSENT_TEXT_EN}" AtomX needs it to ask factories for a firm price. ${QUOTE_TERMS_EN}`;
     try {
@@ -708,7 +717,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
   // 2+3. quote: the price now (estimate_price), and with request_firm the firm request (request_firm_quote), side by side.
   const quoteTool = {
     title: 'quote: the price per factory, and a firm request',
-    description: `Price a board per factory, at once, from each factory's own formula: every amount names its source, and nothing is made up (no formula, no price). Each price says how firm it is: guaranteed (inside the frame the factory accepted in writing; held 3 days), to_confirm (outside it: the factory confirms within 24 hours, otherwise the next factory is asked or the request expires) or estimate (the formula's price, held by nobody yet). Each part's stock is checked live at the manufacturer's authorized distributors when the price is computed (internal use: parts_check says only in stock yes, no or unknown, never a distributor's name, price or stock), a guaranteed price needs every part in stock, and the parts enter the total as one "parts" line only when the factory buys them. With request_firm: true, contact_name, delivery_country and consent_files_to_factories: true, it also sends the firm request on its own to the connected factory that can build the board (most proven first, then lowest formula price), which answers on its own page; when none can, firm_request says so and why, and promises no date. Follow its quote_request_id with track. Nothing is ordered or charged.${service ? ' Sends AtomX the price variables read in the board and the BOM lines (value, footprint, part number), no file; with request_firm, the project\'s files (a local folder is zipped: KiCad files and libraries only), only with the user\'s consent.' : ' With request_firm, the project\'s files go to the factories only with the user\'s consent.'} Ask the user for consent first: "${CONSENT_TEXT_EN}"`,
+    description: `Price a board per factory, at once, from each factory's own formula: every amount names its source, and nothing is made up (no formula, no price). Each price says how firm it is: guaranteed (inside the frame the factory accepted in writing; held 3 days), to_confirm (outside it: the factory confirms within 24 hours, otherwise the next factory is asked or the request expires) or estimate (the formula's price, held by nobody yet). Each part's stock is checked live at the manufacturer's authorized distributors when the price is computed (internal use: parts_check says only in stock yes, no or unknown, never a distributor's name, price or stock), a guaranteed price needs every part in stock, and the parts enter the total as one "parts" line only when the factory buys them. With request_firm: true, contact_name, delivery_country and consent_files_to_factories: true, it also sends the firm request on its own to the connected factory that can build the board (most proven first, then lowest formula price), which answers on its own page; when none can, firm_request says so and why, and promises no date. Follow its quote_request_id with track. With factory (the id of a factory's quote link), this factory only, on its own link: its price with no AtomX margin (channel factory_link). Nothing is ordered or charged.${service ? ' Sends AtomX the price variables read in the board and the BOM lines (value, footprint, part number), no file; with request_firm, the project\'s files (a local folder is zipped: KiCad files and libraries only), only with the user\'s consent.' : ' With request_firm, the project\'s files go to the factories only with the user\'s consent.'} Ask the user for consent first: "${CONSENT_TEXT_EN}"`,
     inputSchema: {
       ...estimateTool.inputSchema,
       ...firmTool.inputSchema,
@@ -734,7 +743,7 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
     const firmArgs = () => ({ ...rest, delivery_country: rest.delivery_country!, contact_name: rest.contact_name!, consent_files_to_factories: rest.consent_files_to_factories === true });
     // A firm request towards an excluded destination is refused at once, before any price (its files are deleted).
     if (request_firm && rest.delivery_country && rest.contact_name && deliveryStatus(rest.delivery_country, rest.delivery_region).status === 'excluded') return runFirmQuote(null)(firmArgs(), extra);
-    const est = await runEstimate(null)({ github_url: rest.github_url, local_path: rest.local_path, check_id: rest.check_id, quantity: rest.quantity, delivery_country: rest.delivery_country }, extra);
+    const est = await runEstimate(null)({ github_url: rest.github_url, local_path: rest.local_path, check_id: rest.check_id, quantity: rest.quantity, delivery_country: rest.delivery_country, factory: rest.factory }, extra);
     let firm: CallToolResult | null = null;
     let firmError: string | null = null;
     if (request_firm) {

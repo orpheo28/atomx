@@ -49,7 +49,7 @@ export interface AtomxService {
   readonly mode?: 'live' | 'sandbox';
   /** quote: the price variables and BOM lines, no file; `design_checked_at` (when the local check started) measures
    * the time to the first price. */
-  estimate(body: { variables: PriceVariables; bom: PriceBomLine[]; quantity: number; delivery_country: string | null; design_checked_at?: string | null }, client?: string | null): Promise<EstimateAnswer>;
+  estimate(body: { variables: PriceVariables; bom: PriceBomLine[]; quantity: number; delivery_country: string | null; design_checked_at?: string | null; factory?: string | null }, client?: string | null): Promise<EstimateAnswer>;
   quote(fields: FirmQuoteFields, project?: { name: string; zip: Uint8Array } | null, client?: string | null): Promise<FirmQuoteAnswer>;
   order(fields: OrderFields, client?: string | null): Promise<OrderAnswer>;
   /** The deprecated alias place_order of 0.3 (until 0.5.0). */
