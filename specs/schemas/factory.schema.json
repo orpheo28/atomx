@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://app.getatomx.com/specs/schemas/factory.schema.json",
+  "title": "AtomX factory, public record",
+  "description": "The public part of a factory. The formula, free weeks, stock and contacts are private and are not in this schema.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "country",
+    "region",
+    "processes",
+    "frame",
+    "track_record",
+    "endpoint",
+    "spec_version",
+    "updated_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_meta": {
+      "type": "object"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "region": {
+      "enum": [
+        "europe",
+        "asia",
+        "north_america"
+      ]
+    },
+    "processes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "smt",
+          "tht",
+          "bare_board",
+          "programming",
+          "functional_test",
+          "box_build"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "bare_board": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "in_house",
+            "bought",
+            null
+          ]
+        },
+        "bought_from_region": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_copper_layers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "min_board_mm": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "max_board_mm": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "smallest_package": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finest_pitch_mm": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "bga": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "double_sided_smt": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "through_hole": {
+          "enum": [
+            "hand",
+            "selective",
+            "wave",
+            "none",
+            null
+          ]
+        },
+        "max_unique_parts_before_retooling": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "inspection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aoi_every_board": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "xray_in_house": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "electrical_test": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "finishes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "HASL_LF",
+          "ENIG"
+        ]
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "stated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      }
+    },
+    "frame": {
+      "$ref": "#/$defs/frame"
+    },
+    "typical_lead_time_days": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "track_record": {
+      "type": "object",
+      "description": "Counted by the host from orders it carried. Null until the first delivered order: unknown, not zero.",
+      "required": [
+        "orders_delivered",
+        "on_time_share",
+        "since"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "orders_delivered": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "on_time_share": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "since": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
+    "quote_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "endpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "spec_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+(-draft)?$"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "frame": {
+      "type": "object",
+      "description": "Where the price is automatic. Outside it the factory reviews (quote status to_confirm).",
+      "required": [
+        "accepted_in_writing"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "accepted_in_writing": {
+          "type": "boolean",
+          "description": "No automatic price is given unless true."
+        },
+        "accepted_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "technology": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "smd_only",
+            "smd_and_tht",
+            null
+          ]
+        },
+        "copper_layers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "max": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "max_boards": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max_unique_parts": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max_placed_parts": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "double_sided": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "excluded_packages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parts_in_stock_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "factory_stock, named distributor, or any_authorized_distributor"
+        },
+        "price_validity_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://app.getatomx.com/specs/schemas/quote.schema.json",
+  "title": "AtomX quote",
+  "type": "object",
+  "required": [
+    "id",
+    "design_fingerprint",
+    "quantity",
+    "delivery_country",
+    "status",
+    "total",
+    "breakdown",
+    "delivery_date",
+    "valid_until",
+    "spec_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_meta": {
+      "type": "object"
+    },
+    "id": {
+      "type": "string"
+    },
+    "design_fingerprint": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "delivery_country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "factory_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "region": {
+      "enum": [
+        "europe",
+        "asia",
+        "north_america",
+        null
+      ]
+    },
+    "status": {
+      "enum": [
+        "guaranteed",
+        "to_confirm"
+      ]
+    },
+    "total": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/money"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "breakdown": {
+      "type": "object",
+      "description": "VAT excluded. A null amount is unknown.",
+      "additionalProperties": false,
+      "properties": {
+        "boards": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assembly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stencil": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shipping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duties": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "delivery_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "valid_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "answer_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "For to_confirm: when the factory's answer is due."
+    },
+    "drivers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "suggested_changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      }
+    },
+    "outside_frame": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "factory_snapshot": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "orders_delivered": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "on_time_share": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "spec_version": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "money": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "change": {
+      "type": "object",
+      "required": [
+        "kind",
+        "proposal"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "use_stocked_part",
+            "reduce_distinct_parts",
+            "single_side",
+            "finish",
+            "panel",
+            "quantity_break",
+            "avoid_through_hole"
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposal": {
+          "type": "string"
+        },
+        "saves": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "days": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "guaranteed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "total": {
+            "$ref": "#/$defs/money"
+          },
+          "delivery_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      }
+    }
+  ]
+}

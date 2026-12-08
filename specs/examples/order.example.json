@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "fictional": true,
+    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+  },
+  "id": "AO-EXAMPLE-0001",
+  "quote_id": "AQ-EXAMPLE-0001",
+  "expected_total": {
+    "amount": 1000,
+    "currency": "EUR"
+  },
+  "idempotency_key": "example-key-2026-12-08-0001",
+  "status": "in_production",
+  "approval": {
+    "by": "A person at the customer",
+    "at": "2026-12-09T10:12:00+01:00",
+    "method": "link"
+  },
+  "approval_url": null,
+  "consent_files_to_factory": "I agree that my files are sent to the factories selected for this quote, under NDA.",
+  "purchase_order_ref": null,
+  "steps": [
+    {
+      "step": "parts_purchased",
+      "at": "2026-12-11T09:00:00+01:00",
+      "reported_by": "host",
+      "note": null,
+      "photos": []
+    },
+    {
+      "step": "bare_board_received",
+      "at": "2026-12-17T15:30:00+01:00",
+      "reported_by": "factory",
+      "note": null,
+      "photos": []
+    }
+  ],
+  "promised_delivery_date": "2026-12-29",
+  "actual_delivery_date": null,
+  "spec_version": "0.1-draft"
+}

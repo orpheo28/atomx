@@ -1,0 +1,140 @@
+{
+  "_meta": {
+    "fictional": true,
+    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+  },
+  "factory_id": "example-assembly",
+  "version": 1,
+  "valid_from": "2026-12-01",
+  "currency": "EUR",
+  "price_variables_version": 1,
+  "panel_rule": {
+    "panel_when_board_below_mm": 50,
+    "panel_mm": [
+      200,
+      150
+    ]
+  },
+  "terms": [
+    {
+      "id": "setup",
+      "label": "Setup per order",
+      "category": "assembly",
+      "basis": "per_order",
+      "unit_price": 100,
+      "source": "grid"
+    },
+    {
+      "id": "stencil",
+      "label": "Laser-cut stencil",
+      "category": "stencil",
+      "basis": "per_stencil",
+      "unit_price": 50,
+      "source": "grid"
+    },
+    {
+      "id": "placement",
+      "label": "SMD placement",
+      "category": "assembly",
+      "basis": "per_placed_part",
+      "unit_price": 0.02,
+      "quantity_breaks": [
+        {
+          "from_quantity": 50,
+          "unit_price": 0.015
+        }
+      ],
+      "source": "grid"
+    },
+    {
+      "id": "smd-joints",
+      "label": "SMD solder joints",
+      "category": "assembly",
+      "basis": "per_smd_joint",
+      "unit_price": 0.005,
+      "source": "grid"
+    },
+    {
+      "id": "second-side",
+      "label": "Second side",
+      "category": "assembly",
+      "basis": "per_board",
+      "unit_price": 1,
+      "applies_when": {
+        "sides": 2
+      },
+      "source": "grid"
+    },
+    {
+      "id": "tht-joints",
+      "label": "Through-hole joints",
+      "category": "assembly",
+      "basis": "per_tht_joint",
+      "unit_price": 0.1,
+      "source": "grid"
+    },
+    {
+      "id": "retooling",
+      "label": "Retooling above the unique-part limit",
+      "category": "assembly",
+      "basis": "per_order",
+      "unit_price": 80,
+      "applies_when": {
+        "distinct_parts_above": 60
+      },
+      "source": "grid"
+    },
+    {
+      "id": "aoi",
+      "label": "Optical inspection",
+      "category": "assembly",
+      "basis": "per_board",
+      "unit_price": 0.5,
+      "source": "grid"
+    },
+    {
+      "id": "xray",
+      "label": "X-ray inspection",
+      "category": "assembly",
+      "basis": "per_board",
+      "unit_price": null,
+      "applies_when": {
+        "bga_count_min": 1
+      },
+      "source": "blank in the grid"
+    },
+    {
+      "id": "enig",
+      "label": "ENIG finish",
+      "category": "boards",
+      "basis": "per_board",
+      "unit_price": 1.5,
+      "applies_when": {
+        "finish": "ENIG"
+      },
+      "source": "grid"
+    },
+    {
+      "id": "bare-board",
+      "label": "Bare board",
+      "category": "boards",
+      "basis": "bare_board",
+      "unit_price": null,
+      "source": "price of the board house, asked per order"
+    },
+    {
+      "id": "parts-markup",
+      "label": "Markup on parts bought by the factory",
+      "category": "parts",
+      "basis": "parts_markup",
+      "unit_price": 0.1,
+      "source": "grid"
+    }
+  ],
+  "tolerance": 0.05,
+  "fit": {
+    "quotes_checked": 3,
+    "largest_gap": 0.03,
+    "checked_at": "2026-12-01"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "_meta": {
+    "fictional": true,
+    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+  },
+  "id": "AQ-EXAMPLE-0001",
+  "design_fingerprint": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "quantity": 20,
+  "delivery_country": "FR",
+  "factory_id": "example-assembly",
+  "region": "europe",
+  "status": "guaranteed",
+  "total": {
+    "amount": 1000,
+    "currency": "EUR"
+  },
+  "breakdown": {
+    "boards": {
+      "amount": 120,
+      "currency": "EUR"
+    },
+    "parts": {
+      "amount": 480,
+      "currency": "EUR"
+    },
+    "assembly": {
+      "amount": 300,
+      "currency": "EUR"
+    },
+    "stencil": {
+      "amount": 50,
+      "currency": "EUR"
+    },
+    "shipping": {
+      "amount": 50,
+      "currency": "EUR"
+    },
+    "duties": {
+      "amount": 0,
+      "currency": "EUR"
+    }
+  },
+  "delivery_date": "2026-12-29",
+  "valid_until": "2026-12-15T18:00:00+01:00",
+  "answer_by": null,
+  "drivers": [
+    "48 different parts",
+    "parts on one side only",
+    "no X-ray needed"
+  ],
+  "suggested_changes": [
+    {
+      "kind": "use_stocked_part",
+      "target": "BOM line: 100 nF 0402, 14 per board",
+      "proposal": "The factory holds a 100 nF 0402 capacitor on reel. Using it avoids buying this line. To be checked by the designer; it is a proposal, not an equivalence.",
+      "saves": {
+        "amount": {
+          "amount": 6,
+          "currency": "EUR"
+        },
+        "days": null
+      },
+      "evidence": "factory stock"
+    },
+    {
+      "kind": "quantity_break",
+      "target": "quantity",
+      "proposal": "From 50 boards the placement price per part drops.",
+      "saves": {
+        "amount": null,
+        "days": null
+      },
+      "evidence": "factory formula"
+    }
+  ],
+  "outside_frame": [],
+  "factory_snapshot": {
+    "orders_delivered": null,
+    "on_time_share": null
+  },
+  "spec_version": "0.1-draft"
+}

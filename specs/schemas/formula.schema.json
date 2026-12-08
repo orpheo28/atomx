@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://app.getatomx.com/specs/schemas/formula.schema.json",
+  "title": "AtomX factory price formula (private)",
+  "description": "The format is public so that a factory can host it itself. The values are private: a formula is never returned by any call.",
+  "type": "object",
+  "required": [
+    "factory_id",
+    "version",
+    "currency",
+    "price_variables_version",
+    "terms",
+    "fit"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_meta": {
+      "type": "object"
+    },
+    "factory_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "valid_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "price_variables_version": {
+      "const": 1
+    },
+    "panel_rule": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "When the factory panels boards.",
+      "additionalProperties": false,
+      "properties": {
+        "panel_when_board_below_mm": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "panel_mm": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "terms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/term"
+      }
+    },
+    "tolerance": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Largest gap, as a ratio, between the formula and the factory's own quotes that the factory accepted in writing."
+    },
+    "fit": {
+      "type": "object",
+      "required": [
+        "quotes_checked",
+        "largest_gap",
+        "checked_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "quotes_checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "largest_gap": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "checked_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "term": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "category",
+        "basis",
+        "unit_price"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "boards",
+            "parts",
+            "assembly",
+            "stencil"
+          ]
+        },
+        "basis": {
+          "enum": [
+            "per_order",
+            "per_stencil",
+            "per_board",
+            "per_placed_part",
+            "per_smd_joint",
+            "per_tht_joint",
+            "per_panel",
+            "parts_markup",
+            "bare_board"
+          ]
+        },
+        "unit_price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "In the formula's currency. For parts_markup: a ratio (0.1 is 10%). Null when the factory left the cell blank: the term is then unknown and the quote cannot be guaranteed."
+        },
+        "applies_when": {
+          "type": "object",
+          "description": "Conditions on the price variables, all required. Example: {\"sides\": 2} or {\"bga_count_min\": 1} or {\"distinct_parts_above\": 60}.",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "quantity_breaks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from_quantity",
+              "unit_price"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from_quantity": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "unit_price": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the value comes from: the factory's grid, a quote of a given date."
+        }
+      }
+    }
+  }
+}

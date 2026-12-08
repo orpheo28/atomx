@@ -129,7 +129,7 @@ and the questions to settle, each with a proposed answer. `request_firm_quote` t
 | [`packages/mcp`](packages/mcp) | The MCP server published on npm as `atomx-mcp` |
 | [`packages/check`](packages/check) | AtomX Check: the KiCad reading, BOM statuses and questions, DRC and ERC, pre-order checks with kicad-happy, bring-up plan, files per factory with verified rotations, the local store of checks, and the contract of the AtomX service API |
 | [`skills`](skills) | The AtomX skill, and its version for text-to-cad |
-| [`specs`](specs) | The public frame and rules: guaranteed-price frame, factory rules, delivery countries, quote terms (also at https://app.getatomx.com/specs/frame.json) |
+| [`specs`](specs) | The public frame and rules: guaranteed-price frame, factory rules, delivery countries, quote terms (also at https://app.getatomx.com/specs/frame.json); and the draft specification 0.1, [`specs/atomx-spec.md`](specs/atomx-spec.md): three objects (factory, quote, order), four calls, schemas and examples |
 | [`examples`](examples) | Three public projects and the expected result of `check` |
 | [`docs`](docs) | Install, check, quote, order, factories, privacy |
 

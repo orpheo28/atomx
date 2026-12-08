@@ -21,6 +21,10 @@ Each factory's price grid, its capacity and its commitments are not public. `est
 
 Once a quote is accepted, the factory gets one link (valid 30 days) to a dossier ready to build: Gerber and drill files, the BOM with the part numbers, the placement file with corrected rotations, the bring-up plan, and the order. It answers on that page in one click: Accept, Ask a question, or Refuse. It installs nothing; AtomX passes its questions on to you. The files go only to the factory AtomX selects, under NDA, and only with your consent.
 
+## Connect a factory (draft)
+
+[`specs/atomx-spec.md`](../specs/atomx-spec.md) is the draft specification, version 0.1: three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says what a factory's public record holds, how its price formula is fitted and run without being exposed, and what a quote and an order commit each side to. The schemas are in [`specs/schemas`](../specs/schemas) and fictional examples in [`specs/examples`](../specs/examples). No factory is connected yet: today a person at AtomX types every price.
+
 ## Add a factory rule
 
 A rotation rule, a capability or a correction with its proof (the factory's preview, its published rules): see [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-factory-rule).

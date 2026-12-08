@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://app.getatomx.com/specs/schemas/order.schema.json",
+  "title": "AtomX order",
+  "type": "object",
+  "required": [
+    "id",
+    "quote_id",
+    "expected_total",
+    "idempotency_key",
+    "status",
+    "approval",
+    "steps",
+    "spec_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_meta": {
+      "type": "object"
+    },
+    "id": {
+      "type": "string"
+    },
+    "quote_id": {
+      "type": "string"
+    },
+    "expected_total": {
+      "$ref": "#/$defs/money"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200
+    },
+    "status": {
+      "enum": [
+        "awaiting_approval",
+        "approved",
+        "paid",
+        "accepted_by_factory",
+        "in_production",
+        "shipped",
+        "delivered",
+        "cancelled",
+        "refused"
+      ]
+    },
+    "approval": {
+      "type": "object",
+      "required": [
+        "by",
+        "at",
+        "method"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "method": {
+          "enum": [
+            "link",
+            "purchase_order",
+            null
+          ]
+        }
+      }
+    },
+    "approval_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "consent_files_to_factory": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "purchase_order_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "promised_delivery_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "actual_delivery_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "spec_version": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "money": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "step",
+        "at",
+        "reported_by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "enum": [
+            "parts_purchased",
+            "bare_board_received",
+            "assembled",
+            "tested",
+            "shipped",
+            "delivered"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reported_by": {
+          "enum": [
+            "factory",
+            "host",
+            "carrier"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "paid",
+              "accepted_by_factory",
+              "in_production",
+              "shipped",
+              "delivered"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "approval": {
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "method": {
+                "enum": [
+                  "link",
+                  "purchase_order"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

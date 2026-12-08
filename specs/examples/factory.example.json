@@ -1,0 +1,79 @@
+{
+  "_meta": {
+    "fictional": true,
+    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+  },
+  "id": "example-assembly",
+  "name": "Example Assembly",
+  "country": "DE",
+  "region": "europe",
+  "processes": [
+    "smt",
+    "tht",
+    "programming"
+  ],
+  "bare_board": {
+    "source": "bought",
+    "bought_from_region": "asia"
+  },
+  "capabilities": {
+    "max_copper_layers": 8,
+    "min_board_mm": [
+      10,
+      10
+    ],
+    "max_board_mm": [
+      400,
+      300
+    ],
+    "smallest_package": "0402",
+    "finest_pitch_mm": 0.4,
+    "bga": true,
+    "double_sided_smt": true,
+    "through_hole": "hand",
+    "max_unique_parts_before_retooling": 60
+  },
+  "inspection": {
+    "aoi_every_board": true,
+    "xray_in_house": false,
+    "electrical_test": null
+  },
+  "finishes": [
+    "HASL_LF",
+    "ENIG"
+  ],
+  "certifications": [
+    {
+      "name": "ISO 9001",
+      "stated_at": "2026-12-01"
+    }
+  ],
+  "frame": {
+    "accepted_in_writing": true,
+    "accepted_at": "2026-12-01",
+    "technology": "smd_only",
+    "copper_layers": {
+      "min": 2,
+      "max": 4
+    },
+    "max_boards": 100,
+    "max_unique_parts": 60,
+    "max_placed_parts": null,
+    "double_sided": null,
+    "excluded_packages": [
+      "BGA"
+    ],
+    "parts_in_stock_at": "any_authorized_distributor",
+    "price_validity_days": 7
+  },
+  "typical_lead_time_days": 10,
+  "track_record": {
+    "orders_delivered": null,
+    "on_time_share": null,
+    "since": null
+  },
+  "quote_url": "https://app.getatomx.com/f/example-assembly",
+  "endpoint": "https://app.getatomx.com/v1",
+  "spec_version": "0.1-draft",
+  "updated_at": "2026-12-08T12:00:00+01:00"
+}
