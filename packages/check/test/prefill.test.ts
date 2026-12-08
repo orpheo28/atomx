@@ -31,26 +31,26 @@ test('resistance and capacitance values as written in schematics', () => {
 
 const CASES: { refs: string[]; value: string; fp: string; kind: PrefillKind; proposal?: string | RegExp; missing?: RegExp }[] = [
   // Standard specifications: full, marked as proposed, no reference.
-  { refs: ['R1'], value: '10k', fp: 'Resistor_SMD:R_0603_1608Metric', kind: 'standard', proposal: '10 kΩ, 0603, 1 %, 1/10 W, couche épaisse' },
-  { refs: ['R2'], value: '49r9 0.1%', fp: 'Resistor_SMD:R_0402_1005Metric', kind: 'standard', proposal: '49,9 Ω, 0402, 0,1 %, 1/16 W, couche épaisse' },
-  { refs: ['R3'], value: '0R', fp: 'Resistor_SMD:R_0805_2012Metric', kind: 'standard', proposal: '0 Ω (pont), 0805, couche épaisse' },
+  { refs: ['R1'], value: '10k', fp: 'Resistor_SMD:R_0603_1608Metric', kind: 'standard', proposal: '10 kΩ, 0603, 1 %, 1/10 W, thick film' },
+  { refs: ['R2'], value: '49r9 0.1%', fp: 'Resistor_SMD:R_0402_1005Metric', kind: 'standard', proposal: '49.9 Ω, 0402, 0.1 %, 1/16 W, thick film' },
+  { refs: ['R3'], value: '0R', fp: 'Resistor_SMD:R_0805_2012Metric', kind: 'standard', proposal: '0 Ω (jumper), 0805, thick film' },
   { refs: ['C1'], value: '100n', fp: 'Capacitor_SMD:C_0603_1608Metric', kind: 'standard', proposal: '100 nF, 0603, X7R, 16 V' },
   { refs: ['C2'], value: '22pF', fp: 'Capacitor_SMD:C_0402_1005Metric', kind: 'standard', proposal: '22 pF, 0402, C0G, 50 V' },
   { refs: ['C3'], value: '10uF/25V', fp: 'Capacitor_SMD:C_0805_2012Metric', kind: 'standard', proposal: '10 µF, 0805, X5R, 25 V' },
-  { refs: ['D1'], value: 'LED green', fp: 'LED_SMD:LED_0603_1608Metric', kind: 'standard', proposal: 'LED verte, 0603' },
-  { refs: ['J1'], value: 'Conn_01x04', fp: 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical', kind: 'standard', proposal: 'Barrette mâle 1 × 4, pas 2,54 mm, droite' },
+  { refs: ['D1'], value: 'LED green', fp: 'LED_SMD:LED_0603_1608Metric', kind: 'standard', proposal: 'LED, green, 0603' },
+  { refs: ['J1'], value: 'Conn_01x04', fp: 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical', kind: 'standard', proposal: 'Pin header 1 × 4, 2.54 mm pitch, vertical' },
   // Not standard: electrolytic, too large for the package, unreadable value.
   { refs: ['C4'], value: '470uF', fp: 'Capacitor_SMD:CP_Elec_8x10', kind: 'question' },
   { refs: ['C5'], value: '4.7u', fp: 'Capacitor_SMD:C_0402_1005Metric', kind: 'question' },
-  { refs: ['C5'], value: '10uF/6.3V/20%/X5R/C0402', fp: 'OLIMEX_RLC-FP:C_0402_5MIL_DWS', kind: 'standard', proposal: '10 µF, 0402, X5R, 6,3 V, 20 %' },
+  { refs: ['C5'], value: '10uF/6.3V/20%/X5R/C0402', fp: 'OLIMEX_RLC-FP:C_0402_5MIL_DWS', kind: 'standard', proposal: '10 µF, 0402, X5R, 6.3 V, 20 %' },
   { refs: ['R4'], value: 'TODO', fp: 'Resistor_SMD:R_0402_1005Metric', kind: 'question' },
   // A part named in the value, with the package from the footprint, to confirm.
-  { refs: ['U1'], value: 'AMS1117-3.3', fp: 'Package_TO_SOT_SMD:SOT-223-3_TabPin2', kind: 'named_part', proposal: 'AMS1117-3.3, boîtier SOT-223-3' },
-  { refs: ['U2'], value: 'IC_ETH_PHY_LAN8742A', fp: 'Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm', kind: 'named_part', proposal: 'LAN8742A, boîtier QFN-24' },
-  { refs: ['U3'], value: 'STM32F103C8Tx', fp: 'Package_QFP:LQFP-48_7x7mm_P0.5mm', kind: 'named_part', missing: /suffixe/ },
+  { refs: ['U1'], value: 'AMS1117-3.3', fp: 'Package_TO_SOT_SMD:SOT-223-3_TabPin2', kind: 'named_part', proposal: 'AMS1117-3.3, package SOT-223-3' },
+  { refs: ['U2'], value: 'IC_ETH_PHY_LAN8742A', fp: 'Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm', kind: 'named_part', proposal: 'LAN8742A, package QFN-24' },
+  { refs: ['U3'], value: 'STM32F103C8Tx', fp: 'Package_QFP:LQFP-48_7x7mm_P0.5mm', kind: 'named_part', missing: /suffix/ },
   { refs: ['D7'], value: 'D7_LED', fp: 'lib:custom', kind: 'question' },
   // A model read in the footprint.
-  { refs: ['J2'], value: 'Conn_01x02', fp: 'Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical', kind: 'footprint_model', proposal: /^JST PH B2B-PH-K \(lu dans l’empreinte\), 2 contacts, pas 2,00 mm, vertical$/ },
+  { refs: ['J2'], value: 'Conn_01x02', fp: 'Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical', kind: 'footprint_model', proposal: /^JST PH B2B-PH-K \(read in the footprint\), 2 contacts, 2.00 mm pitch, vertical$/ },
   // Nothing to buy.
   { refs: ['TP1'], value: 'TestPoint', fp: 'TestPoint:TestPoint_Pad_D1.0mm', kind: 'excluded' },
   { refs: ['H1'], value: 'MountingHole', fp: 'MountingHole:MountingHole_3.2mm_M3', kind: 'excluded' },

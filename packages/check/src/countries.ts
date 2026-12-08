@@ -1,7 +1,7 @@
 // Where AtomX delivers (decided 3 Dec. 2026). Three statuses, published in
 // /specs/frame.json and applied the same way by the quote page and the MCP server:
 //   open        EU, United Kingdom, Switzerland, Norway, United States, Canada;
-//   on_request  every other country not excluded: firm quote within 24 business hours, no immediate guaranteed price;
+//   on_request  every other country not excluded: firm once the factory confirms, no immediate guaranteed price;
 //   excluded    countries and territories under EU or US sanctions that apply to boards and electronic parts.
 // An excluded destination blocks the quote request with a clear message: nothing is recorded.
 // The excluded list is to be validated by AtomX's lawyer. For Ukraine the region is asked: Crimea,
@@ -72,7 +72,7 @@ export interface DeliveryVerdict {
   country: string;
   region: string | null;
   status: CountryStatus | 'unknown' | 'region_required';
-  /** One sentence for the client, in French (page) and English (MCP). */
+  /** One sentence for the client: message_en (page and MCP), message_fr (the original French text). */
   message_fr: string;
   message_en: string;
 }
@@ -85,10 +85,10 @@ function countryLabel(code: string, lang: 'fr' | 'en'): string {
   }
 }
 
-export const ON_REQUEST_TEXT_FR = 'Livraison sur demande : devis ferme sous 24 heures ouvrées, sans prix garanti immédiat.';
-export const ON_REQUEST_TEXT_EN = 'Delivery on request: firm quote within 24 business hours, no immediate guaranteed price.';
-export const OPEN_TEXT_FR = 'Pays ouvert : livraison et droits de douane compris dans le devis.';
-export const OPEN_TEXT_EN = 'Open country: shipping and duties included in the quote.';
+export const ON_REQUEST_TEXT_FR = 'Livraison sur demande : le prix devient ferme quand l’usine le confirme, sans prix garanti immédiat.';
+export const ON_REQUEST_TEXT_EN = 'Delivery on request: firm once the factory confirms its price, no immediate guaranteed price.';
+export const OPEN_TEXT_FR = 'Pays ouvert : transport et droits de douane estimés quand une source existe, inconnus sinon, avec la raison.';
+export const OPEN_TEXT_EN = 'Open country: shipping and duties are estimates when a source exists, otherwise unknown with the reason.';
 
 /** The status of a delivery destination. `region`: ISO 3166-2 code, required for Ukraine. */
 export function deliveryStatus(country: string, region?: string | null): DeliveryVerdict {

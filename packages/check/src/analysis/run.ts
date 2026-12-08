@@ -26,16 +26,16 @@ export interface Step {
 export type StepId = 'source' | 'project' | 'bom' | 'board' | 'drc' | 'erc' | 'renders' | 'fabrication' | 'checks' | 'questions';
 
 export const STEP_LABELS: Record<StepId, string> = {
-  source: 'Récupération du projet',
-  project: 'Lecture des fichiers KiCad',
-  bom: 'Nomenclature et couleurs',
-  board: 'Fiche de la carte',
-  drc: 'Contrôle des règles (DRC)',
-  erc: 'Contrôle du schéma (ERC)',
-  renders: 'Rendu de la carte',
-  fabrication: 'Fichiers de fabrication',
-  checks: 'Contrôles avant commande (kicad-happy)',
-  questions: 'Questions au client',
+  source: 'Fetching the project',
+  project: 'Reading the KiCad files',
+  bom: 'BOM and colours',
+  board: 'Board facts',
+  drc: 'Design rules check (DRC)',
+  erc: 'Schematic check (ERC)',
+  renders: 'Board render',
+  fabrication: 'Fabrication files',
+  checks: 'Pre-order checks (kicad-happy)',
+  questions: 'Questions for you',
 };
 
 export function initialSteps(): Step[] {
@@ -138,8 +138,8 @@ export function locateProject(root: string, subpath = ''): LocatedProject {
   });
   if (!entries.length) {
     throw new AnalysisError(files.some((f) => /\.(brd|pcbdoc|schdoc|epro|fzz)$/i.test(f))
-      ? 'Aucun projet KiCad trouvé : le dépôt semble venir d’un autre logiciel (Eagle, Altium, EasyEDA, Fritzing). AtomX lit KiCad 6 à 10 pour l’instant.'
-      : 'Aucun projet KiCad (.kicad_pro ou .kicad_pcb) trouvé dans ce dépôt ou cette archive.');
+      ? 'No KiCad project found: the repository seems to come from another tool (Eagle, Altium, EasyEDA, Fritzing). AtomX reads KiCad 6 to 10 for now.'
+      : 'No KiCad project (.kicad_pro or .kicad_pcb) found in this repository or archive.');
   }
   entries.sort((a, b) => Number(!!b.pcb && !!b.sch) - Number(!!a.pcb && !!a.sch) || a.depth - b.depth || a.base.localeCompare(b.base));
   const [main, ...rest] = entries;
@@ -244,9 +244,9 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
   const netNames = loc.pcb ? [...new Set([...readFileSync(loc.pcb, 'utf8').matchAll(/\(net\s+(?:\d+\s+)?"([^"]*)"\)/g)].map((m) => m[1]).filter(Boolean))] : [];
   const kicadMajor = board?.kicad_major ?? (loc.pro?.endsWith('.pro') ? '5' : 'inconnue');
   await set('project', { status: 'done', detail: `${relative(opts.root, loc.pro ?? loc.pcb ?? loc.dir)}, KiCad ${kicadMajor}` });
-  if (!loc.pcb) limits.push('Pas de fichier .kicad_pcb : la carte elle-même n’a pas été lue.');
-  if (!loc.sch) limits.push('Pas de schéma : la nomenclature n’a pas pu être lue.');
-  if (loc.sch?.endsWith('.sch')) limits.push('Schéma au format KiCad 5 : la nomenclature n’est pas lue automatiquement dans ce format.');
+  if (!loc.pcb) limits.push('No .kicad_pcb file: the board itself was not read.');
+  if (!loc.sch) limits.push('No schematic: the BOM could not be read.');
+  if (loc.sch?.endsWith('.sch')) limits.push('Schematic in KiCad 5 format: the BOM is not read automatically in that format.');
 
   const kicad = opts.kicad === undefined ? findKicad() : opts.kicad;
   mkdirSync(opts.outDir, { recursive: true });
@@ -276,7 +276,7 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
   })();
 
   if (!kicad) {
-    limits.push('kicad-cli n’est pas installé là où tourne ce service : ni nomenclature, ni DRC, ni rendu, ni fichiers de fabrication.');
+    limits.push('kicad-cli is not installed where this service runs: no BOM, DRC, render or fabrication files.');
     for (const id of ['bom', 'drc', 'erc', 'renders', 'fabrication'] as StepId[]) await set(id, { status: 'skipped', detail: 'kicad-cli absent' });
   } else {
     version = await kicadVersion(kicad);
@@ -292,23 +292,23 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
         const labels = ['Refs', 'Value', 'Footprint', 'Qty', 'DNP', 'Excluded', ...userFields];
         const out = join(opts.outDir, 'bom.csv');
         const r = await cli(['sch', 'export', 'bom', '-o', out, '--fields', fields.join(','), '--labels', labels.join(','), '--group-by', ['Value', 'Footprint', '${DNP}', ...userFields].join(','), '--ref-range-delimiter', '', loc.sch!]);
-        if (r.code !== 0 || !existsSync(out)) throw new Error(`kicad-cli a échoué : ${tail(r)}`);
+        if (r.code !== 0 || !existsSync(out)) throw new Error(`kicad-cli failed: ${tail(r)}`);
         bom = buildBom(readFileSync(out, 'utf8'), { variantValues: schematic.variant_values });
-        if (!bom.lines.length) throw new Error('Nomenclature vide (0 ligne) alors que kicad-cli a réussi.');
+        if (!bom.lines.length) throw new Error('Empty BOM (0 lines) although kicad-cli succeeded.');
         await set('bom', { detail: `${bom.summary.lines} lignes : ${bom.summary.by_status.bad} rouges, ${bom.summary.by_status.warn} orange, ${bom.summary.by_status.ok} vertes, ${bom.summary.by_status.none} grises` });
       }));
       // ERC with the project's own settings.
       jobs.push(timed('erc', async () => {
         const out = join(opts.outDir, 'erc.json');
         const r = await cli(['sch', 'erc', '--format', 'json', '--severity-error', '--severity-warning', '--units', 'mm', '-o', out, loc.sch!]);
-        if (!existsSync(out)) throw new Error(`kicad-cli a échoué : ${tail(r)}`);
+        if (!existsSync(out)) throw new Error(`kicad-cli failed: ${tail(r)}`);
         ercReport = JSON.parse(readFileSync(out, 'utf8'));
         const e = summarizeErc(ercReport);
         await set('erc', { detail: `${e.errors} erreurs, ${e.warnings} avertissements` });
       }));
     } else {
-      await set('bom', { status: 'skipped', detail: loc.sch ? 'schéma KiCad 5' : 'pas de schéma' });
-      await set('erc', { status: 'skipped', detail: loc.sch ? 'schéma KiCad 5' : 'pas de schéma' });
+      await set('bom', { status: 'skipped', detail: loc.sch ? 'KiCad 5 schematic' : 'no schematic' });
+      await set('erc', { status: 'skipped', detail: loc.sch ? 'KiCad 5 schematic' : 'no schematic' });
     }
 
     if (loc.pcb) {
@@ -317,7 +317,7 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
       jobs.push(timed('board', async () => {
         const out = join(opts.outDir, 'stats.json');
         const r = await cli(['pcb', 'export', 'stats', '--format', 'json', '--units', 'mm', '-o', out, pcb]);
-        if (r.code !== 0 || !existsSync(out)) throw new Error(`kicad-cli a échoué : ${tail(r)}`);
+        if (r.code !== 0 || !existsSync(out)) throw new Error(`kicad-cli failed: ${tail(r)}`);
         const j = JSON.parse(readFileSync(out, 'utf8')) as { board?: Record<string, unknown>; components?: Record<string, { front: number; back: number; total: number }> };
         const c = j.components;
         stats = {
@@ -330,13 +330,13 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
       jobs.push(timed('drc', async () => {
         const out = join(opts.outDir, 'drc.json');
         const r = await cli(['pcb', 'drc', '--refill-zones', '--format', 'json', '--severity-error', '--severity-warning', '--units', 'mm', '-o', out, pcb]);
-        if (!existsSync(out)) throw new Error(`kicad-cli a échoué : ${tail(r)}`);
+        if (!existsSync(out)) throw new Error(`kicad-cli failed: ${tail(r)}`);
         drcReport = JSON.parse(readFileSync(out, 'utf8'));
       }));
       // Renders, long side horizontal (unless the browser draws the board, see serverRenders).
       if (!(opts.serverRenders ?? serverRendersDefault())) {
         viewer = copyViewerFiles(loc, schematic?.files ?? [], join(opts.outDir, 'kicanvas'));
-        await set('renders', { status: 'skipped', detail: 'carte et schéma affichés dans le navigateur (KiCanvas)' });
+        await set('renders', { status: 'skipped', detail: 'board and schematic shown in the browser (KiCanvas)' });
       } else jobs.push(timed('renders', async () => {
         const w = board?.outline_mm?.width ?? 1, h = board?.outline_mm?.height ?? 1;
         const portrait = h > w;
@@ -379,8 +379,8 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
         fabrication.copper_layers_plotted = readdirSync(dir).filter((f) => /\.(gbr|g[a-z0-9]{1,3})$/i.test(f) && /%TF\.FileFunction,Copper|TF\.FileFunction,Copper/.test(readFileSync(join(dir, f), 'latin1').slice(0, 2000))).length;
         fabrication.folder = outRel(dir);
         fabrication.ok = g.code === 0 && d.code === 0 && fabrication.gerbers >= layers.length && fabrication.drills >= 1 && fabrication.copper_layers_plotted >= copper.length;
-        if (!fabrication.ok) throw new Error(`fichiers incomplets : ${fabrication.gerbers} Gerber sur ${layers.length}, ${fabrication.drills} perçage(s), ${fabrication.copper_layers_plotted} couche(s) de cuivre sur ${copper.length}. ${tail(g)}`);
-        await set('fabrication', { detail: `${fabrication.gerbers} Gerber, ${fabrication.drills} perçages, ${fabrication.position_lines ?? 0} lignes de placement` });
+        if (!fabrication.ok) throw new Error(`incomplete files: ${fabrication.gerbers} Gerber of ${layers.length}, ${fabrication.drills} drill file(s), ${fabrication.copper_layers_plotted} copper layer(s) of ${copper.length}. ${tail(g)}`);
+        await set('fabrication', { detail: `${fabrication.gerbers} Gerber, ${fabrication.drills} drill files, ${fabrication.position_lines ?? 0} placement lines` });
       }));
     } else {
       for (const id of ['board', 'drc', 'renders', 'fabrication'] as StepId[]) await set(id, { status: 'skipped', detail: 'pas de .kicad_pcb' });
@@ -436,8 +436,8 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
     netNames,
   });
   await set('questions', { status: 'done', detail: `${questions.length} questions, dont ${questions.filter((q) => q.blocking).length} bloquantes` });
-  if (drc.ran) limits.push('DRC fait avec les règles enregistrées dans le projet, pas encore avec celles de chaque usine.');
-  if (finalBom) limits.push('Aucun distributeur interrogé : les couleurs disent ce que le fichier permet d’acheter, pas le stock.');
+  if (drc.ran) limits.push('DRC run with the rules saved in the project, not yet with each factory’s rules.');
+  if (finalBom) limits.push('No distributor queried: the colours say what the file allows to buy, not the stock.');
 
   const analysis: Analysis = {
     format: 1,

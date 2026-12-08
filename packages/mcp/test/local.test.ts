@@ -22,10 +22,15 @@ function fakeService(fail: ServiceError | null = null): AtomxService & { calls: 
   return {
     url: 'https://atomx.test',
     calls,
-    async estimate(body) { calls.push({ tool: 'estimate', body }); guard(); return { status: 'estimate_unavailable', estimates: [], reason: 'No factory price grid is connected to AtomX yet, so no instant estimate is given.', price: null, currency: null, firm_quote: 'terms', next_tool: 'request_firm_quote' }; },
-    async quote(fields, project) { calls.push({ tool: 'quote', body: fields, zip: project?.zip ?? null }); guard(); return { quote_request_id: 'AQ-20261203-ABCDEFGHJK', status: 'received', delivery_status: 'open', response_target: '2026-12-04T17:00:00.000Z', terms: 'terms', consent_recorded: 'consent', project: 'p', web_url: null, bringup_plan_url: null, message: 'ok', next_tool: 'order_status' }; },
-    async order(fields) { calls.push({ tool: 'order', body: fields }); guard(); return { order_intent_id: 'AO-20261203-ABCDEFGHJK', status: 'pending_atomx_confirmation', executed: false, charged: false, quote_status: 'received', quote: null, delivery_status: 'open', message: 'ok' }; },
-    async status(id) { calls.push({ tool: 'status', body: id }); guard(); return { id, kind: 'quote', status: 'received', status_meaning: '', created_at: '', updated_at: '', parent_id: null, web_url: null, quote: null, response_target: null, terms: null, check: null, linked: [], history: [] }; },
+    async estimate(body) { calls.push({ tool: 'estimate', body }); guard(); return { status: 'estimate_unavailable', estimates: [], reason: 'No factory price grid is connected to AtomX yet, so no instant estimate is given.', price: null, currency: null, firm_quote: 'terms', next_tool: 'quote' }; },
+    async quote(fields, project) { calls.push({ tool: 'quote', body: fields, zip: project?.zip ?? null }); guard(); return { quote_request_id: 'AQ-20261203-ABCDEFGHJK', status: 'waiting_factory', delivery_status: 'open', response_target: '2026-12-04T17:00:00.000Z', factory_region: 'Asia', reason: null, terms: 'terms', consent_recorded: 'consent', project: 'p', web_url: null, bringup_plan_url: null, quote: null, message: 'ok', next_tool: 'track' }; },
+    async order(fields) {
+      calls.push({ tool: 'order', body: fields }); guard();
+      const approval_url = 'https://atomx.test/commande/AO-20261210-ABCDEFGHJK.secret';
+      return { order: { id: 'AO-20261210-ABCDEFGHJK', quote_id: fields.quote_id, channel: 'network', expected_total: fields.expected_total, idempotency_key: fields.idempotency_key, status: 'awaiting_approval', approval: { by: null, at: null, method: null }, approval_url, consent_files_to_factory: null, purchase_order_ref: null, steps: [], promised_delivery_date: null, actual_delivery_date: null, unknown: [], spec_version: '0.1-draft', _meta: { sandbox: true, executed: false, charged: false, factory_label: 'Pilot factory', quote_status: 'estimate', waiting_for: 'user' } }, approval_url, replayed: false, sandbox: true, executed: false, charged: false, message: 'ok' };
+    },
+    async orderLegacy(fields) { calls.push({ tool: 'place_order', body: fields }); guard(); return { order_intent_id: 'AO-20261203-ABCDEFGHJK', status: 'awaiting_approval', approval_url: 'https://atomx.test/commande/AO-20261203-ABCDEFGHJK.secret', executed: false, charged: false, quote_status: 'quoted', quote: null, delivery_status: 'open', message: 'ok' }; },
+    async status(id) { calls.push({ tool: 'status', body: id }); guard(); return { id, kind: 'quote', status: 'received', status_meaning: '', created_at: '', updated_at: '', parent_id: null, web_url: null, quote: null, response_target: null, factory_question: null, terms: null, check: null, linked: [], history: [], steps: null, expected_delivery: null, delay: null }; },
   };
 }
 
@@ -119,6 +124,34 @@ test('a firm quote: nothing without consent; with it, the KiCad files of the fol
   await close();
 });
 
+test('quote: the price sends no file; with request_firm and consent, the same files as request_firm_quote', async () => {
+  const s = fakeService();
+  const { call, checkId, close } = await connect(s);
+  const price = await call('quote', { check_id: checkId, quantity: 10, delivery_country: 'de' });
+  assert.ok(!price.isError, JSON.stringify(price.content));
+  const p = price.structuredContent as { estimate: { sent_to_atomx: string }; firm_request: null };
+  assert.match(p.estimate.sent_to_atomx, /No file\.$/);
+  assert.equal(p.firm_request, null);
+  assert.deepEqual(s.calls.map((c) => c.tool), ['estimate']);
+
+  const no = (await call('quote', { ...quoteArgs(checkId, { consent_files_to_factories: false }), request_firm: true })).structuredContent as { firm_request: null; firm_request_error: string };
+  assert.equal(no.firm_request, null);
+  assert.match(no.firm_request_error, /no file sent/);
+  assert.deepEqual(s.calls.map((c) => c.tool), ['estimate', 'estimate'], 'no file without consent');
+
+  const yes = (await call('quote', { ...quoteArgs(checkId), request_firm: true })).structuredContent as { estimate: unknown; firm_request: { quote_request_id: string; files_sent: string } };
+  assert.ok(yes.estimate);
+  assert.equal(yes.firm_request.quote_request_id, 'AQ-20261203-ABCDEFGHJK');
+  assert.match(yes.firm_request.files_sent, /^3 KiCad file\(s\) of the folder /);
+  assert.deepEqual(Object.keys(unzipSync(s.calls.at(-1)!.zip!)).sort(), ['secret-board.kicad_pcb', 'secret-board.kicad_pro', 'secret-board.kicad_sch']);
+
+  const ru = await call('quote', { ...quoteArgs(checkId, { delivery_country: 'RU' }), request_firm: true });
+  assert.equal(ru.isError, true);
+  assert.match(JSON.stringify(ru.content), /Nothing was sent to AtomX/);
+  assert.equal(s.calls.length, 4, 'an excluded destination: no price asked, nothing sent');
+  await close();
+});
+
 test('a GitHub project is not uploaded: AtomX reads the same commit', async () => {
   const s = fakeService();
   const { store, call, close } = await connect(s);
@@ -151,7 +184,16 @@ test('order and status: a check of this machine is answered here, the rest by At
   assert.equal((remote.structuredContent as { status: string }).status, 'received');
   const o = await call('place_order', { quote_request_id: 'AQ-20261203-ABCDEFGHJK', shipping_country: 'FR', contact_name: 'Local Test' });
   assert.equal((o.structuredContent as { charged: boolean }).charged, false);
-  assert.deepEqual(s.calls.map((c) => c.tool), ['status', 'order']);
+  assert.equal((o.structuredContent as { status: string }).status, 'awaiting_approval', 'no order waits for AtomX: the alias answers as order');
+  assert.match((o.structuredContent as { approval_url: string }).approval_url, /\/commande\//);
+  // order (0.4): the agent gets the approval link; it cannot approve in the person's place.
+  const spec = await call('order', { quote_id: 'AQ-20261210-ABCDEFGHJK', expected_total: { amount: 412.5, currency: 'EUR' }, idempotency_key: 'local-test-1', contact_name: 'Local Test', shipping_country: 'FR', consent_files_to_factory: true });
+  assert.ok(!spec.isError, JSON.stringify(spec.content));
+  const so = spec.structuredContent as { order: { status: string }; approval_url: string; charged: boolean };
+  assert.equal(so.order.status, 'awaiting_approval');
+  assert.match(so.approval_url, /\/commande\//);
+  assert.equal(so.charged, false);
+  assert.deepEqual(s.calls.map((c) => c.tool), ['status', 'place_order', 'order']);
   await close();
 });
 
@@ -170,4 +212,14 @@ test('zipProject keeps the KiCad files and refuses an empty folder', () => {
   const z = zipProject(projectFolder());
   assert.equal(z.files, 3);
   assert.throws(() => zipProject(mkdtempSync(join(tmpdir(), 'atomx-vide-'))), /No KiCad file/);
+});
+
+test('service errors: { error: { code, message } } since 0.4, the plain { error } of 0.3 still read; the key is optional', async () => {
+  const { errorOf, apiKey } = await import('../src/remote.ts');
+  assert.deepEqual(errorOf({ error: { code: 'rate_limited', message: 'Too many calls.' } }, 429), { message: 'Too many calls.', code: 'rate_limited' });
+  assert.deepEqual(errorOf({ error: 'Unknown id' }, 404), { message: 'Unknown id', code: null });
+  assert.deepEqual(errorOf(null, 502), { message: 'The AtomX service answered HTTP 502.', code: null });
+  assert.equal(apiKey({}), null);
+  assert.equal(apiKey({ ATOMX_API_KEY: 'sk-other' }), null);
+  assert.equal(apiKey({ ATOMX_API_KEY: ` atx_test_${'a'.repeat(32)} ` }), `atx_test_${'a'.repeat(32)}`);
 });

@@ -1,8 +1,8 @@
 {
   "name": "atomx-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "mcpName": "io.github.orpheo28/atomx",
-  "description": "Get your circuit board made from your AI agent: reads your KiCad project on your machine (BOM, DRC, ERC, pre-order checks), prices it per factory, requests a firm quote and orders. MCP server for Claude Code, Codex, Cursor and any MCP client.",
+  "description": "Get your circuit board made from your AI agent, in four verbs: check reads your KiCad project on your machine (BOM, DRC, ERC, pre-order checks), quote prices it per factory and asks for a firm price, order and track. MCP server for Claude Code, Codex, Cursor and any MCP client.",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -36,7 +36,7 @@
     "start": "node src/stdio.ts",
     "build": "node scripts/build.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --test test/local.test.ts test/stdio.test.ts test/skill.test.ts",
+    "test": "node --test test/local.test.ts test/stdio.test.ts test/skill.test.ts test/install-links.test.ts",
     "inspector": "npx -y @modelcontextprotocol/inspector node src/stdio.ts",
     "check-publish": "node scripts/check-publish.ts",
     "prepublishOnly": "npm run check-publish && npm run typecheck && npm test && npm run build",

@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId } from './ids.ts';
 import { SQLITE_SCHEMA } from './schema.ts';
-import { UnknownIdError, type CreateOptions, type EventRow, type Kind, type RequestRow, type Store, type UpdateOptions } from './types.ts';
+import { UnknownIdError, type CreateOptions, type EventRow, type Kind, type MetricInput, type MetricRow, type RequestRow, type Store, type UpdateOptions } from './types.ts';
 
 type Raw = Record<string, string | null>;
 
@@ -66,6 +66,29 @@ export class SqliteStore implements Store {
       .run(status, now, JSON.stringify(payload), response ? JSON.stringify(response) : null, id);
     if (opts.event || status !== current.status || opts.note) this.addEvent(id, status, opts.note ?? null, opts.actor ?? 'atomx', now);
     return (await this.get(id))!;
+  }
+
+  async findByPayload(kind: Kind, key: string, value: string): Promise<RequestRow | undefined> {
+    if (!/^[a-z_]{1,40}$/.test(key)) throw new Error(`findByPayload: bad key ${key}`);
+    const row = this.db.prepare(`SELECT * FROM requests WHERE kind = ? AND json_extract(payload, '$.${key}') = ? ORDER BY created_at LIMIT 1`).get(kind, value) as Raw | undefined;
+    return row ? toRow(row) : undefined;
+  }
+
+  async all(kind: Kind): Promise<RequestRow[]> {
+    return (this.db.prepare('SELECT * FROM requests WHERE kind = ? ORDER BY created_at').all(kind) as Raw[]).map(toRow);
+  }
+
+  async addMetric(m: MetricInput): Promise<void> {
+    this.db.prepare('INSERT INTO metrics (at, name, value, ref, dims) VALUES (?, ?, ?, ?, ?)').run(m.at ?? new Date().toISOString(), m.name, m.value ?? null, m.ref ?? null, JSON.stringify(m.dims ?? {}));
+  }
+
+  async metrics(filter: { name?: string; ref?: string } = {}): Promise<MetricRow[]> {
+    const where: string[] = [];
+    const args: string[] = [];
+    if (filter.name) { where.push('name = ?'); args.push(filter.name); }
+    if (filter.ref) { where.push('ref = ?'); args.push(filter.ref); }
+    const rows = this.db.prepare(`SELECT at, name, value, ref, dims FROM metrics${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY at, rowid`).all(...args);
+    return rows.map((r) => ({ at: String(r.at), name: String(r.name), value: r.value == null ? null : Number(r.value), ref: r.ref == null ? null : String(r.ref), dims: JSON.parse(String(r.dims)) }));
   }
 
   private addEvent(id: string, status: string, note: string | null, actor: string, at: string): void {

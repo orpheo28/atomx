@@ -1,11 +1,11 @@
-// The pre-filled bill of materials (lesson of the 375 open projects, 3 Dec. 2026): what the value and the
+// The pre-filled bill of materials (lesson of the open projects read on 3 Dec. 2026): what the value and the
 // footprint allow AtomX to propose, without ever inventing a reference.
 //   standard        common SMD passives (and LEDs, pin headers, 6 mm push buttons): a full default
-//                   specification, "proposée, pièce choisie par AtomX à l'achat", accepted in one click.
+//                   specification, "proposed specification, for you to approve", accepted in one click.
 //                   No distributor price or stock is shown (distributor terms forbid it).
 //   named_part      the value is a part name (AMS1117-3.3, 1N5819): that part, with the package read from
-//                   the footprint, "à confirmer".
-//   footprint_model the footprint names the model (JST, Molex, Phoenix…): that model, "à confirmer", and only
+//                   the footprint, "to confirm".
+//   footprint_model the footprint names the model (JST, Molex, Phoenix…): that model, "to confirm", and only
 //                   what is missing is asked.
 //   question        nothing to propose: one question per family, value and footprint.
 //   excluded        nothing to buy (test points, solder jumpers, mounting holes, fiducials, logos): grey, no question.
@@ -19,13 +19,14 @@ export type Family =
   | 'connector' | 'switch' | 'crystal' | 'fuse' | 'other';
 
 export const FAMILY_LABEL: Record<Family, string> = {
-  resistor: 'Résistances', capacitor: 'Condensateurs', inductor: 'Inductances', ferrite: 'Ferrites', led: 'LED', diode: 'Diodes',
-  transistor: 'Transistors', ic: 'Circuits intégrés', connector: 'Connecteurs', switch: 'Interrupteurs et boutons', crystal: 'Quartz et oscillateurs',
-  fuse: 'Fusibles', other: 'Autres',
+  resistor: 'Resistors', capacitor: 'Capacitors', inductor: 'Inductors', ferrite: 'Ferrites', led: 'LEDs', diode: 'Diodes',
+  transistor: 'Transistors', ic: 'Integrated circuits', connector: 'Connectors', switch: 'Switches and buttons', crystal: 'Crystals and oscillators',
+  fuse: 'Fuses', other: 'Other',
 };
 
-export const MARKER_STANDARD = 'proposée, pièce choisie par AtomX à l’achat';
-export const MARKER_CONFIRM = 'à confirmer';
+/** A default specification read from the value and the footprint: a proposal the user approves, never a chosen part. */
+export const MARKER_STANDARD = 'proposed specification, for you to approve';
+export const MARKER_CONFIRM = 'to confirm';
 
 export interface Prefill {
   kind: PrefillKind;
@@ -122,7 +123,7 @@ export function parseCapacitance(token: string): number | null {
   return Number.isFinite(n) ? n * (k === 'p' ? 1e-12 : k === 'n' ? 1e-9 : 1e-6) : null;
 }
 
-const num = (x: number) => String(Math.round(x * 1000) / 1000).replace('.', ',');
+const num = (x: number) => String(Math.round(x * 1000) / 1000);
 
 export function formatOhms(v: number): string {
   if (v === 0) return '0 Ω';
@@ -147,10 +148,10 @@ function extras(tokens: string[], pkg: string | null): Extras {
     const t = raw.trim();
     if (!t) continue;
     let m: RegExpExecArray | null;
-    if ((m = /^(\d+(?:[.,]\d+)?)\s*[Vv]$/.exec(t))) e.voltage = m[1].replace('.', ',');
-    else if ((m = /^±?(\d+(?:[.,]\d+)?)\s*%$/.exec(t))) e.tolerance = m[1].replace('.', ',');
+    if ((m = /^(\d+(?:[.,]\d+)?)\s*[Vv]$/.exec(t))) e.voltage = m[1].replace(',', '.');
+    else if ((m = /^±?(\d+(?:[.,]\d+)?)\s*%$/.exec(t))) e.tolerance = m[1].replace(',', '.');
     else if (/^(X7R|X5R|X7S|X6S|X8R|C0G|NP0|COG|Y5V|Z5U)$/i.test(t)) e.dielectric = t.toUpperCase().replace('COG', 'C0G').replace('NP0', 'C0G');
-    else if ((m = /^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*W$/i.exec(t))) e.power = m[1].replace('.', ',');
+    else if ((m = /^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*W$/i.exec(t))) e.power = m[1].replace(',', '.');
     else if (pkg && new RegExp(`^[RCL]?_?${pkg}$`, 'i').test(t)) continue;
     else if (/^(SMD|CMS|MLCC|ceramic|céramique|thick|film)$/i.test(t)) continue;
     else e.unknown.push(t);
@@ -170,12 +171,12 @@ function capacitorDefaults(c: number, pkg: string): { dielectric: string; voltag
   if (c <= 1e-9 * 1.0001) return { dielectric: 'C0G', voltage: '50' };
   if (c <= 1e-6 * 1.0001) return { dielectric: pkg === '0402' && c > 100e-9 * 1.0001 ? 'X5R' : 'X7R', voltage: '16' };
   if (c <= 10e-6 * 1.0001) return { dielectric: 'X5R', voltage: '10' };
-  return { dielectric: 'X5R', voltage: '6,3' };
+  return { dielectric: 'X5R', voltage: '6.3' };
 }
 
-const COLOR_FR: [RegExp, string][] = [
-  [/red|rouge/i, 'rouge'], [/green|vert/i, 'verte'], [/blue|bleu/i, 'bleue'], [/yellow|jaune/i, 'jaune'], [/white|blanc/i, 'blanche'],
-  [/orange/i, 'orange'], [/amber|ambre/i, 'ambre'], [/\bIR\b|infra/i, 'infrarouge'], [/\bUV\b/i, 'ultraviolette'], [/RGB/i, 'RVB'],
+const COLOR: [RegExp, string][] = [
+  [/red|rouge/i, 'red'], [/green|vert/i, 'green'], [/blue|bleu/i, 'blue'], [/yellow|jaune/i, 'yellow'], [/white|blanc/i, 'white'],
+  [/orange/i, 'orange'], [/amber|ambre/i, 'amber'], [/\bIR\b|infra/i, 'infrared'], [/\bUV\b/i, 'ultraviolet'], [/RGB/i, 'RGB'],
 ];
 
 function standardPassive(family: Family, value: string, footprint: string, lib: string | null, refs: string[]): Omit<Prefill, 'group'> & { key: string } | null {
@@ -187,15 +188,15 @@ function standardPassive(family: Family, value: string, footprint: string, lib: 
   if (!pkg || !STANDARD_PACKAGES.has(pkg)) return null;
   const tokens = value.trim().split(/[\s/;_]+|,(?=\s)/).filter(Boolean);
   if (!tokens.length || /^[~*?]/.test(value.trim())) return null;
-  const basis = `valeur « ${value} » et empreinte ${footprint}`;
+  const basis = `value “${value}” and footprint ${footprint}`;
   if (family === 'resistor') {
     if (pkg === '1812') return null;
     const r = parseResistance(tokens[0]);
     if (r === null) return null;
     const e = extras(tokens.slice(1), pkg);
     const spec = r === 0
-      ? `0 Ω (pont), ${pkg}, couche épaisse`
-      : `${formatOhms(r)}, ${pkg}, ${e.tolerance ?? '1'} %, ${e.power ?? RESISTOR_POWER[pkg]} W, couche épaisse`;
+      ? `0 Ω (jumper), ${pkg}, thick film`
+      : `${formatOhms(r)}, ${pkg}, ${e.tolerance ?? '1'} %, ${e.power ?? RESISTOR_POWER[pkg]} W, thick film`;
     return { kind: 'standard', family, proposal: spec, marker: MARKER_STANDARD, basis: basis + ignored(e), missing: [], key: `resistor|${spec}` };
   }
   if (pkg === '2010' || pkg === '2512') return null;
@@ -209,16 +210,16 @@ function standardPassive(family: Family, value: string, footprint: string, lib: 
   return { kind: 'standard', family, proposal: spec, marker: MARKER_STANDARD, basis: basis + ignored(e), missing: [], key: `capacitor|${spec}` };
 }
 
-const ignored = (e: Extras) => (e.unknown.length ? ` (non utilisé : ${e.unknown.map((u) => `« ${u} »`).join(', ')})` : '');
+const ignored = (e: Extras) => (e.unknown.length ? ` (not used: ${e.unknown.map((u) => `“${u}”`).join(', ')})` : '');
 
 function standardLed(family: Family, value: string, footprint: string): (Omit<Prefill, 'group'> & { key: string }) | null {
   if (family !== 'led') return null;
   const pkg = packageOf(value, footprint);
   if (!pkg || !['0402', '0603', '0805', '1206'].includes(pkg)) return null;
-  const color = COLOR_FR.find(([re]) => re.test(value))?.[1];
+  const color = COLOR.find(([re]) => re.test(value))?.[1];
   if (!color) return null;
-  const spec = `LED ${color}, ${pkg}`;
-  return { kind: 'standard', family, proposal: spec, marker: MARKER_STANDARD, basis: `valeur « ${value} » et empreinte ${footprint}`, missing: [], key: `led|${spec}` };
+  const spec = `LED, ${color}, ${pkg}`;
+  return { kind: 'standard', family, proposal: spec, marker: MARKER_STANDARD, basis: `value “${value}” and footprint ${footprint}`, missing: [], key: `led|${spec}` };
 }
 
 // ---------- Models read in the footprint ----------
@@ -227,30 +228,28 @@ const MAKERS = 'JST|Molex|Hirose|TE|Amphenol|GCT|Wuerth|Wurth|Würth|Samtec|Phoe
 const MAKER_RE = new RegExp(`(?:^|_)(${MAKERS})(?:_|$)`, 'i');
 const MAKER_NAME: Record<string, string> = { wuerth: 'Würth', wurth: 'Würth', phoenixcontact: 'Phoenix Contact', phoenix: 'Phoenix Contact', korean_hroparts: 'HRO', hro: 'HRO', cnk: 'C&K', same_sky: 'Same Sky' };
 
-const fr = (s: string) => s.replace('.', ',');
-
 function geometry(name: string): { pins: string | null; pitch: string | null; orientation: string | null } {
   const g = /(?:^|_)(\d+)x(\d+)(?:[-_]\d+MP)?(?:_|$)/.exec(name);
   const p = /_P(\d+(?:\.\d+)?)mm/.exec(name);
   const o = /_(Vertical|Horizontal)/i.exec(name);
   const pins = g ? (g[1] === '1' ? g[2].replace(/^0+/, '') : `${g[1].replace(/^0+/, '')} × ${g[2].replace(/^0+/, '')}`) : null;
-  return { pins, pitch: p ? fr(String(Number(p[1]).toFixed(2))) : null, orientation: o ? (/^v/i.test(o[1]) ? 'vertical' : 'horizontal') : null };
+  return { pins, pitch: p ? String(Number(p[1]).toFixed(2)) : null, orientation: o ? (/^v/i.test(o[1]) ? 'vertical' : 'horizontal') : null };
 }
 
 function footprintModel(family: Family, value: string, footprint: string): (Omit<Prefill, 'group'> & { key: string }) | null {
-  const basis = `empreinte ${footprint}`;
+  const basis = `footprint ${footprint}`;
   // Pin headers and sockets: a commodity described by its footprint.
   const h = /^(PinHeader|PinSocket)_(\d+)x(\d+)_P(\d+(?:\.\d+)?)mm_(Vertical|Horizontal)(_SMD)?/i.exec(footprint);
   if (h) {
     const rows = Number(h[2]), cols = Number(h[3]);
-    const spec = `Barrette ${/Socket/i.test(h[1]) ? 'femelle' : 'mâle'} ${rows} × ${cols}, pas ${fr(Number(h[4]).toFixed(2))} mm, ${/^V/i.test(h[5]) ? 'droite' : 'coudée'}${h[6] ? ', CMS' : ''}`;
+    const spec = `${/Socket/i.test(h[1]) ? 'Socket' : 'Pin header'} ${rows} × ${cols}, ${Number(h[4]).toFixed(2)} mm pitch, ${/^V/i.test(h[5]) ? 'vertical' : 'right angle'}${h[6] ? ', SMD' : ''}`;
     return { kind: 'standard', family: 'connector', proposal: spec, marker: MARKER_STANDARD, basis, missing: [], key: `connector|${spec}` };
   }
   // 6 x 6 mm through-hole push buttons (KiCad standard library).
   const b = /^SW_PUSH_6mm(?:_H(\d+(?:\.\d+)?)mm)?$/i.exec(footprint);
   if (b) {
-    const spec = `Bouton poussoir 6 × 6 mm, traversant${b[1] ? `, hauteur ${fr(b[1])} mm` : ''}`;
-    return { kind: 'footprint_model', family: 'switch', proposal: spec, marker: MARKER_STANDARD, basis, missing: b[1] ? [] : ['hauteur du bouton (5 mm par défaut)'], key: `switch|${spec}` };
+    const spec = `Push button 6 × 6 mm, through-hole${b[1] ? `, ${b[1]} mm high` : ''}`;
+    return { kind: 'footprint_model', family: 'switch', proposal: spec, marker: MARKER_STANDARD, basis, missing: b[1] ? [] : ['button height (5 mm by default)'], key: `switch|${spec}` };
   }
   // A maker named in the footprint, followed by its reference (KiCad library convention: Maker_Series_MPN_…).
   if (family !== 'connector' && family !== 'switch' && family !== 'other' && family !== 'crystal') return null;
@@ -267,10 +266,10 @@ function footprintModel(family: Family, value: string, footprint: string): (Omit
     series.push(t);
   }
   const { pins, pitch, orientation } = geometry(footprint);
-  const desc = [pins ? `${pins} contact${pins === '1' ? '' : 's'}` : null, pitch ? `pas ${pitch} mm` : null, orientation].filter(Boolean).join(', ');
+  const desc = [pins ? `${pins} contact${pins === '1' ? '' : 's'}` : null, pitch ? `${pitch} mm pitch` : null, orientation].filter(Boolean).join(', ');
   const seriesText = series.length ? ` ${series.join(' ')}` : '';
   if (mpn) {
-    const spec = `${maker}${seriesText} ${mpn} (lu dans l’empreinte)${desc ? `, ${desc}` : ''}`;
+    const spec = `${maker}${seriesText} ${mpn} (read in the footprint)${desc ? `, ${desc}` : ''}`;
     return { kind: 'footprint_model', family, proposal: spec, marker: MARKER_CONFIRM, basis, missing: [], key: `${family}|${maker}|${mpn}` };
   }
   return null;
@@ -303,11 +302,11 @@ function namedPart(family: Family, value: string, footprint: string, isPartNumbe
   // A module or a connector drawn with its own footprint (RF_Module:ESP32-WROOM-32D): the footprint is the package.
   const own = !pkg && !!footprint && footprint.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(token.toUpperCase().replace(/[^A-Z0-9]/g, ''));
   const missing: string[] = [];
-  if (!pkg && !own) missing.push(footprint ? `boîtier (empreinte « ${footprint} » non reconnue)` : 'boîtier (pas d’empreinte)');
+  if (!pkg && !own) missing.push(footprint ? `package (footprint “${footprint}” not recognised)` : 'package (no footprint)');
   // KiCad symbols write "x" where the ordering code has a letter to choose (STM32F103C8Tx).
-  if (/[A-Z0-9]x{1,2}$/.test(token)) missing.push('suffixe « x » du code de commande (température, conditionnement)');
-  const spec = `${token}${pkg ? `, boîtier ${pkg}` : own ? ', empreinte dédiée' : ''}`;
-  return { kind: 'named_part', family, proposal: spec, marker: MARKER_CONFIRM, basis: `valeur « ${value} »${footprint ? ` et empreinte ${footprint}` : ''}`, missing, key: `${family}|${token.toUpperCase()}|${pkg ?? footprint.toLowerCase()}` };
+  if (/[A-Z0-9]x{1,2}$/.test(token)) missing.push('the “x” suffix of the ordering code (temperature, packaging)');
+  const spec = `${token}${pkg ? `, package ${pkg}` : own ? ', own footprint' : ''}`;
+  return { kind: 'named_part', family, proposal: spec, marker: MARKER_CONFIRM, basis: `value “${value}”${footprint ? ` and footprint ${footprint}` : ''}`, missing, key: `${family}|${token.toUpperCase()}|${pkg ?? footprint.toLowerCase()}` };
 }
 
 // ---------- One line ----------

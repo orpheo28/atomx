@@ -70,7 +70,7 @@
           "footprint": "D_SMA",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Référence lue dans le champ Valeur (BZV55C-5,6V), sans champ fabricant : à confirmer, stock et délai à vérifier."
+          "reason": "Part number read in the Value field (BZV55C-5,6V), without a manufacturer field: to confirm; stock and lead time to check."
         },
         {
           "status": "warn",
@@ -82,7 +82,7 @@
           "footprint": "TSSOP-24_4.4x7.8mm_P0.65mm_PowerPAD",
           "mpn": "DRV10987DPWPR",
           "manufacturer": "Texas Instruments",
-          "reason": "Référence fabricant DRV10987DPWPR (Texas Instruments) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number DRV10987DPWPR (Texas Instruments): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -94,7 +94,7 @@
           "footprint": "Straight_2x05",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+          "reason": "Pin header without a pitch or a part number in the file: model to confirm."
         },
         {
           "status": "warn",
@@ -106,7 +106,7 @@
           "footprint": "Straight_2x04",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+          "reason": "Pin header without a pitch or a part number in the file: model to confirm."
         },
         {
           "status": "warn",
@@ -118,7 +118,7 @@
           "footprint": "Straight_2x03",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+          "reason": "Pin header without a pitch or a part number in the file: model to confirm."
         },
         {
           "status": "warn",
@@ -130,7 +130,7 @@
           "footprint": "Straight_2x03",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+          "reason": "Pin header without a pitch or a part number in the file: model to confirm."
         },
         {
           "status": "warn",
@@ -142,7 +142,7 @@
           "footprint": "Straight_2x03",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette sans pas ni référence dans le fichier : modèle à confirmer."
+          "reason": "Pin header without a pitch or a part number in the file: model to confirm."
         },
         {
           "status": "warn",
@@ -154,7 +154,7 @@
           "footprint": "TerminalBlock_WAGO_236-102_1x02_P5.00mm_45Degree",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Modèle lu dans l’empreinte : WAGO 236-102 (lu dans l’empreinte), 2 contacts, pas 5,00 mm ; à confirmer."
+          "reason": "Model read in the footprint: WAGO 236-102 (read in the footprint), 2 contacts, 5.00 mm pitch; to confirm."
         },
         {
           "status": "warn",
@@ -166,7 +166,7 @@
           "footprint": "TerminalBlock_WAGO_236-103_1x03_P5.00mm_45Degree",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Modèle lu dans l’empreinte : WAGO 236-103 (lu dans l’empreinte), 3 contacts, pas 5,00 mm ; à confirmer."
+          "reason": "Model read in the footprint: WAGO 236-103 (read in the footprint), 3 contacts, 5.00 mm pitch; to confirm."
         },
         {
           "status": "warn",
@@ -178,7 +178,7 @@
           "footprint": "L_Ferrocore_DLG-0703",
           "mpn": "DE0703-47",
           "manufacturer": null,
-          "reason": "Référence fabricant DE0703-47 : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number DE0703-47: stock and lead time to check (no distributor queried)."
         },
         {
           "status": "ok",
@@ -192,7 +192,7 @@
           "footprint": "C_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+          "reason": "0805 capacitor described by its value; voltage and dielectric not given: proposed for you to approve."
         },
         {
           "status": "ok",
@@ -206,7 +206,7 @@
           "footprint": "R_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0805) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0805): an equivalent from several manufacturers fits."
         },
         {
           "status": "ok",
@@ -219,7 +219,7 @@
           "footprint": "C_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+          "reason": "0805 capacitor described by its value; voltage and dielectric not given: proposed for you to approve."
         },
         {
           "status": "ok",
@@ -232,7 +232,7 @@
           "footprint": "C_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+          "reason": "0805 capacitor described by its value; voltage and dielectric not given: proposed for you to approve."
         },
         {
           "status": "ok",
@@ -244,7 +244,7 @@
           "footprint": "C_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Condensateur en 0805 décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation."
+          "reason": "0805 capacitor described by its value; voltage and dielectric not given: proposed for you to approve."
         },
         {
           "status": "ok",
@@ -256,7 +256,7 @@
           "footprint": "LED_1206_2",
           "mpn": null,
           "manufacturer": null,
-          "reason": "LED en 1206, couleur indiquée (« GREEN ») : modèle courant de plusieurs fabricants."
+          "reason": "1206 LED, colour given (“GREEN”): a common model from several manufacturers."
         },
         {
           "status": "ok",
@@ -268,7 +268,7 @@
           "footprint": "R_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0805) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0805): an equivalent from several manufacturers fits."
         },
         {
           "status": "ok",
@@ -280,7 +280,7 @@
           "footprint": "R_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0805) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0805): an equivalent from several manufacturers fits."
         },
         {
           "status": "none",
@@ -295,7 +295,7 @@
           "footprint": "MountingHole_3mm",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+          "reason": "Fiducial, mounting hole, test point or solder jumper: nothing to buy."
         },
         {
           "status": "none",
@@ -308,7 +308,7 @@
           "footprint": "R_0805_2012Metric",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Valeur « DNF » : noté non monté par l’auteur (convention à confirmer) ; rien à acheter."
+          "reason": "Value “DNF”: marked not populated by the author (convention to confirm); nothing to buy."
         }
       ]
     },
@@ -317,71 +317,71 @@
         "id": "lignes-passifs",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Pouvons-nous choisir les 5 pièces sans référence ni spécification complète ?",
-        "proposed": "AtomX propose une référence pour chacune, relue par un électronicien ; vous les validez avant l’achat."
+        "title": "Which 5 parts to buy where the schematic gives neither a part number nor a full specification?",
+        "proposed": "I give the manufacturer part number for each."
       },
       {
         "id": "propositions-standard",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Accepter les spécifications proposées pour 8 lignes courantes (8 pièces) ?",
-        "proposed": "J’accepte ces spécifications"
+        "title": "Accept the proposed specifications for 8 common lines (8 parts)?",
+        "proposed": "I accept these specifications"
       },
       {
         "id": "propositions-pieces",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Les pièces nommées dans le champ Valeur sont-elles celles à acheter (1 pièce, 1 ligne) ?",
-        "proposed": "Oui, acheter ces pièces"
+        "title": "Are the parts named in the Value field the ones to buy (1 part, 1 line)?",
+        "proposed": "Yes, buy these parts"
       },
       {
         "id": "propositions-modeles",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Les modèles lus dans les empreintes sont-ils ceux à acheter (2 modèles, 2 lignes) ?",
-        "proposed": "Oui, acheter ces modèles"
+        "title": "Are the models read in the footprints the ones to buy (2 models, 2 lines)?",
+        "proposed": "Yes, buy these models"
       },
       {
         "id": "drc-erreurs",
         "topic": "drc",
         "blocking": false,
-        "title": "Les 18 erreurs du contrôle des règles (DRC) sont-elles voulues ?",
-        "proposed": "À relire par l’électronicien d’AtomX"
+        "title": "Are the 18 errors of the design rules check (DRC) intended?",
+        "proposed": "I fix them and send the project again"
       },
       {
         "id": "fab-finition",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Quelle finition du cuivre ?",
-        "proposed": "HASL sans plomb"
+        "title": "Which copper finish?",
+        "proposed": "Lead-free HASL"
       },
       {
         "id": "fab-masque",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Quelle couleur de vernis (masque de soudure) ?",
-        "proposed": "Vert"
+        "title": "Which solder mask colour?",
+        "proposed": "Green"
       },
       {
         "id": "fab-epaisseur",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Épaisseur de la carte : 1,6 mm ?",
-        "proposed": "1,6 mm"
+        "title": "Board thickness: 1.6 mm?",
+        "proposed": "1.6 mm"
       },
       {
         "id": "fab-impedance",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Des pistes demandent-elles une impédance contrôlée ?",
-        "proposed": "Non"
+        "title": "Do any tracks need controlled impedance?",
+        "proposed": "No"
       },
       {
         "id": "assemblage-faces",
         "topic": "assemblage",
         "blocking": false,
-        "title": "Assembler les composants des deux faces ?",
-        "proposed": "Oui, les deux faces"
+        "title": "Assemble the parts on both sides?",
+        "proposed": "Yes, both sides"
       }
     ],
     "pre_order_checks": {

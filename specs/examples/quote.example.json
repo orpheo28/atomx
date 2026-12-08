@@ -1,17 +1,18 @@
 {
   "_meta": {
     "fictional": true,
-    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+    "note": "Example values only. This factory does not exist; no amount, gap or margin here comes from a real factory or implies a rate."
   },
   "id": "AQ-EXAMPLE-0001",
   "design_fingerprint": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
   "quantity": 20,
   "delivery_country": "FR",
+  "channel": "network",
   "factory_id": "example-assembly",
   "region": "europe",
   "status": "guaranteed",
   "total": {
-    "amount": 1000,
+    "amount": 1100,
     "currency": "EUR"
   },
   "breakdown": {
@@ -36,13 +37,26 @@
       "currency": "EUR"
     },
     "duties": {
-      "amount": 0,
-      "currency": "EUR"
+      "mode": "included",
+      "amount": {
+        "amount": 0,
+        "currency": "EUR"
+      },
+      "tariff_code": null,
+      "sources": [
+        "Shipped within the EU customs union: no import duty."
+      ]
     }
   },
+  "host_margin": {
+    "amount": 100,
+    "currency": "EUR"
+  },
   "delivery_date": "2026-12-29",
-  "valid_until": "2026-12-15T18:00:00+01:00",
+  "created_at": "2026-12-09T10:00:00+01:00",
+  "valid_until": "2026-12-12T10:00:00+01:00",
   "answer_by": null,
+  "superseded_by": null,
   "drivers": [
     "48 different parts",
     "parts on one side only",
@@ -66,17 +80,26 @@
       "kind": "quantity_break",
       "target": "quantity",
       "proposal": "From 50 boards the placement price per part drops.",
-      "saves": {
-        "amount": null,
-        "days": null
-      },
+      "saves": null,
       "evidence": "factory formula"
     }
   ],
   "outside_frame": [],
   "factory_snapshot": {
-    "orders_delivered": null,
-    "on_time_share": null
+    "proven_status": {
+      "level": "price_proven",
+      "evidence": {
+        "control_gap_pct": 2.0,
+        "control_checked_at": "2026-12-02",
+        "orders_delivered": null,
+        "orders_on_time": null,
+        "on_time_share": null,
+        "period": null
+      },
+      "held_back_reason": null,
+      "computed_at": "2026-12-09T08:00:00+01:00"
+    }
   },
+  "unknown": [],
   "spec_version": "0.1-draft"
 }

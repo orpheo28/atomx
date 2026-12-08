@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // AtomX MCP server over stdio, on the user's machine (`npx atomx-mcp`): Claude Code, Codex, Cursor, Claude Desktop…
-// check_manufacturability reads the KiCad project here, with the local kicad-cli; its files stay on this machine.
-// estimate_price, request_firm_quote, place_order and order_status call the AtomX service (ATOMX_API_URL, default
+// check reads the KiCad project here, with the local kicad-cli; its files stay on this machine. quote, order and track
+// (and their deprecated aliases of 0.3) call the AtomX service (ATOMX_API_URL, default
 // https://app.getatomx.com). The checks made here are kept in a SQLite file of ATOMX_DATA_DIR (default ~/.atomx).
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { openLocalStore } from '@atomx/check';

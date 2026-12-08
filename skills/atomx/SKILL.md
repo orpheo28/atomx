@@ -1,6 +1,6 @@
 ---
 name: atomx
-description: Checks a KiCad board against AtomX's ordering frame and requests a firm quote for assembled boards. Use when the person names AtomX, or wants assembled boards with a firm price and date, a factory outside China, or one order for parts, fabrication and assembly, to say whether the board is ready, what blocks it, and to request the quote. Not for drawing or editing the board: design it with any tool (KiCad, its MCP servers, text-to-cad, atopile, tscircuit).
+description: AtomX connects electronics factories to AI agents, in four verbs (check, quote, order, track). Checks a KiCad board against AtomX's ordering frame, prices it and requests a firm quote for assembled boards. Use when the person names AtomX, or wants assembled boards with a firm price and date, a factory outside China, or one order for parts, fabrication and assembly, to say whether the board is ready, what blocks it, and to request the quote. Not for drawing or editing the board: design it with any tool (KiCad, its MCP servers, text-to-cad, atopile, tscircuit).
 license: MIT
 metadata:
   repository: orpheo28/atomx
@@ -20,14 +20,15 @@ without the person's explicit yes.
 | --- | --- | --- |
 | Check a board | The order's intent, then the sources, then the files | [Workflow](#workflow) |
 | Find the current frame and terms | `frame.json` and `quote-terms.md`, fetched now | [Official sources](references/official-sources.md) |
-| Read the board | The MCP tool `check_manufacturability`, then `order_status` | [Read the board](#read-the-board) |
+| Read the board | The MCP tool `check`, then `track` | [Read the board](#read-the-board) |
 | Write the report | Rows of status, check, evidence, rule source, recommendation | [Report template](references/report-template.md) |
-| Request a firm quote | The MCP tool `request_firm_quote`, after the person agrees | [Quote and order](#quote-and-order) |
+| Price the board, request a firm quote | The MCP tool `quote`; with `request_firm`, only after the person agrees | [Quote and order](#quote-and-order) |
 
 ## Setup
 
 Uses the AtomX MCP server (`atomx-mcp`, MIT). Install it once, with Node.js 22.13+ and KiCad 8, 9 or 10:
-`claude mcp add --transport stdio atomx -- npx -y atomx-mcp`, or the entry for another client in
+`claude mcp add atomx -- npx -y atomx-mcp` (once `atomx-mcp` is published on npm; until then, the
+hosted server: `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp`), or the entry for another client in
 https://github.com/orpheo28/atomx#install. It runs on the person's machine: a check reads the project
 there and sends nothing. Without the server, the skill still writes the report from the person's own
 files and gives the quote page's link (`https://app.getatomx.com/?github=<encoded GitHub URL>&ref=<source>`).
@@ -41,22 +42,22 @@ files and gives the quote page's link (`https://app.getatomx.com/?github=<encode
 2. **Fetch the sources now** from [official sources](references/official-sources.md). If a source
    cannot be fetched, say so and give no verdict that depends on it.
 3. **Check the delivery country** against `frame.json` `delivery_countries`: `open`, `on_request`
-   (firm quote within 24 business hours, no immediate guaranteed price) or `excluded`. An excluded
+   (no immediate guaranteed price) or `excluded`. An excluded
    country or region ends the order: say so, and request nothing. Sent anyway, the request is
    refused and AtomX deletes the files of the project it already read.
 4. **Read the board** ([below](#read-the-board)): the files that will be ordered, never the script
    that produced them.
-5. **Call `check_manufacturability`** when the server is reachable, with `github_url` (a public
+5. **Call `check`** when the server is reachable, with `github_url` (a public
    repository, folder or commit) or `local_path` (only when the server runs locally over stdio).
-   It answers in seconds to a minute. If `status` is `analyzing`, call `order_status` with the
+   It answers in seconds to a minute. If `status` is `analyzing`, call `track` with the
    `check_id` every few seconds until its `status` is `checked`: its `check_result` then holds the
-   full result, the same as `check_manufacturability` returns. If `status` is `failed`, report
+   full result, the same as `check` returns. If `status` is `failed`, report
    `error`.
 6. **Compare and report** ([below](#compare-and-report)).
 
 ## Read the board
 
-`check_manufacturability` reads the files with KiCad and returns the facts the price depends on:
+`check` reads the files with KiCad and returns the facts the price depends on:
 `board` (`copper_layers`, `width_mm`, `height_mm`, `thickness_mm`, `components_placed`,
 `bottom_side_components`, …) and `assembly` (`sides`, `placed_parts`, `through_hole_parts`,
 `distinct_parts`, `solder_joints`, `bga`, `qfn`, `finest_pitch_mm`), with `drc`, `erc` and
@@ -78,8 +79,8 @@ A row compares a measured fact with a cited requirement, and only when both are 
   `frame.json guaranteed_price_frame.max_unique_parts`), and the measured value.
 - **Frame**: `starting_frame.verdict` is `in`, `out`, `pending` (a case still undecided: two-sided
   assembly, X-ray of QFN) or `unknown`, with a French `headline` giving the reason. The frame is a
-  hypothesis (`guaranteed_price_frame.status`). Outside the frame is not a failure: the quote is then
-  firm within 24 business hours, as it is for every board today.
+  hypothesis (`guaranteed_price_frame.status`). Outside the frame is not a failure: the price is then
+  to be confirmed by the factory within 24 hours.
 - **BOM lines** (`bom.items`): `status` is `bad` (red, to specify), `warn` (orange, to check), `ok`
   (green, standard part) or `none` (grey, nothing to buy), with a French `reason`. A line with a
   `proposal` carries a suggestion, never a fact: its `marker` is "proposée, pièce choisie par AtomX à
@@ -110,29 +111,56 @@ every required check passes and every blocking question is answered.
 
 ## Quote and order
 
-- **No price from you.** A price comes only from AtomX. `estimate_price` gives one per factory in
-  `estimates` only when that factory's grid is connected (`status: estimated`); otherwise
-  `status: estimate_unavailable` and no price. Show each `total` with its `currency`, its `lines`
-  (each names its `source`), what is `missing` and what it `excludes` (parts, VAT), and its `mode`:
-  `guaranteed` only inside the factory's firm frame, else `firm_quote_24h`. A firm price exists once
-  `order_status` shows the request `quoted`, in `quote.price` with `currency`, `price_includes`,
-  `delivery_date` and `valid_until`. Show it exactly as returned.
-- **Before `request_firm_quote`**, ask the person for this consent, word for word, and pass
+Four verbs: `check`, `quote`, `order`, `track`. The tools of 0.3 (`check_manufacturability`,
+`estimate_price`, `request_firm_quote`, `place_order`, `order_status`) still answer, as deprecated
+aliases, until 0.5.0; use the verbs.
+
+- **No price from you.** A price comes only from a factory's own formula, run by AtomX's code; no
+  person at AtomX types one. `quote` with the `check_id` and the `quantity` (and `delivery_country`
+  for shipping and duties) returns the price now in `estimate`: one entry per connected factory in
+  `estimates` (`status: estimated`), or `status: estimate_unavailable` and no price. Show each `total`
+  with its `currency`, its `lines` (each names its `source`), what is `missing` and what it
+  `excludes`, and its `mode` with `mode_text`.
+- **Two levels of firmness.** The price is always computed at once; the factory's frame decides how
+  firm it is. Firm at once (`guaranteed`): inside the frame the factory accepted in writing, every
+  part in stock, nothing unknown; the price is held 3 days. Firm within 24 hours (`to_confirm`):
+  outside the frame, including any quantity above the factory's ceiling; the factory confirms the
+  price and the date within 24 calendar hours, otherwise the request goes to the next factory that can
+  build the board, or the request expires. While a factory has not accepted a frame in writing, its price is only an estimate, held by
+  nobody. Say which one the person is looking at: today no factory has accepted its frame in writing,
+  so every price is an estimate.
+- **Two modes.** On a factory's own quote link, the factory sells: the price is the factory's, with
+  nothing added, and AtomX takes nothing. On the AtomX network, AtomX sells: the total includes
+  AtomX's margin of 15 % of the factory's price, in one amount paid by the customer, and the factory
+  receives its full price. Report the amounts as the server returns them.
+- **Proven status.** A factory's status (connected, price proven, order proven, on time proven, held
+  back) is computed by AtomX from real quotes and deliveries, never declared by the factory. Report it
+  only as the server returns it; absent means unknown, never zero.
+- **Before a firm request**, ask the person for this consent, word for word, and pass
   `consent_files_to_factories: true` only if they agree: "I agree that my files are sent to the
-  factories selected for this quote, under NDA." Then call it with the `check_id`, `quantity`,
-  `delivery_country` (and `delivery_region` for Ukraine), `contact_name` (required: the name of the
-  person asking), the `answers` (question `id` -> answer; the `proposed` answer when the person
-  accepts it), and if they give them `contact_email`, `company`, `target_delivery_date`, `notes`.
-  Without a `check_id`, give `github_url`, `archive_url` (a .zip, reviewed by hand) or `local_path`.
-- **What it returns**: `quote_request_id`, `status` (`received`, or `to_verify` when AtomX runs a
-  check before asking factories; a person answers within the deadline either way), `delivery_status`
-  (`open` or `on_request`), `response_target` (24 business hours: Monday to Friday, Paris time,
-  French public holidays excluded), `terms` and `web_url`. Give the person the `web_url`, the
-  deadline and the terms from `quote-terms.md`. Keep the id: it is the only key to the request.
-- **Follow it** with `order_status` (`status`, `status_meaning`, `quote`, `history`).
-- **`place_order`** only after the person explicitly accepts a firm quote, with
-  `quote_request_id`, `shipping_country` (and `shipping_region` for Ukraine) and `contact_name`
-  (required: the name of the person ordering). It records an intent only (`executed: false`,
-  `charged: false`): say that nothing is charged or made until AtomX confirms with them.
+  factories selected for this quote, under NDA." Then call `quote` with `request_firm: true`, the
+  `check_id`, `quantity`, `delivery_country` (and `delivery_region` for Ukraine), `contact_name`
+  (required: the name of the person asking), the `answers` (question `id` -> answer; the `proposed`
+  answer when the person accepts it), and if they give them `contact_email`, `company`,
+  `target_delivery_date`, `notes`. Without a `check_id`, give `github_url`, `archive_url` (a .zip) or
+  `local_path`.
+- **What it returns**: the price now in `estimate` and, beside it, `firm_request`: `quote_request_id`,
+  `status` (`received`, or `to_verify` when a check runs before the factories are asked),
+  `delivery_status` (`open` or `on_request`), `response_target`, `terms` and `web_url`. When no request
+  was recorded, `firm_request_error` says why (no consent, no name, no country), and `next_step` says
+  what to do. Give the person the `web_url` and the terms from `quote-terms.md`. Keep the id: it is the
+  only key to the request.
+- **Follow it** with `track` (`status`, `status_meaning`, `quote`, `history`). A firm price exists once
+  the request is `quoted`, in `quote.price` with `currency`, `price_includes`, `delivery_date` and
+  `valid_until`. Show it exactly as returned.
+- **`order`** only after the person explicitly accepts a quote, with `quote_id` (the `id` of a quote
+  in `quotes`, or a quoted `quote_request_id`), `expected_total` (the total the person saw; in
+  the sandbox `_meta.orderable_total`), a new `idempotency_key` (retry with the same key, never a new
+  one), `contact_name` (the name of the person ordering), `shipping_country` (and `shipping_region`
+  for Ukraine) and `consent_files_to_factory: true` only if the person agreed. It records the order in
+  a sandbox (`executed: false`, `charged: false`) and returns `approval_url`: give the person that
+  link; they approve there. Say that nothing is charged or made, and that the user approves every
+  order, never an agent. If the total changed or the quote expired, the error says so: quote again,
+  then order again.
 - **Controlled boards**: for a defense or controlled board, say what `frame.json`
   `controlled_boards.rule` says (an EU factory only, files kept in the EU), and write it in `notes`.

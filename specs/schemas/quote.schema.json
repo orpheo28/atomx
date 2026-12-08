@@ -8,11 +8,15 @@
     "design_fingerprint",
     "quantity",
     "delivery_country",
+    "channel",
     "status",
     "total",
     "breakdown",
+    "host_margin",
     "delivery_date",
+    "created_at",
     "valid_until",
+    "unknown",
     "spec_version"
   ],
   "additionalProperties": false,
@@ -35,6 +39,13 @@
       "type": "string",
       "pattern": "^[A-Z]{2}$"
     },
+    "channel": {
+      "enum": [
+        "factory_link",
+        "network"
+      ],
+      "description": "factory_link: the factory's own link, its price with nothing added. network: the host sells; the total includes its margin, the factory receives its full price."
+    },
     "factory_id": {
       "type": [
         "string",
@@ -52,8 +63,10 @@
     "status": {
       "enum": [
         "guaranteed",
-        "to_confirm"
-      ]
+        "to_confirm",
+        "estimate"
+      ],
+      "description": "guaranteed: inside the frame the factory accepted in writing (or confirmed by the factory), held by the host until valid_until (3 days). to_confirm: outside the frame; the factory confirms within 24 calendar hours, else the host proposes another factory or the quote expires. estimate: the formula's price, that nobody holds yet; it cannot be ordered."
     },
     "total": {
       "anyOf": [
@@ -63,11 +76,12 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "What the customer pays, VAT excluded: the categories counted in it plus host_margin. Duties paid by the receiver are not in it."
     },
     "breakdown": {
       "type": "object",
-      "description": "VAT excluded. A null amount is unknown.",
+      "description": "Six categories, VAT excluded. A null amount is unknown and is listed in unknown.",
       "additionalProperties": false,
       "properties": {
         "boards": {
@@ -121,16 +135,28 @@
           ]
         },
         "duties": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/money"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/duties"
         }
-      }
+      },
+      "required": [
+        "boards",
+        "parts",
+        "assembly",
+        "stencil",
+        "shipping",
+        "duties"
+      ]
+    },
+    "host_margin": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/money"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The host's margin, included in total. Zero on factory_link. An amount, never a rate."
     },
     "delivery_date": {
       "type": [
@@ -138,6 +164,10 @@
         "null"
       ],
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
     },
     "valid_until": {
       "type": "string",
@@ -149,7 +179,14 @@
         "null"
       ],
       "format": "date-time",
-      "description": "For to_confirm: when the factory's answer is due."
+      "description": "For to_confirm: when the factory's answer is due, 24 calendar hours after created_at."
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "For to_confirm: the quote that replaces this one, from the same factory once it confirmed or from another factory when it did not answer by answer_by."
     },
     "drivers": {
       "type": "array",
@@ -174,25 +211,22 @@
         "object",
         "null"
       ],
+      "description": "The factory's proven status at the time of the quote. Null while only a region is named.",
+      "required": [
+        "proven_status"
+      ],
       "additionalProperties": false,
       "properties": {
-        "orders_delivered": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "on_time_share": {
-          "type": [
-            "number",
-            "null"
-          ]
+        "proven_status": {
+          "$ref": "factory.schema.json#/$defs/proven_status"
         }
       }
     },
     "spec_version": {
       "type": "string"
+    },
+    "unknown": {
+      "$ref": "factory.schema.json#/$defs/unknown"
     }
   },
   "$defs": {
@@ -225,11 +259,11 @@
         "kind": {
           "enum": [
             "use_stocked_part",
-            "reduce_distinct_parts",
+            "quantity_break",
             "single_side",
+            "reduce_distinct_parts",
             "finish",
             "panel",
-            "quantity_break",
             "avoid_through_hole"
           ]
         },
@@ -243,7 +277,10 @@
           "type": "string"
         },
         "saves": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": false,
           "properties": {
             "amount": {
@@ -263,13 +300,54 @@
               ],
               "minimum": 0
             }
-          }
+          },
+          "description": "Null, or null amounts, when the host cannot compute it."
         },
         "evidence": {
           "type": [
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "duties": {
+      "type": "object",
+      "description": "included: the customs classification is sure (a published binding decision for a comparable board and the official tariff agree); the amount is in total. receiver_pays: the classification is uncertain; the amount is an estimate of what the receiver pays on delivery, left out of total.",
+      "required": [
+        "mode",
+        "amount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "included",
+            "receiver_pays"
+          ]
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tariff_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The official tariff and the published decisions the classification rests on"
         }
       }
     }
@@ -288,9 +366,81 @@
           "total": {
             "$ref": "#/$defs/money"
           },
+          "host_margin": {
+            "$ref": "#/$defs/money"
+          },
           "delivery_date": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "unknown": {
+            "maxItems": 0
+          },
+          "breakdown": {
+            "properties": {
+              "boards": {
+                "$ref": "#/$defs/money"
+              },
+              "parts": {
+                "$ref": "#/$defs/money"
+              },
+              "assembly": {
+                "$ref": "#/$defs/money"
+              },
+              "stencil": {
+                "$ref": "#/$defs/money"
+              },
+              "shipping": {
+                "$ref": "#/$defs/money"
+              },
+              "duties": {
+                "properties": {
+                  "amount": {
+                    "$ref": "#/$defs/money"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "to_confirm"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "answer_by": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "channel": {
+            "const": "factory_link"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "factory_id": {
+            "type": "string"
+          },
+          "host_margin": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "const": 0
+              }
+            }
           }
         }
       }

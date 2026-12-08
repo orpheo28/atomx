@@ -54,9 +54,9 @@ test('uploads: zip, lone board, other formats', async () => {
   assert.deepEqual(readdirSync(join(a.dir, 'p')).sort(), ['p.kicad_pcb', 'p.kicad_pro']);
   const b = await fetchUpload('carte.kicad_pcb', strToU8('(kicad_pcb)'), tmp());
   assert.equal(readFileSync(join(b.dir, 'carte.kicad_pcb'), 'utf8'), '(kicad_pcb)');
-  assert.match(b.warnings[0], /schéma/);
+  assert.match(b.warnings[0], /schematic/);
   await assert.rejects(fetchUpload('carte.brd', strToU8('x'), tmp()), SourceError);
-  await assert.rejects(fetchUpload('x.zip', strToU8('pas un zip'), tmp()), /illisible/);
+  await assert.rejects(fetchUpload('x.zip', strToU8('pas un zip'), tmp()), /Unreadable/);
 });
 
 test('files kept from a repository', () => {

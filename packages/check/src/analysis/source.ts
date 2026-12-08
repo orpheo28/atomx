@@ -55,25 +55,25 @@ async function gh<T>(path: string): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'atomx-check' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(20000) });
-  if (res.status === 404) throw new SourceError('Dépôt introuvable ou privé : seuls les dépôts GitHub publics sont lus pour l’instant.');
-  if (res.status === 403 || res.status === 429) throw new SourceError('Limite d’appels à GitHub atteinte (60 par heure sans jeton) : réessayez plus tard.');
-  if (!res.ok) throw new SourceError(`GitHub a répondu ${res.status}.`);
+  if (res.status === 404) throw new SourceError('Repository not found or private: only public GitHub repositories are read for now.');
+  if (res.status === 403 || res.status === 429) throw new SourceError('GitHub’s rate limit is reached (60 calls an hour without a token): try again later.');
+  if (!res.ok) throw new SourceError(`GitHub answered ${res.status}.`);
   return (await res.json()) as T;
 }
 
-/** An error whose message can be shown to the client as is (in French). */
+/** An error whose message can be shown to the client as is (in English). */
 export class SourceError extends Error {}
 
 async function download(url: string, maxBytes: number): Promise<Uint8Array> {
   const res = await fetch(url, { signal: AbortSignal.timeout(180000), headers: { 'User-Agent': 'atomx-check' } });
-  if (!res.ok || !res.body) throw new SourceError(`Téléchargement impossible (${res.status}).`);
+  if (!res.ok || !res.body) throw new SourceError(`Download failed (${res.status}).`);
   const declared = Number(res.headers.get('content-length') ?? 0);
-  if (declared > maxBytes) throw new SourceError(`Archive trop lourde (${Math.round(declared / 1e6)} Mo, ${Math.round(maxBytes / 1e6)} Mo au plus).`);
+  if (declared > maxBytes) throw new SourceError(`Archive too large (${Math.round(declared / 1e6)} MB, ${Math.round(maxBytes / 1e6)} MB at most).`);
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
     size += chunk.length;
-    if (size > maxBytes) throw new SourceError(`Archive trop lourde (plus de ${Math.round(maxBytes / 1e6)} Mo).`);
+    if (size > maxBytes) throw new SourceError(`Archive too large (more than ${Math.round(maxBytes / 1e6)} MB).`);
     chunks.push(chunk);
   }
   const out = new Uint8Array(size);
@@ -120,12 +120,12 @@ export async function extractZip(data: Uint8Array, dir: string, opts: { strip?: 
         if (f.originalSize > LIMITS.fileBytes) { skipped++; return false; }
         declared += f.originalSize;
         count++;
-        if (declared > LIMITS.extractedBytes || count > LIMITS.files) tooBig ??= 'Archive trop volumineuse une fois décompressée.';
+        if (declared > LIMITS.extractedBytes || count > LIMITS.files) tooBig ??= 'Archive too large once unzipped.';
         return !tooBig;
       },
     });
   } catch {
-    throw new SourceError('Archive illisible : ce n’est pas un .zip valide.');
+    throw new SourceError('Unreadable archive: not a valid .zip.');
   }
   if (tooBig) throw new SourceError(tooBig);
   let bytes = 0;
@@ -134,7 +134,7 @@ export async function extractZip(data: Uint8Array, dir: string, opts: { strip?: 
     const rel = safeRelative(prefix ? name.slice(prefix.length) : name);
     if (!rel) continue;
     bytes += content.length;
-    if (bytes > LIMITS.extractedBytes) throw new SourceError('Archive trop volumineuse une fois décompressée.');
+    if (bytes > LIMITS.extractedBytes) throw new SourceError('Archive too large once unzipped.');
     const dest = join(/*turbopackIgnore: true*/ dir, rel);
     if (!dest.startsWith(dir + sep)) continue;
     mkdirSync(dirname(dest), { recursive: true });
@@ -177,7 +177,7 @@ export function isProjectFile(path: string, subpath: string): boolean {
 
 export async function fetchGithub(url: string, workDir: string): Promise<FetchedSource> {
   const parsed = parseGithubUrl(url);
-  if (!parsed) throw new SourceError('Ce lien n’est pas un dépôt GitHub (attendu : github.com/organisation/projet).');
+  if (!parsed) throw new SourceError('This link is not a GitHub repository (expected: github.com/owner/project).');
   const { owner, repo, path } = parsed;
   const meta = await gh<{ default_branch: string; private: boolean; license: { spdx_id: string | null } | null }>(`/repos/${owner}/${repo}`);
   const ref = parsed.ref ?? meta.default_branch;
@@ -187,7 +187,7 @@ export async function fetchGithub(url: string, workDir: string): Promise<Fetched
   mkdirSync(dir, { recursive: true });
   const { files, bytes, skipped } = await extractZip(zip, dir, { strip: true, keep: (p) => isProjectFile(p, path) });
   const warnings: string[] = [];
-  if (skipped) warnings.push(`${skipped} fichiers du dépôt ignorés (hors du projet, trop lourds ou inutiles à la fabrication).`);
+  if (skipped) warnings.push(`${skipped} files of the repository skipped (outside the project, too large or not needed to build).`);
   return {
     kind: 'github',
     label: `github.com/${owner}/${repo}${path ? '/' + path : ''}`,
@@ -206,19 +206,19 @@ export async function fetchGithub(url: string, workDir: string): Promise<Fetched
 
 /** An uploaded file: a .zip of the project, or a lone .kicad_pcb. */
 export async function fetchUpload(name: string, data: Uint8Array, workDir: string): Promise<FetchedSource> {
-  if (data.length > LIMITS.archiveBytes) throw new SourceError(`Fichier trop lourd (${Math.round(LIMITS.archiveBytes / 1e6)} Mo au plus).`);
+  if (data.length > LIMITS.archiveBytes) throw new SourceError(`File too large (${Math.round(LIMITS.archiveBytes / 1e6)} MB at most).`);
   const dir = join(workDir, 'projet');
   mkdirSync(dir, { recursive: true });
   const lower = name.toLowerCase();
   const base = { kind: 'upload' as const, label: name, url: null, commit: null, ref: null, subpath: '', dir, fetched_at: new Date().toISOString(), license: null };
   if (lower.endsWith('.zip')) {
     const { files, bytes, skipped } = await extractZip(data, dir, { keep: (p) => isProjectFile(p, '') });
-    return { ...base, files, bytes, warnings: skipped ? [`${skipped} fichiers de l’archive ignorés (inutiles à la fabrication ou chemins refusés).`] : [] };
+    return { ...base, files, bytes, warnings: skipped ? [`${skipped} files of the archive skipped (not needed to build, or paths refused).`] : [] };
   }
   if (lower.endsWith('.kicad_pcb')) {
     const safe = safeRelative(name.split(/[\\/]/).pop() ?? 'carte.kicad_pcb') ?? 'carte.kicad_pcb';
     writeFileSync(join(dir, safe), data);
-    return { ...base, files: 1, bytes: data.length, warnings: ['Seule la carte a été envoyée : sans le schéma, la nomenclature ne peut pas être lue.'] };
+    return { ...base, files: 1, bytes: data.length, warnings: ['Only the board was sent: without the schematic, the BOM cannot be read.'] };
   }
-  throw new SourceError('Formats acceptés : .zip du projet KiCad, ou .kicad_pcb.');
+  throw new SourceError('Accepted formats: a .zip of the KiCad project, or a .kicad_pcb.');
 }

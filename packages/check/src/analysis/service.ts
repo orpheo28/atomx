@@ -104,7 +104,7 @@ export async function runCheck(store: Store, id: string, input: CheckInput): Pro
     return await store.update(id, { status: 'checked', note, actor: 'atomx-check' });
   } catch (e) {
     const known = e instanceof SourceError || e instanceof AnalysisError;
-    const message = known ? (e as Error).message : 'Erreur inattendue pendant la lecture du projet ; elle est enregistrée dans le journal d’AtomX. Vous pouvez relancer la lecture.';
+    const message = known ? (e as Error).message : 'Unexpected error while reading the project; it is written in AtomX’s log. You can run the check again.';
     if (!known) console.error(`[atomx-check] ${id} failed:`, e);
     payload.steps = payload.steps.map((s) => (s.status === 'running' ? { ...s, status: 'failed' } : s));
     await save({ error: message }, true);
@@ -119,7 +119,7 @@ export async function settleStaleCheck(store: Store, row: RequestRow, now = Date
   if (row.kind !== 'check' || (row.status !== 'queued' && row.status !== 'analyzing')) return row;
   if (now - new Date(row.updated_at).getTime() < STALE_CHECK_MS) return row;
   const payload = row.payload as unknown as CheckPayload;
-  const message = 'La lecture a été interrompue (redémarrage du service). Relancez-la avec le même lien ou le même fichier.';
+  const message = 'The check was interrupted (the service restarted). Run it again with the same link or file.';
   payload.steps = (payload.steps ?? []).map((s) => (s.status === 'running' ? { ...s, status: 'failed' } : s));
   payload.error = message;
   await store.update(row.id, { payload: payload as unknown as Record<string, unknown> });

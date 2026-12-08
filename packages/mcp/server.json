@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.orpheo28/atomx",
   "title": "AtomX",
-  "description": "Check a KiCad board on your machine, then get it priced, quoted and made by AtomX.",
-  "version": "0.3.0",
+  "description": "Electronics factories for AI agents: check, quote, order and track a KiCad board.",
+  "version": "0.4.0",
   "websiteUrl": "https://app.getatomx.com/docs",
   "repository": {
     "url": "https://github.com/orpheo28/atomx",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "atomx-mcp",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       },
@@ -23,6 +23,12 @@
           "name": "ATOMX_API_URL",
           "description": "The AtomX service (default https://app.getatomx.com)",
           "isRequired": false
+        },
+        {
+          "name": "ATOMX_API_KEY",
+          "description": "Optional AtomX API key: atx_live_ raises the limits, atx_test_ uses the sandbox",
+          "isRequired": false,
+          "isSecret": true
         },
         {
           "name": "ATOMX_DATA_DIR",
@@ -35,6 +41,12 @@
           "isRequired": false
         }
       ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.getatomx.com/mcp"
     }
   ]
 }

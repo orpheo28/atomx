@@ -11,7 +11,7 @@
     "region",
     "processes",
     "frame",
-    "track_record",
+    "proven_status",
     "endpoint",
     "spec_version",
     "updated_at"
@@ -29,7 +29,11 @@
       "type": "string"
     },
     "country": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "ISO 3166-1 alpha-2. Null while the factory has not agreed in writing to be named, or when the host does not know it; listed in unknown",
       "pattern": "^[A-Z]{2}$"
     },
     "region": {
@@ -205,6 +209,17 @@
     "frame": {
       "$ref": "#/$defs/frame"
     },
+    "channels": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "The channels the factory signed for. factory_link: its own quote link, nothing added to its price. network: the host sells, its margin is added to the factory's full price.",
+      "items": {
+        "enum": [
+          "factory_link",
+          "network"
+        ]
+      }
+    },
     "typical_lead_time_days": {
       "type": [
         "integer",
@@ -212,39 +227,8 @@
       ],
       "minimum": 0
     },
-    "track_record": {
-      "type": "object",
-      "description": "Counted by the host from orders it carried. Null until the first delivered order: unknown, not zero.",
-      "required": [
-        "orders_delivered",
-        "on_time_share",
-        "since"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "orders_delivered": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "on_time_share": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "minimum": 0,
-          "maximum": 1
-        },
-        "since": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-        }
-      }
+    "proven_status": {
+      "$ref": "#/$defs/proven_status"
     },
     "quote_url": {
       "type": [
@@ -256,6 +240,9 @@
     "endpoint": {
       "type": "string",
       "format": "uri"
+    },
+    "unknown": {
+      "$ref": "#/$defs/unknown"
     },
     "spec_version": {
       "type": "string",
@@ -269,7 +256,7 @@
   "$defs": {
     "frame": {
       "type": "object",
-      "description": "Where the price is automatic. Outside it the factory reviews (quote status to_confirm).",
+      "description": "Where the price is firm at once. Inside a frame accepted in writing a quote is guaranteed; outside it, to_confirm (the factory answers within 24 calendar hours); without a frame accepted in writing, every quote is an estimate.",
       "required": [
         "accepted_in_writing"
       ],
@@ -277,7 +264,7 @@
       "properties": {
         "accepted_in_writing": {
           "type": "boolean",
-          "description": "No automatic price is given unless true."
+          "description": "No guaranteed price is given unless true: every quote is an estimate."
         },
         "accepted_at": {
           "type": [
@@ -362,7 +349,185 @@
             "integer",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "description": "Validity of a guaranteed quote, set by the host (3 days in the AtomX product)."
+        },
+        "tolerance_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Largest gap between the formula and the factory's real price on a control board, accepted in writing by the factory. Above it, no guaranteed quote."
+        }
+      }
+    },
+    "proven_status": {
+      "type": "object",
+      "description": "Computed by the host from real quotes and orders, never declared by the factory. A value without proof is null: unknown, not zero.",
+      "required": [
+        "level",
+        "evidence",
+        "held_back_reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "connected",
+            "price_proven",
+            "order_proven",
+            "on_time_proven",
+            "held_back",
+            null
+          ],
+          "description": "connected: a record and a formula, no proof yet; price_proven: the formula found the real price of a control board it had not seen, within the tolerance; order_proven: at least one paid order accepted and delivered; on_time_proven: orders delivered on the promised date; held_back: an order refused after acceptance, a late delivery or a price gap outside the tolerance. Null without a formula."
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "control_gap_pct",
+            "control_checked_at",
+            "orders_delivered",
+            "orders_on_time",
+            "on_time_share",
+            "period"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "control_gap_pct": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Gap between the formula and the factory's real price on the last control board, in percent"
+            },
+            "control_checked_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "orders_delivered": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "orders_on_time": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Delivered orders that arrived on or before their promised date"
+            },
+            "on_time_share": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "period": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              }
+            }
+          }
+        },
+        "held_back_reason": {
+          "enum": [
+            "refused_after_acceptance",
+            "late_delivery",
+            "price_gap",
+            null
+          ]
+        },
+        "computed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "level": {
+                "const": "held_back"
+              }
+            },
+            "required": [
+              "level"
+            ]
+          },
+          "then": {
+            "properties": {
+              "held_back_reason": {
+                "enum": [
+                  "refused_after_acceptance",
+                  "late_delivery",
+                  "price_gap"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "held_back_reason": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "unknown": {
+      "type": "array",
+      "description": "The fields the host does not know, each with the reason. A listed field is null: unknown, never zero.",
+      "items": {
+        "type": "object",
+        "required": [
+          "field",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Path of the value in the object, with dots, e.g. breakdown.parts"
+          },
+          "reason": {
+            "type": "string"
+          }
         }
       }
     }

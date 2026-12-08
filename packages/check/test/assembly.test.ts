@@ -52,27 +52,27 @@ const facts = (patch: Partial<AssemblyFacts> = {}): AssemblyFacts => ({
 test('starting frame: in, with HASL, AOI, panel and stencil', () => {
   const f = startingFrame(facts(), 50);
   assert.equal(f.verdict, 'in');
-  assert.match(f.headline, /sous réserve du stock/);
-  assert.ok(f.includes.includes('Finition HASL sans plomb.'));
-  assert.ok(f.includes.includes('Pochoir compris.'));
+  assert.match(f.headline, /if the parts are in stock/);
+  assert.ok(f.includes.includes('Lead-free HASL finish.'));
+  assert.ok(f.includes.includes('Stencil included.'));
 });
 
 test('starting frame: out, and why', () => {
   const f = startingFrame(facts({ copper_layers: 6, through_hole_parts: 3, distinct_parts: 75 }), 250);
   assert.equal(f.verdict, 'out');
-  assert.match(f.headline, /6 couches de cuivre/);
-  assert.match(f.headline, /3 composants traversants à souder/);
-  assert.match(f.headline, /75 références différentes/);
-  assert.match(f.headline, /250 cartes demandées/);
+  assert.match(f.headline, /6 copper layers/);
+  assert.match(f.headline, /3 through-hole parts to solder/);
+  assert.match(f.headline, /75 distinct parts/);
+  assert.match(f.headline, /250 boards asked/);
 });
 
 test('starting frame: two sides and QFN X-ray are pending; BGA and fine pitch bring X-ray and ENIG', () => {
   const f = startingFrame(facts({ sides: 2, bottom_parts: 12, qfn: ['U3'], bga: ['U7'], finest_pitch_mm: 0.4, finest_pitch_ref: 'U3' }));
   assert.equal(f.verdict, 'pending');
-  assert.match(f.headline, /deux faces assemblées et rayons X des QFN/);
-  assert.ok(f.includes.some((i) => /^Rayons X pour le boîtier à billes \(U7\)/.test(i)));
-  assert.ok(f.includes.some((i) => /^Finition ENIG/.test(i)));
-  assert.equal(startingFrame(facts({ finest_pitch_mm: 0.5 })).includes.find((i) => i.startsWith('Finition')), 'Finition ENIG : pas de 0,5 mm (U1).');
+  assert.match(f.headline, /both sides assembled and X-ray of QFNs/);
+  assert.ok(f.includes.some((i) => /^X-ray of the ball grid array \(U7\)/.test(i)));
+  assert.ok(f.includes.some((i) => /^ENIG finish/.test(i)));
+  assert.equal(startingFrame(facts({ finest_pitch_mm: 0.5 })).includes.find((i) => i.startsWith('ENIG')), 'ENIG finish: 0.5 mm pitch (U1).');
 });
 
 test('starting frame: unknown without the board, and assemblyFacts on an analysis without assembly data', () => {

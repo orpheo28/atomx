@@ -1,0 +1,102 @@
+{
+  "_meta": {
+    "fictional": true,
+    "note": "Example values only. This factory does not exist; no amount, gap or margin here comes from a real factory or implies a rate."
+  },
+  "id": "AQ-EXAMPLE-0002",
+  "design_fingerprint": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "quantity": 500,
+  "delivery_country": "US",
+  "channel": "factory_link",
+  "factory_id": "example-assembly",
+  "region": "europe",
+  "status": "to_confirm",
+  "total": null,
+  "breakdown": {
+    "boards": {
+      "amount": 1400,
+      "currency": "EUR"
+    },
+    "parts": null,
+    "assembly": {
+      "amount": 2600,
+      "currency": "EUR"
+    },
+    "stencil": {
+      "amount": 50,
+      "currency": "EUR"
+    },
+    "shipping": {
+      "amount": 180,
+      "currency": "EUR"
+    },
+    "duties": {
+      "mode": "receiver_pays",
+      "amount": null,
+      "tariff_code": null,
+      "sources": []
+    }
+  },
+  "host_margin": {
+    "amount": 0,
+    "currency": "EUR"
+  },
+  "delivery_date": null,
+  "created_at": "2026-12-09T10:00:00+01:00",
+  "valid_until": "2026-12-12T10:00:00+01:00",
+  "answer_by": "2026-12-10T10:00:00+01:00",
+  "superseded_by": null,
+  "drivers": [
+    "500 boards, above the frame's ceiling",
+    "parts on both sides"
+  ],
+  "suggested_changes": [
+    {
+      "kind": "single_side",
+      "target": "bottom side: 6 parts",
+      "proposal": "Moving the 6 bottom-side parts to the top side removes the second stencil and the second pass.",
+      "saves": {
+        "amount": null,
+        "days": 1
+      },
+      "evidence": "factory formula"
+    }
+  ],
+  "outside_frame": [
+    "max_boards: 500 boards asked, the frame stops at 100"
+  ],
+  "factory_snapshot": {
+    "proven_status": {
+      "level": "price_proven",
+      "evidence": {
+        "control_gap_pct": 2.0,
+        "control_checked_at": "2026-12-02",
+        "orders_delivered": null,
+        "orders_on_time": null,
+        "on_time_share": null,
+        "period": null
+      },
+      "held_back_reason": null,
+      "computed_at": "2026-12-09T08:00:00+01:00"
+    }
+  },
+  "unknown": [
+    {
+      "field": "breakdown.parts",
+      "reason": "Two BOM lines have no part number: no authorized source can price them. Asked to the customer."
+    },
+    {
+      "field": "breakdown.duties.amount",
+      "reason": "No published decision for a comparable board yet: the duties are paid by the receiver, and the estimate is not computed."
+    },
+    {
+      "field": "total",
+      "reason": "The parts are unknown."
+    },
+    {
+      "field": "delivery_date",
+      "reason": "The factory has not confirmed a slot for 500 boards."
+    }
+  ],
+  "spec_version": "0.1-draft"
+}

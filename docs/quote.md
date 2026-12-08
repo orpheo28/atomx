@@ -1,47 +1,82 @@
 # Quote
 
-Two tools give a price. Both call the AtomX service; neither orders anything.
+`quote` gives a price per factory at once, and asks for a firm price when you want one. It calls the AtomX service; it never orders anything. Nobody at AtomX types a price: it comes from each factory's own formula, run by code.
 
-## `estimate_price`: the price now, from the factories' grids
+## The price now
 
-It sends AtomX only the price variables read in your board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number). No file, no reference designator, no project name. The answer says what was sent (`sent_to_atomx`).
+`quote` sends AtomX only the price variables read in your board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number). No file, no reference designator, no project name. The answer says what was sent (`sent_to_atomx`).
 
-For each factory that gave AtomX its price grid, you get:
+For each factory connected to AtomX, the `estimate` part of the answer gives:
 
-- `lines`: every amount, each naming the grid row it comes from (`source`) and how it was computed;
-- `missing`: what the grid leaves blank, never guessed and not in the total;
-- `excludes`: parts and VAT, never in an estimate;
-- `mode`: `guaranteed` when the board is inside that factory's firm frame and every line is known; otherwise `firm_quote_24h`, an estimate followed by a firm quote within 24 business hours;
+- `lines`: while the factory has not agreed in writing to be named, the categories of the specification (`boards`, `assembly`, `parts`, `shipping`, `duties`; the stencil counted in assembly, since alone its amount would be the factory's coefficient), each rounded to three significant digits; once named, every row of its formula. Each names where it comes from (`source`) and what makes it vary (`computation`: per board area, per order, per part placed). Never a term or a coefficient of the factory's formula;
+- `factory`: the factory's name once it agreed in writing to be named; until then "Pilot factory" and its region;
+- `control`: the formula against a real quote of the factory, on a board the formula never saw: its month and whether the formula is within the tolerance the factory accepted (`within_tolerance`: yes, no, or `null`, none yet). The board, its quantity, the gap, the formula's price on it and the real quote only once the factory is named;
+- `missing`: what the factory's formula leaves blank, never guessed and not in the total;
+- `excludes`: what the amount does not include;
+- `mode` and `mode_text`: how firm the price is (below);
 - `delivery_date`, and `valid_until` for a guaranteed price.
 
-**Today no factory grid is connected**, so `estimate_price` answers `estimate_unavailable` with no price, and points to a firm quote. AtomX never makes up a price.
+Without a factory formula, there is no price: AtomX never makes one up.
 
-## `request_firm_quote`: a firm price and date within 24 business hours
+## Two levels of firmness
 
-A person at AtomX answers with a firm price and delivery date within 24 business hours: Monday to Friday, Paris time, French public holidays excluded. The price includes the bare board, parts, assembly, stencil, optical inspection, shipping and duties, excluding VAT. It is valid 7 days. Parts are bought from the manufacturer or its franchised distributors only.
+The price is always computed at once. How firm it is depends on the frame the factory accepted in writing:
 
-Before calling it, your agent asks for your consent, word for word: "I agree that my files are sent to the factories selected for this quote, under NDA." Without it, nothing is sent and no request is recorded.
+| Level | When | What it commits |
+| --- | --- | --- |
+| **Firm at once** (`guaranteed`) | The board is inside the frame the factory accepted in writing, every part is in stock beyond your quantity, and nothing is unknown | The price is held 3 days |
+| **Firm within 24 hours** (`to_confirm`) | Outside the frame, including any quantity above the factory's ceiling | The same price at once, as the formula's estimate; the factory confirms the price and the date within 24 calendar hours. If it does not, the request goes to the next factory that can build the board, or the quote expires |
+| Not firm (`estimate`) | The factory has not accepted a frame in writing yet | The formula's price, held by nobody. It cannot be ordered |
+
+In the answer of `quote`, each factory's `mode` is one of these three values. **Today no factory has accepted its frame in writing**, so every price is an `estimate`.
+
+## Two modes
+
+| | On a factory's own quote link | On the AtomX network |
+| --- | --- | --- |
+| Who sells | The factory | AtomX |
+| What you see | That factory's price | A price per region, then the factory chosen |
+| The total | The factory's price, with nothing added: AtomX takes nothing | The factory's price plus AtomX's margin of 15 %, included in the guaranteed price, in one amount you pay |
+| What the factory receives | Its price | Its full price: AtomX takes no commission from it |
+
+## A firm request: `request_firm: true`
+
+With `request_firm: true`, `quote` also sends a firm request to the factories that can build the board and deliver your country. Each one answers on its own page: it accepts the price and the date, asks a question, or refuses. The firm price is then computed by code. A question from the factory comes back to you through `track`.
+
+Before it, your agent asks for your consent, word for word: "I agree that my files are sent to the factories selected for this quote, one at a time. I know that no factory has signed a confidentiality agreement yet." It passes `consent_files_to_factories: true` only if you agree. Without it, nothing is sent and no request is recorded.
 
 What it needs:
 
-- the `check_id` of your check (recommended: it carries the project and the questions), or a `github_url`, an `archive_url` (.zip, reviewed by hand) or a `local_path`;
+- the `check_id` of your check (recommended: it carries the project and the questions), or a `github_url`, an `archive_url` (.zip) or a `local_path`;
 - `quantity`, `delivery_country` (and `delivery_region` for Ukraine), `contact_name`;
 - optionally `contact_email`, `company`, `target_delivery_date`, `notes`, and the `answers` to the questions.
 
 What leaves your machine: for a local folder, its KiCad files only (project, board, schematics, libraries, rules, 3D models, licence), zipped; for a GitHub project, its link only. The answer lists it (`files_sent`).
 
-It returns a `quote_request_id` (such as `AQ-20261202-P3RGGMUF4G`) and the `response_target`. Follow it with `order_status` ([order](order.md)).
+The `firm_request` part of the answer holds a `quote_request_id` (such as `AQ-20261202-P3RGGMUF4G`). Follow it with `track` ([order](order.md)). Each firm quote says what its price includes (bare board, parts, assembly, stencil, optical inspection) and what it leaves out; VAT is always excluded. Shipping and duties follow the rule below. Parts are to be bought only from the manufacturer or its franchised distributors.
+
+**When no connected factory can answer a firm request** (the factories connected on a given day are listed at [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories)), a firm request ends with the status `no_factory` or `factory_inbox_off`, and promises no date.
+
+## Shipping and duties
+
+Shipping is an estimate when a source exists, with that source: the factory's own shipping rows, or a carrier's published tariff written in the factory's grid, priced on the estimated weight of the lot ([specification, section 3.5](../specs/atomx-spec.md#35-shipping-rows)). Otherwise it is `null`, with the reason.
+
+When the customs classification of the board is sure (a published decision for a comparable board, and the official tariff that agrees), the duties are in the total. Otherwise the price is given without duties, with an estimate of what the receiver pays on delivery; the rest of the quote stays firm. This is in the [specification](../specs/atomx-spec.md#duties). The service does not classify boards with certainty yet: it uses a provisional classification (HS 8543.70), never sure, so the duties are paid by the receiver and estimated from the official rate, with its source: TARIC 8543 70 90 99 for the EU (3.7 %, on the goods and their shipping), HTS 8543.70.98 for the United States (2.6 %, plus 25 % under Section 301 for boards made in China, on the goods without shipping), rates read on 8 Dec. 2026. When the rate depends on an origin the factory's grid does not give, the amount is `null`, with the reason.
 
 ## Delivery countries
 
-- **Open:** the EU, the United Kingdom, Switzerland, Norway, the United States and Canada. Shipping and duties are in the quote.
-- **On request:** every other country that is not excluded. Firm quote within 24 business hours, no immediate guaranteed price.
+- **Open:** the EU, the United Kingdom, Switzerland, Norway, the United States and Canada. A quote can be asked; shipping and duties follow the rule above.
+- **On request:** every other country that is not excluded. No immediate guaranteed price.
 - **Excluded:** countries and territories under EU or US sanctions on boards and electronic parts. The request is refused, nothing is recorded, and what was already read of the project is deleted.
 
-The lists are in [`specs/frame.json`](../specs/frame.json) (`delivery_countries`). The name and company of each request are screened against the EU and US sanctions lists; a possible match puts the request on hold for a person at AtomX.
+The lists are in [`specs/frame.json`](../specs/frame.json) (`delivery_countries`). The name and company of each request are screened against the EU and US sanctions lists; a match stops the request, with the reason, and you can correct a typing error.
 
 ## The guaranteed-price frame
 
-A board fits the frame when it is SMD only, 2 to 4 copper layers, up to 100 boards, at most 60 different parts, all in stock, with optical inspection of every board (X-ray for BGA). Two-sided assembly and X-ray of QFN, DFN and LGA are still undecided. The frame is a hypothesis of 3 Dec. 2026 (`guaranteed_price_frame` in [`specs/frame.json`](../specs/frame.json)). Outside it, the quote is firm within 24 business hours.
+A board fits the starting frame when it is SMD only, 2 to 4 copper layers, up to 100 boards, at most 60 different parts, all in stock beyond the quantity, with optical inspection of every board (X-ray for BGA). Two-sided assembly and X-ray of QFN, DFN and LGA are still undecided. The frame is a hypothesis of 3 Dec. 2026 (`guaranteed_price_frame` in [`specs/frame.json`](../specs/frame.json)); each factory accepts its own frame in writing. Outside it, the quote is `to_confirm`.
 
 Full terms: [`specs/quote-terms.md`](../specs/quote-terms.md).
+
+## Before 0.4.0
+
+`estimate_price` (the price now) and `request_firm_quote` (the firm request) still answer, as deprecated aliases of `quote`, until 0.5.0.

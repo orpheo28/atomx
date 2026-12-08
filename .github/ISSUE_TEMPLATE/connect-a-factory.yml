@@ -1,0 +1,45 @@
+name: Connect a factory
+description: You run an electronics assembly line and want your price to be orderable by AI agents
+labels: [factory]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        How it works: [docs/factories.md](https://github.com/orpheo28/atomx/blob/main/docs/factories.md). Setup takes about a week: you price three boards and fill a one-page grid; AtomX fits your formula and shows you your own price on a control board. Your formula stays private, and nothing is put online in your name without your written agreement.
+        This issue is public: write here only what your website already says. Prices, contacts and your grid are exchanged privately afterwards.
+  - type: input
+    id: factory
+    attributes:
+      label: Factory and website
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country and region
+    validations:
+      required: true
+  - type: checkboxes
+    id: processes
+    attributes:
+      label: Processes
+      options:
+        - label: SMT assembly
+        - label: Through-hole assembly
+        - label: Bare boards made in house
+        - label: Programming
+        - label: Functional test
+        - label: Box build
+  - type: checkboxes
+    id: modes
+    attributes:
+      label: Modes you are interested in
+      description: On your own link you sell, and AtomX takes nothing. On the AtomX network AtomX sells, and you receive your full price.
+      options:
+        - label: My own quote link, for my customers
+        - label: Orders from the AtomX network
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Typical quantities, lead time, certifications as you state them.

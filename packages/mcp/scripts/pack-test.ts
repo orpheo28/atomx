@@ -1,6 +1,6 @@
 // Installs the package as a user would, from an empty folder: builds it, packs it (`npm pack`), installs the tarball in
-// a new folder and starts `npx atomx-mcp` there with an MCP client over stdio. Checks the five tools and a check on a
-// folder with no KiCad file (answered on this machine, nothing sent). Nothing is published.
+// a new folder and starts `npx atomx-mcp` there with an MCP client over stdio. Checks the four verbs, the five deprecated
+// aliases and a check on a folder with no KiCad file (answered on this machine, nothing sent). Nothing is published.
 //
 //   npm run pack-test -w atomx-mcp
 import { execFileSync } from 'node:child_process';
@@ -43,9 +43,12 @@ const transport = new StdioClientTransport({
 const client = new Client({ name: 'atomx-pack-test', version: '1' });
 await client.connect(transport);
 const { tools } = await client.listTools();
-assert.deepEqual(tools.map((t) => t.name).sort(), ['check_manufacturability', 'estimate_price', 'order_status', 'place_order', 'request_firm_quote']);
-const check = (await client.callTool({ name: 'check_manufacturability', arguments: { local_path: empty } })).structuredContent as Record<string, any>;
+const VERBS = ['check', 'order', 'quote', 'track'];
+const ALIASES = ['check_manufacturability', 'estimate_price', 'order_status', 'place_order', 'request_firm_quote'];
+assert.deepEqual(tools.map((t) => t.name).sort(), [...VERBS, ...ALIASES].sort());
+for (const t of tools.filter((x) => ALIASES.includes(x.name))) assert.match(t.description ?? '', /^Deprecated alias of `(check|quote|order|track)`, kept until 0\.5\.0/, t.name);
+const check = (await client.callTool({ name: 'check', arguments: { local_path: empty } })).structuredContent as Record<string, any>;
 assert.equal(check.environment.files_left_this_machine, false);
 assert.equal(check.status, 'failed', 'an empty folder has no KiCad project');
 await client.close();
-console.log(`npx atomx-mcp from an empty folder: ${tools.length} tools, local check answered (${check.status}: ${check.error})`);
+console.log(`npx atomx-mcp from an empty folder: ${VERBS.length} verbs + ${ALIASES.length} deprecated aliases, local check answered (${check.status}: ${check.error})`);

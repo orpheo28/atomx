@@ -1,29 +1,35 @@
-// The AtomX MCP server: five tools to get a circuit board made.
+// The AtomX MCP server: the four verbs of the AtomX specification, check, quote, order and track, to get a circuit
+// board made. The five tools of 0.3 (check_manufacturability, estimate_price, request_firm_quote, place_order,
+// order_status) stay as deprecated aliases until 0.5.0: the same handlers, registered twice.
 //
 // Two modes:
-// - local (`npx atomx-mcp`, stdio, with `service`): check_manufacturability reads the project on the user's machine
-//   with the user's KiCad, and its files stay there. estimate_price, request_firm_quote, place_order and order_status
-//   call the AtomX service (ATOMX_API_URL), sending only what each needs: the price variables and the BOM lines for a
-//   price; the files only for a firm quote, with the user's explicit consent.
+// - local (`npx atomx-mcp`, stdio, with `service`): check reads the project on the user's machine with the user's
+//   KiCad, and its files stay there. quote, order and track call the AtomX service (ATOMX_API_URL), sending only what
+//   each needs: the price variables and the BOM lines for a price; the files only for a firm request, with the user's
+//   explicit consent.
 // - hosted (with `hosted`): the AtomX service runs this server itself and gives it its own functions (pricing from the
 //   factories' grids, quote requests, orders). That code is not part of this repository.
 // Prices come only from the factories' grids; without one, no price is given.
 import { rmSync } from 'node:fs';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer, type ToolCallback } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
+import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import {
   ASSEMBLY_OPTIONS, CONSENT_TEXT_EN, RETENTION_TEXT_EN, QUOTE_TERMS_EN, KICAD_DOWNLOAD_URL,
-  assemblyFacts, settleStaleCheck, startCheck, startingFrame, ID_PATTERN, bringupUrl, webUrl, analysisDir,
+  settleStaleCheck, startCheck, ID_PATTERN, bringupUrl, webUrl, analysisDir, checkResultOf,
   statusOf, deliveryStatus, priceBom, priceVariables, ServiceInputError,
   findKicad, kicadVersion, findKicadHappy, findIbom,
-  railNameEn, type Analysis, type BomLine, type CheckInput, type CheckPayload, type EstimateAnswer, type FirmQuoteAnswer, type FirmQuoteFields,
-  type OrderAnswer, type OrderFields, type PreOrderChecks, type RequestRow, type RequestSource, type Store,
+  ORDER_CONSENT_TEXT_EN, FIRM_REQUEST_STATUSES, CHECK_STATUSES,
+  type CheckEnvironment, type CheckInput, type CheckPayload, type EstimateAnswer, type FirmQuoteAnswer, type FirmQuoteFields,
+  type LegacyOrderAnswer, type LegacyOrderFields, type OrderAnswer, type OrderFields, type RequestRow, type RequestSource,
+  type SpecOrder, type Store,
 } from '@atomx/check';
 import { ServiceError, zipProject, type AtomxService } from './remote.ts';
 
 export { webUrl, bringupUrl };
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export interface ServerOptions {
   store: Store;
@@ -32,25 +38,38 @@ export interface ServerOptions {
   allowLocalPaths: boolean;
   /** Public address of the AtomX quote page, to give links to the same request (ATOMX_PUBLIC_URL). */
   publicUrl?: string | null;
-  /** How long check_manufacturability waits for the analysis before answering "analyzing". */
+  /** How long check waits for the analysis before answering "analyzing". */
   checkWaitMs?: number;
   /**
-   * Local mode: the AtomX service that estimate_price, request_firm_quote, place_order and order_status call
-   * (remote.ts).
+   * Local mode: the AtomX service that quote, order and track call (remote.ts).
    */
   service?: AtomxService | null;
   /** Hosted mode: the service's own functions, given by the AtomX service when it runs this server itself. */
   hosted?: HostedBackend | null;
+  /**
+   * Hosted mode: sandbox when the caller sent an atx_test_ key (the store is then the sandbox's, and nothing leaves),
+   * live otherwise. Said in the answer of quote, order and track ("mode"). Local mode: the service's (ATOMX_API_KEY).
+   */
+  mode?: 'live' | 'sandbox';
 }
 
 /** What the AtomX service does itself when it hosts this server (closed code, not in this repository). */
 export interface HostedBackend {
-  /** The estimate of a check of the service's store, from the factories' grids. */
-  estimateForCheck(checkId: string, quantity: number, country: string | null): Promise<EstimateAnswer>;
+  /** The price of a check of the service's store, from the factories' grids; with `source` (quote), the quotes of
+   * the specification are recorded and returned in `quotes`. */
+  estimateForCheck(checkId: string, quantity: number, country: string | null, source?: RequestSource | null): Promise<EstimateAnswer>;
   /** Refuses an excluded destination (throws ServiceInputError) and deletes the files of the check. */
   screenDestination(country: string, region: string | null | undefined, checkId: string | null, channel: string, project: string | null): Promise<unknown>;
   requestFirmQuote(fields: FirmQuoteFields, source: RequestSource, publicUrl: string | null | undefined): Promise<FirmQuoteAnswer>;
-  placeOrderIntent(args: OrderFields, source: RequestSource): Promise<OrderAnswer>;
+  /** order: the order of a quote, awaiting the user's approval on its link. */
+  placeOrder(fields: OrderFields, source: RequestSource, publicUrl: string | null | undefined): Promise<OrderAnswer>;
+  /** The deprecated alias place_order of 0.3: the same path as order, refused on a quote without a price. */
+  placeOrderIntent(args: LegacyOrderFields, source: RequestSource, publicUrl: string | null | undefined): Promise<LegacyOrderAnswer>;
+  /** The order of the specification for track (its link while it waits for approval). */
+  orderOf(row: RequestRow, publicUrl: string | null | undefined): Promise<SpecOrder | null>;
+  /** How many connected factories can build the board of a finished check (null: not known). check's next_step
+   * points to a firm request only when one can. */
+  factoriesForCheck?(row: RequestRow): Promise<number | null>;
 }
 
 /**
@@ -65,14 +84,16 @@ async function forgetLocalCheck(store: Store, checkId: string | null, place: str
   await store.update(row.id, { payload: { ...row.payload, files_deleted_at: new Date().toISOString() }, note: `Excluded delivery destination (${place}): files of this check deleted.`, actor: 'mcp local', event: true });
 }
 
-const LOCAL_INSTRUCTIONS = `This server runs on the user's machine. check_manufacturability reads the KiCad project here, with the user's own KiCad: the files do not leave this machine. estimate_price sends AtomX only the price variables read in the board (size, layers, parts, joints, sides, through-hole, inspection, finish) and the BOM lines (value, footprint, part number), no file. request_firm_quote sends the project's files to AtomX, only after the user's explicit consent. place_order and order_status call AtomX too.`;
+const LOCAL_INSTRUCTIONS = `This server runs on the user's machine. check reads the KiCad project here, with the user's own KiCad: the files do not leave this machine. quote sends AtomX only the price variables read in the board (size, layers, parts, joints, sides, through-hole, inspection, finish) and the BOM lines (value, footprint, part number), no file; with request_firm it also sends the project's files, only after the user's explicit consent. order and track call AtomX too. ATOMX_API_KEY chooses the mode: an atx_test_ key, the sandbox; none, or an atx_live_ key, the real service.`;
 
-const INSTRUCTIONS = `AtomX gets printed circuit boards made and delivered: it buys the parts (from the manufacturer or its franchised distributors only), picks the factory (Europe, Asia, United States) and ships the assembled, tested board.
-Typical flow: check_manufacturability (a KiCad project on GitHub, or a local folder) -> show the BOM colours and the questions to the user -> request_firm_quote with the answers -> order_status -> place_order -> order_status.
-Version ${VERSION}: requests are reviewed by a person at AtomX. estimate_price gives a price only from the price grids of the factories (each amount names its grid row); without a grid, none. Inside a factory's firm frame the price is guaranteed; otherwise AtomX answers with a firm quote within 24 business hours. Nothing is charged and no order is placed without AtomX confirming it. Reasons and questions are written in French; the pre-order checks also give each finding in English, and the bring-up plan is in English.
+const INSTRUCTIONS = `AtomX connects electronics factories to AI agents: it gets printed circuit boards priced, made and delivered. It buys the parts from the manufacturer or its franchised distributors only, and ships the assembled, tested board.
+Four tools, the four verbs of the AtomX specification. Typical flow: check (a KiCad project on GitHub, or a local folder) -> show the BOM colours and the questions to the user -> quote with delivery_country (the price per factory at once, each a recorded quote with its id; with the user's answers and consent, quote with request_firm: true for a firm price) -> order (a quote id, the total the user saw, an idempotency key) -> give the user approval_url: they approve there, never the agent -> track.
+Version ${VERSION}. No person at AtomX prices, reviews or routes a request: a price comes only from a factory's own formula, run by code, and each amount names its source; without a formula, no price. A price is guaranteed inside the frame the factory accepted in writing (held 3 days); to_confirm outside it (the factory confirms within 24 hours, otherwise the next factory is asked or the request expires); an estimate while the factory has not accepted a frame in writing, held by nobody. A firm request goes on its own to the connected factory that can build the board, most proven first; the factory's question reaches the user as written (track, factory_question). A null value is unknown, never zero. Nothing is charged: payment is not open yet, and only the user approves an order, never an agent.
+Two modes. Without a key, or with a live key (atx_live_), every request is real: a firm request goes to real factories and an order is recorded in the service; only a firm quote can be ordered. With a sandbox key (atx_test_, free: POST https://app.getatomx.com/api/v1/keys, then send it as "Authorization: Bearer atx_test_…"), the whole path runs apart from the real one: a firm request is quoted at once (the formula's price as if the factory had accepted, or a demonstration amount of the "Sandbox factory" in XTS, never a price), order and the approval link work, and track then shows the order waiting for the factory; nothing is sent to a factory and nothing is paid. Every answer of quote, order and track says which ("mode"). Reasons, questions and the bring-up plan are in English; each pre-order finding is given in English (title_en, reason_en) and in its original French (title, reason).
 What a firm quote commits AtomX to: ${QUOTE_TERMS_EN}
-Delivery countries: open (EU, UK, Switzerland, Norway, US, Canada), on request (other countries: firm quote within 24 business hours, no immediate guaranteed price) or excluded (countries and territories under EU or US sanctions: no request is recorded). The list is in /specs/frame.json on the AtomX site. Names and companies are screened against the EU and US sanctions lists; a possible match puts the request on hold for a person at AtomX, it is not refused.
-Before request_firm_quote, ask the user for this consent and pass consent_files_to_factories: true only if they agree: "${CONSENT_TEXT_EN}"
+Delivery countries: open (EU, UK, Switzerland, Norway, US, Canada), on request (other countries: no immediate guaranteed price) or excluded (countries and territories under EU or US sanctions: no request is recorded). The list is in /specs/frame.json on the AtomX site. Names and companies are screened against the EU and US sanctions lists; a match stops the request, with the reason.
+Before quote with request_firm, ask the user for this consent and pass consent_files_to_factories: true only if they agree: "${CONSENT_TEXT_EN}"
+The tools of 0.3 (check_manufacturability, estimate_price, request_firm_quote, place_order, order_status) still answer, as deprecated aliases, until 0.5.0.
 ${RETENTION_TEXT_EN}`;
 
 // ---------- Schemas ----------
@@ -94,8 +115,8 @@ const bomLine = z.object({
   proposal: z
     .object({
       kind: z.enum(['standard', 'named_part', 'footprint_model']),
-      text: z.string().describe('What AtomX proposes, in French'),
-      marker: z.string().describe('"proposée, pièce choisie par AtomX à l’achat" (standard specification) or "à confirmer"'),
+      text: z.string().describe('The specification the check proposes from the value and the footprint: a proposal for the user to approve, never a fact'),
+      marker: z.string().describe('"proposed specification, for you to approve" (standard specification) or "to confirm"'),
       missing: z.array(z.string()).describe('What the user still has to say for this line'),
     })
     .nullable()
@@ -181,8 +202,8 @@ const checkOutput = {
           severity: z.enum(['error', 'warning', 'info']),
           level: z.enum(['verified', 'calculated', 'assumed']).describe('verified: read in the files; calculated: deduced with a table; assumed: from a name or a guessed value'),
           source: z.enum(['kicad-happy', 'kicad', 'atomx']),
-          title: z.string().describe('French, as on the page'),
-          reason: z.string().describe('French, as on the page'),
+          title: z.string().describe('The original French text; title_en is the English one'),
+          reason: z.string().describe('The original French text; reason_en is the English one'),
           title_en: z.string(),
           reason_en: z.string(),
           refs: z.array(z.string()),
@@ -235,7 +256,7 @@ const checkOutput = {
   starting_frame: z
     .object({ verdict: z.enum(['in', 'out', 'pending', 'unknown']), headline: z.string(), hypothesis: z.string() })
     .nullable()
-    .describe('Whether the board fits the starting frame of the guaranteed price (a hypothesis; French). No price is computed in any case.'),
+    .describe('Whether the board fits the starting frame of the guaranteed price (a hypothesis). No price is computed in any case.'),
   questions: z.array(question),
   limits: z.array(z.string()),
   environment: z
@@ -252,13 +273,14 @@ const checkOutput = {
 };
 
 const quoteResponse = z.object({
-  price: z.number().nullable().describe('Firm price entered by AtomX, null until quoted'),
-  currency: z.string().nullable(),
-  price_includes: z.string().nullable().describe('What the price covers, as written by AtomX'),
+  price: z.number().nullable().describe('Firm price, computed by code from the factory\'s answer; null until quoted'),
+  currency: z.string().nullable().describe('ISO 4217; XTS (the code reserved for tests) for the sandbox factory\'s demonstration amount, never a price'),
+  price_includes: z.string().nullable().describe('What the price covers'),
   delivery_date: z.string().nullable().describe('Promised delivery date (YYYY-MM-DD), null until quoted'),
   valid_until: z.string().nullable(),
   factory_region: z.string().nullable(),
   note: z.string().nullable(),
+  sandbox: z.literal(true).optional().describe('A firm quote of the sandbox: as if the factory had accepted, held by nobody'),
 });
 
 const statusOutput = {
@@ -271,17 +293,45 @@ const statusOutput = {
   parent_id: z.string().nullable(),
   web_url: z.string().nullable(),
   quote: quoteResponse.nullable(),
-  response_target: z.string().nullable().describe('For a quote request: ISO date-time by which AtomX answers (24 business hours: Monday to Friday, Paris time, French public holidays excluded)'),
+  response_target: z.string().nullable().describe('For a quote request sent to a factory: ISO date-time by which it answers (24 calendar hours)'),
+  factory_question: z
+    .object({ asked_at: z.string(), text: z.string(), answer: z.string().nullable(), answered_at: z.string().nullable() })
+    .nullable()
+    .optional()
+    .describe("For a quote request: the factory's question, passed on as written (no factory name). Show it to the user; the answer goes back on the quote page (web_url)"),
   terms: z.string().nullable().describe('For a quote request: what the firm quote commits AtomX to'),
   check: z
     .object({ bom_by_status: z.object({ bad: z.number(), warn: z.number(), ok: z.number(), none: z.number() }).nullable(), questions: z.number(), blocking_questions: z.number(), error: z.string().nullable() })
     .nullable(),
   check_result: z
-    .object(checkOutput)
+    .object({ check_id: z.string(), status: z.enum(CHECK_STATUSES) })
+    .passthrough()
     .nullable()
-    .describe('For a check: the full result, the same as check_manufacturability returns (BOM lines, questions, board facts, frame). Use it when check_manufacturability answered "analyzing".'),
+    .describe('For a check: the full result, exactly the object check returns (its output schema: BOM lines, questions, board facts, frame). Use it when check answered "analyzing".'),
+  order: z
+    .object({ id: z.string(), status: z.string(), approval_url: z.string().nullable(), steps: z.array(z.unknown()), promised_delivery_date: z.string().nullable() })
+    .passthrough()
+    .nullable()
+    .optional()
+    .describe('For an order: the order of the AtomX specification, with its steps, its promised date and, while it waits for the user\'s approval, approval_url; _meta.waiting_for says who it waits for (user, factory, payment)'),
+  mode: z.enum(['live', 'sandbox']).describe('sandbox with an atx_test_ key: stored apart, sent to no factory'),
   linked: z.array(z.object({ id: z.string(), kind: z.string(), status: z.string() })),
   history: z.array(z.object({ at: z.string(), status: z.string(), note: z.string().nullable(), actor: z.string() })),
+  steps: z
+    .array(z.object({ step: z.string(), at: z.string(), reported_by: z.string(), note: z.string().nullable(), photos: z.array(z.string()), source: z.object({ kind: z.string(), at_from: z.string() }).nullable() }))
+    .nullable()
+    .optional()
+    .describe('For an order: the steps of the build the factory reported, oldest first; source says when a step was read from its e-mail'),
+  expected_delivery: z
+    .object({ date: z.string(), announced_at: z.string(), source: z.object({ kind: z.string() }) })
+    .nullable()
+    .optional()
+    .describe('For an order: the delivery date the factory last announced (the promised date does not change)'),
+  delay: z
+    .object({ announced_at: z.string(), date: z.string().nullable(), label: z.string(), source: z.object({ kind: z.string() }) })
+    .nullable()
+    .optional()
+    .describe('For an order: a delay the factory announced; date null when it gave none'),
 };
 
 // ---------- Helpers ----------
@@ -294,41 +344,8 @@ function errorResult(message: string) {
   return { isError: true, content: [{ type: 'text' as const, text: message }] };
 }
 
-/** The proposal of a BOM line (absent from checks read before the pre-fill, 3 Dec. 2026). */
-function proposalOf(l: BomLine) {
-  const p = l.prefill;
-  if (!p || !p.proposal || !p.marker || (p.kind !== 'standard' && p.kind !== 'named_part' && p.kind !== 'footprint_model')) return null;
-  return { kind: p.kind, text: p.proposal, marker: p.marker, missing: p.missing };
-}
-
-function preOrderView(c: PreOrderChecks) {
-  return {
-    tool: { name: c.tool.name, repo: c.tool.repo, commit: c.tool.commit, license: c.tool.license, ran: c.tool.ran, errors: c.tool.errors },
-    regulators_found: c.regulators_found,
-    rails: c.rails.map((r) => ({
-      net: r.net, name: railNameEn(r.name), expected_v: r.expected_v, tolerance_pct: r.tolerance_pct, provenance: r.provenance, level: r.level,
-      how: r.how_en ?? r.how, regulator: r.regulator ? `${r.regulator.ref} (${r.regulator.value})` : null, order: r.order,
-      probes: r.probes.map((p) => `${p.ref}${p.pin ? ` pin ${p.pin}` : ''}${p.dnp ? ' (not mounted)' : ''}`),
-    })),
-    i2c: c.i2c.map((b) => ({
-      bus: b.name,
-      devices: b.devices.map((d) => ({ ref: d.ref, value: d.value, role: d.role, address: d.address, note: d.note_en ?? d.note })),
-      pullups: b.pullups.map((p) => ({ line: p.line, refs: p.refs, ohms: p.ohms, rail: p.rail })),
-    })),
-    findings: c.findings.map((f) => ({ id: f.id, topic: f.topic, severity: f.severity, level: f.level, source: f.source, title: f.title, reason: f.reason, title_en: f.en?.title ?? f.title, reason_en: f.en?.reason ?? f.reason, refs: f.refs })),
-    limits: c.limits,
-  };
-}
-
-/** The check as the agent sees it: the facts, the colours with their reasons, the questions. */
-/** The tools found where the server runs (local mode). */
-export interface CheckEnvironment {
-  mode: 'local' | 'hosted';
-  files_left_this_machine: boolean;
-  kicad: { found: boolean; version: string | null; install: string | null };
-  kicad_happy: { found: boolean; note: string };
-  interactive_bom: { found: boolean; note: string };
-}
+/** The tools found where the server runs (local mode): the shared check result (@atomx/check, check-view.ts). */
+export type { CheckEnvironment };
 
 /** What this machine has: KiCad (required for the BOM and the files), kicad-happy and InteractiveHtmlBom (optional). */
 export async function localEnvironment(): Promise<CheckEnvironment> {
@@ -349,91 +366,37 @@ export async function localEnvironment(): Promise<CheckEnvironment> {
   };
 }
 
-export function checkView(row: RequestRow, publicUrl?: string | null, environment: CheckEnvironment | null = null) {
-  const p = row.payload as unknown as CheckPayload;
-  const a: Analysis | undefined = p.analysis;
-  const st = a?.board?.stats;
-  const status = row.status as 'queued' | 'analyzing' | 'checked' | 'failed';
-  const blocking = a?.questions.filter((q) => q.blocking).length ?? 0;
-  return {
-    check_id: row.id,
-    status,
-    web_url: webUrl(publicUrl, row),
-    error: p.error ?? null,
-    source: p.source ? { kind: p.source.kind, url: p.source.url, commit: p.source.commit, license: p.source.license } : null,
-    project: a ? { name: a.project.name, kicad_major: a.project.kicad_major, has_schematic: a.project.has_schematic } : null,
-    board: a?.board
-      ? {
-          copper_layers: a.board.copper_layers,
-          width_mm: st?.width_mm ?? a.board.outline_mm?.width ?? null,
-          height_mm: st?.height_mm ?? a.board.outline_mm?.height ?? null,
-          thickness_mm: st?.thickness_mm ?? a.board.thickness_mm,
-          components_placed: a.bom?.summary.placed_parts ?? st?.components?.total ?? null,
-          bottom_side_components: st?.components ? st.components.smd.back + st.components.tht.back : null,
-          min_track_mm: st?.min_track_mm ?? null,
-          min_drill_mm: st?.min_drill_mm ?? null,
-          copper_finish: a.board.fab.copper_finish,
-        }
-      : null,
-    bom: a?.bom
-      ? {
-          lines: a.bom.summary.lines,
-          by_status: a.bom.summary.by_status,
-          manufacturer_part_number_share: a.bom.summary.mpn_share,
-          items: a.bom.lines.map((l) => ({ status: l.status, refs: l.refs, qty: l.qty, value: l.value, footprint: l.footprint, mpn: l.mpn, manufacturer: l.manufacturer, reason: l.reason, proposal: proposalOf(l) })),
-        }
-      : null,
-    drc: a
-      ? {
-          ran: a.drc.ran,
-          design_errors: a.drc.design_errors,
-          unconnected: a.drc.unconnected,
-          warnings: a.drc.design_warnings,
-          main_errors: a.drc.types.filter((t) => t.severity === 'error').slice(0, 5).map((t) => ({ label: t.label, count: t.count })),
-        }
-      : null,
-    erc: a?.erc
-      ? { ran: a.erc.ran, errors: a.erc.errors, warnings: a.erc.warnings, main_errors: a.erc.types.filter((t) => t.severity === 'error').slice(0, 5).map((t) => ({ label: t.label, count: t.count })) }
-      : null,
-    pre_order_checks: a?.checks ? preOrderView(a.checks) : null,
-    bringup_plan: a?.bringup
-      ? {
-          download_md: bringupUrl(publicUrl, row.id, 'md'),
-          download_json: bringupUrl(publicUrl, row.id, 'json'),
-          steps: a.bringup.steps.map((x) => ({ step: x.step, order: x.order, name: x.name, expect_v: x.expect_v, min_v: x.min_v, max_v: x.max_v, provenance: x.provenance, level: x.level, probe: x.probe, regulator: x.regulator, if_out: x.if_out })),
-          i2c: a.bringup.i2c.map((b) => ({ bus: b.bus, pullups: b.pullups, devices: b.devices })),
-          programming_note: a.bringup.programming_note,
-          not_deduced: a.bringup.not_deduced,
-          warning: a.bringup.warning,
-        }
-      : null,
-    fabrication_files_ok: a?.fabrication.ok ?? false,
-    ...(() => {
-      if (!a) return { assembly: null, starting_frame: null };
-      const f = assemblyFacts(a);
-      const fr = startingFrame(f);
-      return {
-        assembly: { sides: f.sides, placed_parts: f.placed_parts, through_hole_parts: f.through_hole_parts, distinct_parts: f.distinct_parts, solder_joints: f.solder_joints, bga: f.bga, qfn: f.qfn, finest_pitch_mm: f.finest_pitch_mm },
-        starting_frame: { verdict: fr.verdict, headline: fr.headline, hypothesis: fr.hypothesis },
-      };
-    })(),
-    questions: (a?.questions ?? []).map((q) => ({ id: q.id, topic: q.topic, blocking: q.blocking, title: q.title, detail: q.detail, options: q.options ?? null, proposed: q.proposed, items: q.items?.map((i) => ({ refs: i.refs, qty: i.qty, value: i.value, footprint: i.footprint, proposal: i.proposal, marker: i.marker, missing: i.missing })) ?? null })),
-    limits: [...(environment && !environment.kicad.found ? [`KiCad was not found on this machine: only the board facts were read (no BOM, DRC, ERC or fabrication files). ${environment.kicad.install}`] : []), ...(p.source?.warnings ?? []), ...(a?.limits ?? [])],
-    environment,
-    next_step:
-      environment && !environment.kicad.found
-        ? `Tell the user that KiCad is not installed where this server runs: ${environment.kicad.install} Then call check_manufacturability again.`
-        : status === 'checked'
-        ? `Show the user the red and orange lines and the questions${blocking ? ` (${blocking} blocking)` : ''}${a?.checks?.findings.some((f) => f.severity !== 'info') ? ', and the pre-order checks of severity error or warning (each says its source and whether it is verified, calculated or assumed)' : ''}. Then ask the user for the consent to send the files to the selected factories, under NDA, and call request_firm_quote with this check_id, the quantity, the delivery country, the answers (question id -> answer; the proposed answer when the user accepts it) and consent_files_to_factories.`
-        : status === 'failed'
-          ? 'The project could not be read: see error. Fix it and call check_manufacturability again.'
-          : 'The analysis is still running: call order_status with this check_id in a few seconds; once its status is checked, its check_result field holds this full result.',
-  };
+/** The check as the agent sees it: the one shared function (checkResultOf, @atomx/check), also behind GET
+ * /api/v1/checks/{id}. `factoriesForBoard`: connected factories that can build the board (null: not known here). */
+export function checkView(row: RequestRow, publicUrl?: string | null, environment: CheckEnvironment | null = null, factoriesForBoard: number | null = null) {
+  return checkResultOf(row, publicUrl, { environment, factoriesForBoard });
 }
 
 // ---------- Estimate schema ----------
 
-const estimateLine = z.object({ id: z.string(), label: z.string(), amount: z.number(), computation: z.string(), source: z.string().describe('The grid row the amount comes from') });
+const money = z.object({ amount: z.number(), currency: z.string() });
+const suggestedChange = z.object({
+  kind: z.enum(['use_stocked_part', 'quantity_break', 'single_side', 'reduce_distinct_parts', 'finish', 'panel', 'avoid_through_hole']),
+  target: z.string().nullable(),
+  proposal: z.string().describe('A proposal to be validated by the user, never an equivalence'),
+  saves: z.object({ amount: money.nullable(), days: z.number().nullable() }).nullable(),
+  evidence: z.string().nullable(),
+});
+/** A quote of the AtomX specification (open/specs/schemas/quote.schema.json); the main fields, the rest passed as is. */
+const specQuote = z
+  .object({
+    id: z.string().describe('What order takes as quote_id'),
+    status: z.enum(['guaranteed', 'to_confirm', 'estimate']),
+    total: money.nullable().describe('Null while a category is unknown (parts are not priced before the factory\'s firm answer)'),
+    valid_until: z.string(),
+    delivery_date: z.string().nullable(),
+    suggested_changes: z.array(suggestedChange),
+    unknown: z.array(z.object({ field: z.string(), reason: z.string() })),
+    _meta: z.object({ orderable_total: money.nullable().describe('The amount order checks expected_total against: total, else the priced subtotal (sandbox)') }).passthrough(),
+  })
+  .passthrough();
+
+const estimateLine = z.object({ id: z.string().describe('A category of the specification (boards, assembly, parts, shipping, duties; the stencil counted in assembly) while the factory is not named, each amount rounded to three significant digits; once named, the row of its formula'), label: z.string(), amount: z.number(), computation: z.string().describe('How the amount varies, e.g. "per board area", "per order": never a term or coefficient of the factory\'s formula'), source: z.string().describe('The grid row the amount comes from') });
 const factoryEstimate = z.object({
   grid_id: z.string(),
   factory: z.string(),
@@ -444,27 +407,92 @@ const factoryEstimate = z.object({
   layout: z.enum(['single', 'panel']),
   layout_reason: z.string(),
   lines: z.array(estimateLine),
-  total: z.number().nullable().describe('Sum of the lines; parts and VAT excluded'),
+  total: z.number().nullable().describe('Sum of the lines (the rounded categories while the factory is not named); VAT excluded, the parts included only as the "parts" line'),
   missing: z.array(z.object({ id: z.string(), label: z.string(), reason: z.string() })).describe('Lines blank in the grid: not in the total, never guessed'),
   excludes: z.array(z.string()),
   complete: z.boolean(),
   delivery_date: z.string().nullable(),
   delivery_reason: z.string(),
   frame: z.object({ in_frame: z.boolean(), items: z.array(z.object({ id: z.string(), label: z.string(), ok: z.boolean().nullable(), detail: z.string() })), conditions: z.array(z.string()) }),
-  mode: z.enum(['guaranteed', 'firm_quote_24h']).describe('guaranteed: inside the factory\'s firm frame; firm_quote_24h: estimate only, AtomX answers with a firm quote within 24 business hours'),
+  mode: z.enum(['guaranteed', 'to_confirm', 'estimate']).describe('guaranteed: frame accepted in writing by the factory, board inside it, every line known and the control board within the tolerance: the price holds at once; to_confirm: checked formula, board outside the frame: a firm request (quote with request_firm: true) asks the factory, which answers within 24 hours; estimate: the formula is not checked yet (mode_text says why), an indication only'),
   mode_text: z.string(),
   valid_until: z.string().nullable(),
   grid_date: z.string(),
   grid_source: z.string(),
+  control: z
+    .object({
+      board: z.string().nullable().describe('Null while the factory is not named'),
+      quantity: z.number().nullable().describe('Null while the factory is not named'),
+      currency: z.string(),
+      formula_price: z.number().nullable().describe('The formula on the control board, parts and shipping excluded; null while the factory is not named'),
+      quoted_price: z.number().nullable().describe("The factory's real quote for it, parts and shipping excluded; null while the factory is not named"),
+      gap_pct: z.number().nullable().describe('(formula - quote) / quote, in %; null while the factory is not named'),
+      tolerance_pct: z.number().nullable().describe('The gap the factory accepted in writing; null until it has, and while the factory is not named'),
+      within_tolerance: z.boolean().nullable().describe('Within the tolerance the factory accepted: true (yes), false (no), null (none yet). The only result given while the factory is not named'),
+      quoted_at: z.string().describe('Date of the real quote; its month (YYYY-MM) while the factory is not named'),
+      source: z.string(),
+    })
+    .nullable()
+    .describe('The formula against the factory\'s real price on one board it quoted and the formula never saw. Null: no control board yet'),
+  proven_status: z.enum(['on_time_proven', 'order_proven', 'price_proven', 'connected', 'held_back']).describe('What the factory has proven, computed from the control board and its delivered orders'),
+  proven: z.object({ level: z.string(), evidence: z.record(z.string(), z.unknown()), held_back_reason: z.string().nullable(), computed_at: z.string().nullable() }).passthrough().optional().describe('The proven status with what it rests on'),
+  delivered: z
+    .object({
+      country: z.string().nullable(),
+      shipping: z.object({ amount: z.number().nullable(), estimate: z.literal(true), source: z.string().nullable(), reason: z.string().nullable() }),
+      duties: z.object({ mode: z.enum(['included', 'receiver_pays']), amount: z.number().nullable(), estimate: z.literal(true), tariff_code: z.string().nullable(), sources: z.array(z.string()), reason: z.string().nullable() }),
+    })
+    .optional()
+    .describe('Shipping and duties to the delivery country, both estimates: from the factory\'s grid, duties from an official cited rate; a null amount is unknown, with its reason'),
+  suggested_changes: z.array(suggestedChange).optional().describe('Changes the user may apply to the design before asking a new quote: the same part in stock (use_stocked_part), a quantity break of the grid (quantity_break). Proposals to be validated by the user, never equivalences'),
 });
 
+const partsCheck = z
+  .object({
+    checked_at: z.string(),
+    all_in_stock: z.boolean().describe('Every part to buy in stock at one authorized distributor at least: a condition of a guaranteed price'),
+    lines: z.array(z.object({ mpn: z.string().nullable(), line: z.string(), needed: z.number(), in_stock: z.boolean().nullable(), reason: z.string().nullable() })),
+  })
+  .nullable()
+  .optional()
+  .describe('The stock of each BOM line, checked live when the price is computed: yes, no or unknown only');
+
 // ---------- Server ----------
+
+/**
+ * A tool of 0.3, kept under its old name until 0.5.0: same inputs, same answer, the description says so. Without its
+ * output schema, to keep tools/list light (the verb it stands for has it): the answer is the same JSON, in the text
+ * and in structuredContent.
+ */
+function deprecated<C extends { description: string; outputSchema?: unknown }>(verb: string, config: C): Omit<C, 'outputSchema'> {
+  const { outputSchema: _o, ...rest } = config;
+  return { ...rest, description: `Deprecated alias of \`${verb}\`, kept until 0.5.0. ${config.description}` };
+}
+
+interface ToolConfig<I extends ZodRawShapeCompat, O extends ZodRawShapeCompat> {
+  title: string;
+  description: string;
+  inputSchema: I;
+  outputSchema?: O;
+  annotations: ToolAnnotations;
+}
+
+/** The text of a tool's answer (its message when isError). */
+function textOf(r: CallToolResult): string {
+  return r.content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
+}
 
 export function createAtomxServer(opts: ServerOptions): McpServer {
   const { store } = opts;
   const service = opts.service ?? null;
   const hosted = opts.hosted ?? null;
+  /** The connected factories that can build a checked board, from the service (hosted); null when not known here. */
+  const factoriesFor = async (row: RequestRow): Promise<number | null> =>
+    row.kind === 'check' && row.status === 'checked' && hosted?.factoriesForCheck ? hosted.factoriesForCheck(row).catch(() => null) : null;
   if (!service === !hosted) throw new Error('createAtomxServer: give exactly one of service (local mode) or hosted (the AtomX service).');
+  const mode: 'live' | 'sandbox' = opts.mode ?? service?.mode ?? 'live';
+  // The site's pages read the service's requests only: a sandbox request has no page (its order's link works).
+  const pageUrl = hosted && mode === 'sandbox' ? null : opts.publicUrl;
   const server = new McpServer({ name: 'atomx', version: VERSION, title: 'AtomX: get your circuit board made' }, { instructions: service ? `${LOCAL_INSTRUCTIONS}\n${INSTRUCTIONS}` : INSTRUCTIONS });
   // Which client calls (no personal data). Over stateless HTTP the initialize handshake is a separate request,
   // so the client name comes from the User-Agent header instead.
@@ -473,274 +501,381 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
     const ua = extra?.requestInfo?.headers['user-agent'];
     return client ? `${client.name}/${client.version}`.slice(0, 120) : typeof ua === 'string' ? ua.slice(0, 120) : null;
   };
-  const begin = (tool: string, extra?: Parameters<typeof clientName>[0]): RequestSource => {
+  /** The source of a call, logged under the name of the tool called (null: a step of a tool already logged). */
+  const begin = (tool: string | null, extra?: Parameters<typeof clientName>[0]): RequestSource => {
     const client = clientName(extra);
-    store.logCall(tool, opts.transport, client).catch(() => undefined);
+    if (tool) store.logCall(tool, opts.transport, client).catch(() => undefined);
     return client ? { channel: 'mcp', client } : { channel: 'mcp' };
   };
+  /** Registers a tool; its handler is made for the name it answers to. */
+  const register = <I extends ZodRawShapeCompat, O extends ZodRawShapeCompat>(name: string, config: ToolConfig<I, O>, handler: (tool: string | null) => ToolCallback<I>) =>
+    server.registerTool(name, config, handler(name));
   /** The known errors of the service, for the agent; anything else is a bug and is thrown. */
   const known = (e: unknown) => {
-    if (e instanceof ServiceError || e instanceof ServiceInputError) return errorResult(e.message);
+    if (e instanceof ServiceInputError || e instanceof ServiceError) return errorResult(e.code ? `${e.message} (${e.code})` : e.message);
     throw e;
   };
-  /** A check of this machine's store, read to the end (local mode: estimate_price on a project without check_id). */
+  /** A check of this machine's store, read to the end (local mode: a price on a project without check_id). */
   const runLocalCheck = async (input: CheckInput, source: RequestSource) => {
     const { done } = await startCheck(store, input, source);
     return done;
   };
 
-  // 1. check_manufacturability
-  server.registerTool(
-    'check_manufacturability',
-    {
-      title: 'Check a board project',
-      description:
-        `Read a KiCad project (public GitHub repository, or a local folder over stdio) with KiCad: BOM with a colour and a reason per line (red: to specify, orange: to check, green: standard, grey: nothing to buy), questions to settle before a firm quote (each with a proposed answer), board facts, DRC and ERC with the project rules, fabrication files, pre-order checks (rail voltages, measuring points, I²C addresses and pull-ups, power-up order, with kicad-happy) and a bring-up plan. Takes a few seconds to a minute. No distributor or factory is queried and no price is given.${service ? ' Runs on this machine: the files are not sent anywhere.' : ''}`,
-      inputSchema: projectInput,
-      outputSchema: checkOutput,
-      annotations: { readOnlyHint: false, openWorldHint: true, idempotentHint: false },
+  // 1. check (deprecated alias: check_manufacturability)
+  const checkTool = {
+    title: 'check: is the board ready to order',
+    description:
+      `Check whether a board is ready to order. Reads a KiCad project (public GitHub repository, or a local folder over stdio) with KiCad and returns the BOM with a colour and a reason per line (red: to specify, orange: to check, green: standard, grey: nothing to buy), the questions to settle before a firm price (each with a proposed answer), board facts, DRC and ERC with the project rules, fabrication files, pre-order checks (rail voltages, measuring points, I²C addresses and pull-ups, power-up order, with kicad-happy) and a bring-up plan. A few seconds to a minute. No distributor or factory is queried and no price is given.${service ? ' Runs on this machine: nothing is sent to AtomX.' : ' Runs on the AtomX service, on a public GitHub project.'}`,
+    inputSchema: projectInput,
+    outputSchema: checkOutput,
+    annotations: { readOnlyHint: false, openWorldHint: true, idempotentHint: false },
+  };
+  const runCheck = (tool: string | null): ToolCallback<typeof checkTool.inputSchema> => async ({ github_url, local_path }, extra) => {
+    const source = begin(tool, extra);
+    if ([github_url, local_path].filter(Boolean).length !== 1) return errorResult('Give exactly one of github_url or local_path.');
+    if (local_path && !opts.allowLocalPaths) return errorResult('local_path is only accepted when the server runs on your own machine (stdio). Use github_url.');
+    const input: CheckInput = github_url ? { kind: 'github', url: github_url } : { kind: 'local', path: local_path! };
+    const env = service ? await localEnvironment() : null;
+    const { row, done } = await startCheck(store, input, source);
+    const wait = opts.checkWaitMs ?? 150_000;
+    const end = await Promise.race([done, new Promise<null>((r) => setTimeout(() => r(null), wait).unref())]);
+    const last = end ?? (await store.get(row.id)) ?? row;
+    const out = checkView(last, pageUrl, env, await factoriesFor(last));
+    return { content: text(out), structuredContent: out };
+  };
+  register('check', checkTool, runCheck);
+  register('check_manufacturability', deprecated('check', checkTool), runCheck);
+
+  // 2. estimate_price (deprecated alias of quote: the price now)
+  const estimateTool = {
+    title: 'Estimate the price',
+    description: `Instant price per factory, from the price formula each factory gave AtomX: each amount names its grid row and what makes it vary (never a term or coefficient of the formula), and the date says how it is counted. A factory that has not agreed in writing to be named appears as "Pilot factory" and its region. mode says how firm it is: guaranteed (frame accepted in writing by the factory and its formula checked on a control board), to_confirm (outside the frame: the factory confirms within 24 hours after a firm request) or estimate (formula not checked yet; control gives the gap on the control board). VAT is never in the estimate; the parts are only as one "parts" line, when the factory buys them. While no factory grid is connected, it returns no price and says so: AtomX never makes up a price.${service ? ' Sends AtomX only the price variables read in the board and the BOM lines (value, footprint, part number): no file.' : ''} Use quote with request_firm: true for a firm price and date.`,
+    inputSchema: {
+      ...projectInput,
+      check_id: z.string().optional().describe('Id returned by check (recommended)'),
+      quantity: z.number().int().positive().max(100000).describe('Number of boards'),
+      delivery_country: z.string().length(2).optional().describe('ISO 3166-1 alpha-2 country code, e.g. FR, DE, US: for shipping, duties and the date'),
     },
-    async ({ github_url, local_path }, extra) => {
-      const source = begin('check_manufacturability', extra);
-      if ([github_url, local_path].filter(Boolean).length !== 1) return errorResult('Give exactly one of github_url or local_path.');
-      if (local_path && !opts.allowLocalPaths) return errorResult('local_path is only accepted when the server runs on your own machine (stdio). Use github_url.');
-      const input: CheckInput = github_url ? { kind: 'github', url: github_url } : { kind: 'local', path: local_path! };
-      const env = service ? await localEnvironment() : null;
-      const { row, done } = await startCheck(store, input, source);
-      const wait = opts.checkWaitMs ?? 150_000;
-      const end = await Promise.race([done, new Promise<null>((r) => setTimeout(() => r(null), wait).unref())]);
-      const out = checkView(end ?? (await store.get(row.id)) ?? row, opts.publicUrl, env);
+    outputSchema: {
+      status: z.enum(['estimated', 'estimate_unavailable']),
+      price: z.number().nullable().describe('One factory only: its total (VAT excluded). Several factories: null, read estimates'),
+      currency: z.string().nullable(),
+      estimates: z.array(factoryEstimate),
+      parts_check: partsCheck,
+      reason: z.string(),
+      firm_quote: z.string().describe('What a firm quote commits AtomX to, word for word'),
+      sent_to_atomx: z.string().nullable().describe('Local mode: what left this machine for the estimate'),
+      next_tool: z.literal('quote').describe('quote again, with request_firm: true, for a firm price'),
+      quotes: z.array(specQuote).optional().describe('One recorded quote of the AtomX specification per factory that can price the board (needs delivery_country): order takes its id and its _meta.orderable_total'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: !!service },
+  };
+  const runEstimate = (tool: string | null): ToolCallback<typeof estimateTool.inputSchema> => async (args, extra) => {
+    const source = begin(tool, extra);
+    const country = args.delivery_country?.toUpperCase() ?? null;
+    try {
+      if (service) {
+        let row = args.check_id && ID_PATTERN.test(args.check_id.trim()) ? await store.get(args.check_id.trim()) : undefined;
+        if (!row && (args.github_url || args.local_path)) row = await runLocalCheck(args.github_url ? { kind: 'github', url: args.github_url } : { kind: 'local', path: args.local_path! }, source);
+        if (!row || row.kind !== 'check') return errorResult('Give the check_id of check (run on this machine), or the project (github_url or local_path).');
+        if (row.status !== 'checked') return errorResult('The check is not finished: call track with its id, then quote.');
+        const a = (row.payload as unknown as CheckPayload).analysis!;
+        const bom = priceBom(a.bom?.lines);
+        const r = await service.estimate({ variables: priceVariables(a), bom, quantity: args.quantity, delivery_country: country, design_checked_at: row.created_at }, source.client);
+        const out = { ...r, sent_to_atomx: `Price variables (size, layers, parts, joints, sides, through-hole, inspection, finish) and ${bom.length} BOM line(s) (quantity, value, footprint, part number), to ${service.url}. No file.` };
+        return { content: text(out), structuredContent: out };
+      }
+      // Hosted: the grids of this service.
+      const none = { status: 'estimate_unavailable' as const, price: null, currency: null, estimates: [], reason: 'No factory price grid is connected to AtomX yet, so no instant estimate is given.', firm_quote: QUOTE_TERMS_EN, sent_to_atomx: null, next_tool: 'quote' as const };
+      if (!args.check_id) {
+        const r = { ...none, reason: `${none.reason} An estimate needs the check_id of check.` };
+        return { content: text(r), structuredContent: r };
+      }
+      const out = { ...(await hosted!.estimateForCheck(args.check_id.trim(), args.quantity, country, source)), sent_to_atomx: null };
       return { content: text(out), structuredContent: out };
-    },
-  );
+    } catch (e) {
+      return known(e);
+    }
+  };
+  register('estimate_price', deprecated('quote', estimateTool), runEstimate);
 
-  // 2. estimate_price
-  server.registerTool(
-    'estimate_price',
-    {
-      title: 'Estimate the price',
-      description: `Instant price per factory, from the price grids the factories gave AtomX: each amount names its grid row, the date says how it is counted, and the board is said to be inside the factory's firm frame (guaranteed price) or not (firm quote within 24 business hours). Parts and VAT are never in the estimate. While no factory grid is connected, it returns no price and says so: AtomX never makes up a price.${service ? ' Sends AtomX only the price variables read in the board and the BOM lines (value, footprint, part number): no file.' : ''} Use request_firm_quote for a firm price and date.`,
-      inputSchema: {
-        ...projectInput,
-        check_id: z.string().optional().describe('Id returned by check_manufacturability (recommended)'),
-        quantity: z.number().int().positive().max(100000).describe('Number of boards'),
-        delivery_country: z.string().length(2).optional().describe('ISO 3166-1 alpha-2 country code, e.g. FR, DE, US: for shipping, duties and the date'),
-      },
-      outputSchema: {
-        status: z.enum(['estimated', 'estimate_unavailable']),
-        price: z.number().nullable().describe('One factory only: its total (parts and VAT excluded). Several factories: null, read estimates'),
-        currency: z.string().nullable(),
-        estimates: z.array(factoryEstimate),
-        reason: z.string(),
-        firm_quote: z.string().describe('What a firm quote commits AtomX to, word for word'),
-        sent_to_atomx: z.string().nullable().describe('Local mode: what left this machine for the estimate'),
-        next_tool: z.literal('request_firm_quote'),
-      },
-      annotations: { readOnlyHint: true, openWorldHint: !!service },
+  // 3. request_firm_quote (deprecated alias of quote with request_firm: true)
+  const firmTool = {
+    title: 'Request a firm quote',
+    description: `Ask for a firm price and delivery date for a board. AtomX sends the request on its own to the connected factory that can build it (most proven first, then lowest formula price) and returns the request id; follow it with track. With a sandbox key (atx_test_) it is quoted at once, marked sandbox, and nothing is sent. When no connected factory can build it, the answer says so and why, and promises no date. Nothing is ordered or charged. ${QUOTE_TERMS_EN} Ask the user for consent first: "${CONSENT_TEXT_EN}"${service ? ' This is the only tool that sends the project\'s files to AtomX (a local folder is zipped: KiCad files and libraries only), and only with that consent.' : ''}`,
+    inputSchema: {
+      check_id: z.string().optional().describe('Id returned by check (recommended: reuses its project and questions)'),
+      github_url: projectInput.github_url,
+      archive_url: z.string().url().optional().describe('Link to a .zip of the project or of its fabrication files (not read by AtomX: without a KiCad reading, no factory can be sent its files)'),
+      local_path: projectInput.local_path,
+      quantity: z.number().int().positive().max(100000).describe('Number of boards'),
+      assembly: z.enum(ASSEMBLY_OPTIONS).default('assembled_and_tested'),
+      delivery_country: z.string().length(2).describe('Required. ISO 3166-1 alpha-2 country code, e.g. FR, DE, US. Excluded countries (sanctions) are refused and nothing is recorded; see /specs/frame.json'),
+      delivery_region: z.string().max(6).optional().describe('ISO 3166-2 region code, required for Ukraine (e.g. UA-30): Crimea, Sevastopol and the occupied oblasts are excluded'),
+      target_delivery_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Wished delivery date, YYYY-MM-DD'),
+      contact_email: z.string().email().optional().describe('Where AtomX sends the quote (recommended)'),
+      contact_name: z.string().trim().min(1).max(200).describe('Required. Name of the person asking (as on the quote page): screened with the company against the EU and US sanctions lists'),
+      company: z.string().max(200).optional(),
+      notes: z.string().max(4000).optional().describe('Constraints: parts to keep, origin requirements, test needs, budget'),
+      answers: z.record(z.string(), z.string().max(1000)).optional().describe('Answers to the questions of check: question id -> answer'),
+      consent_files_to_factories: z.boolean().describe(`Required, and true only if the user agreed: "${CONSENT_TEXT_EN}" Without it AtomX cannot ask factories for a firm price${service ? ', and no file leaves this machine' : ''}.`),
     },
-    async (args, extra) => {
-      const source = begin('estimate_price', extra);
-      const country = args.delivery_country?.toUpperCase() ?? null;
-      try {
-        if (service) {
-          let row = args.check_id && ID_PATTERN.test(args.check_id.trim()) ? await store.get(args.check_id.trim()) : undefined;
-          if (!row && (args.github_url || args.local_path)) row = await runLocalCheck(args.github_url ? { kind: 'github', url: args.github_url } : { kind: 'local', path: args.local_path! }, source);
-          if (!row || row.kind !== 'check') return errorResult('Give the check_id of check_manufacturability (run on this machine), or the project (github_url or local_path).');
-          if (row.status !== 'checked') return errorResult('The check is not finished: call order_status with its id, then estimate_price.');
-          const a = (row.payload as unknown as CheckPayload).analysis!;
-          const bom = priceBom(a.bom?.lines);
-          const r = await service.estimate({ variables: priceVariables(a), bom, quantity: args.quantity, delivery_country: country }, source.client);
-          const out = { ...r, sent_to_atomx: `Price variables (size, layers, parts, joints, sides, through-hole, inspection, finish) and ${bom.length} BOM line(s) (quantity, value, footprint, part number), to ${service.url}. No file.` };
-          return { content: text(out), structuredContent: out };
+    outputSchema: {
+      quote_request_id: z.string(),
+      status: z.enum(FIRM_REQUEST_STATUSES).describe('waiting_factory: sent to a factory, which answers by response_target; received: the project is still being read, sent once read; factory_inbox_off: AtomX cannot e-mail factories yet, nothing is promised; no_factory: no connected factory can build it (reason says why); declined: refused (sanctions lists, reason says why: correct a typo and send again); quoted: the firm quote is in quote (in the sandbox, at once, marked sandbox); expired, sandbox: as track may show them later'),
+      delivery_status: z.enum(['open', 'on_request']).describe('open: open country; on_request: firm once the factory confirms its price, no immediate guaranteed price'),
+      response_target: z.string().nullable().describe('ISO date-time by which the factory asked answers: 24 calendar hours after it was asked; past it, the next factory is asked. Null when nothing is promised'),
+      factory_region: z.string().nullable().describe('Region of the factory asked; its name stays with AtomX'),
+      reason: z.string().nullable().describe('Why no factory is asked, or why the request is refused'),
+      terms: z.string().describe('What the firm quote commits AtomX to, word for word'),
+      consent_recorded: z.string().describe('The consent text recorded with the request'),
+      project: z.string(),
+      web_url: z.string().nullable(),
+      bringup_plan_url: z.string().nullable().describe('The bring-up plan attached to the request (Markdown, English), when the check made one'),
+      files_sent: z.string().nullable().describe('Local mode: the files that left this machine for AtomX'),
+      quote: quoteResponse.nullable().optional().describe('The firm quote once quoted: order takes quote_request_id as quote_id and quote.price as expected_total'),
+      message: z.string(),
+      next_tool: z.literal('track'),
+    },
+    annotations: { readOnlyHint: false, openWorldHint: !!service, idempotentHint: false },
+  };
+  const runFirmQuote = (tool: string | null): ToolCallback<typeof firmTool.inputSchema> => async (args, extra) => {
+    const source = begin(tool, extra);
+    if (args.local_path && !opts.allowLocalPaths) return errorResult('local_path is only accepted over stdio.');
+    const fields: FirmQuoteFields = {
+      check_id: args.check_id?.trim() || null,
+      github_url: args.github_url ?? null,
+      archive_url: args.archive_url ?? null,
+      quantity: args.quantity,
+      assembly: args.assembly,
+      delivery_country: args.delivery_country.toUpperCase(),
+      delivery_region: args.delivery_region ?? null,
+      target_delivery_date: args.target_delivery_date ?? null,
+      contact_email: args.contact_email ?? null,
+      contact_name: args.contact_name,
+      company: args.company ?? null,
+      notes: args.notes ?? null,
+      answers: args.answers,
+      consent_files_to_factories: args.consent_files_to_factories === true,
+    };
+    const noConsent = `No quote request recorded${service ? ' and no file sent' : ''}: ask the user first and pass consent_files_to_factories: true only if they agree: "${CONSENT_TEXT_EN}" AtomX needs it to ask factories for a firm price. ${QUOTE_TERMS_EN}`;
+    try {
+      if (!service) {
+        if (args.consent_files_to_factories !== true) {
+          // The destination is still screened first: an excluded one deletes the files even without consent.
+          await hosted!.screenDestination(fields.delivery_country, fields.delivery_region, fields.check_id ?? null, source.client ? `mcp (${source.client})` : 'mcp', fields.github_url ?? fields.archive_url ?? null);
+          return errorResult(noConsent);
         }
-        // Hosted: the grids of this service.
-        const none = { status: 'estimate_unavailable' as const, price: null, currency: null, estimates: [], reason: 'No factory price grid is connected to AtomX yet, so no instant estimate is given.', firm_quote: QUOTE_TERMS_EN, sent_to_atomx: null, next_tool: 'request_firm_quote' as const };
-        if (!args.check_id) {
-          const r = { ...none, reason: `${none.reason} An estimate needs the check_id of check_manufacturability.` };
-          return { content: text(r), structuredContent: r };
-        }
-        const out = { ...(await hosted!.estimateForCheck(args.check_id.trim(), args.quantity, country)), sent_to_atomx: null };
+        if (args.local_path) fields.project_label = `dossier local : ${args.local_path}`;
+        const out = { ...(await hosted!.requestFirmQuote(fields, source, pageUrl)), files_sent: null };
+        if (args.local_path) out.project = `dossier local : ${args.local_path}`;
         return { content: text(out), structuredContent: out };
-      } catch (e) {
-        return known(e);
       }
-    },
-  );
+      // Local mode. The destination first, here: an excluded one stops everything and nothing is sent.
+      const dest = deliveryStatus(fields.delivery_country, fields.delivery_region);
+      if (dest.status === 'excluded') {
+        await forgetLocalCheck(store, fields.check_id && ID_PATTERN.test(fields.check_id) ? fields.check_id : null, dest.region ?? dest.country);
+        return errorResult(`${dest.message_en} Nothing was sent to AtomX.`);
+      }
+      if (dest.status !== 'open' && dest.status !== 'on_request') return errorResult(dest.message_en);
+      if (args.consent_files_to_factories !== true) return errorResult(noConsent);
+      // Which project: the check of this machine (its GitHub commit, or its folder), else the arguments.
+      let folder = args.local_path ?? null;
+      const local = fields.check_id && ID_PATTERN.test(fields.check_id) ? await store.get(fields.check_id) : undefined;
+      if (local?.kind === 'check') {
+        const p = local.payload as unknown as CheckPayload;
+        fields.check_id = null;
+        if (p.input.kind === 'github') fields.github_url = p.source?.url ?? p.input.url;
+        else if (p.input.kind === 'local') folder = p.input.path;
+      }
+      let project: { name: string; zip: Uint8Array } | null = null;
+      let filesSent: string | null = null;
+      if (folder && !fields.github_url) {
+        const z = zipProject(folder);
+        project = { name: z.name, zip: z.zip };
+        fields.project_label = z.name.replace(/\.zip$/, '');
+        filesSent = `${z.files} KiCad file(s) of the folder ${folder} (${Math.round(z.bytes / 1024)} kB, ${Math.round(z.zip.length / 1024)} kB compressed), sent to ${service.url} with the user's consent.`;
+      } else if (fields.github_url) filesSent = `No file from this machine: AtomX reads the public repository ${fields.github_url}.`;
+      const r = await service.quote(fields, project, source.client);
+      const out = { ...r, files_sent: filesSent };
+      return { content: text(out), structuredContent: out };
+    } catch (e) {
+      return known(e);
+    }
+  };
+  register('request_firm_quote', deprecated('quote', firmTool), runFirmQuote);
 
-  // 3. request_firm_quote
-  server.registerTool(
-    'request_firm_quote',
-    {
-      title: 'Request a firm quote',
-      description: `Ask AtomX for a firm price and delivery date for a board. Creates a quote request and returns its id; follow it with order_status. Nothing is ordered or charged. ${QUOTE_TERMS_EN} Ask the user for consent first: "${CONSENT_TEXT_EN}"${service ? ' This is the only tool that sends the project\'s files to AtomX (a local folder is zipped: KiCad files and libraries only), and only with that consent.' : ''}`,
-      inputSchema: {
-        check_id: z.string().optional().describe('Id returned by check_manufacturability (recommended: reuses its project and questions)'),
-        github_url: projectInput.github_url,
-        archive_url: z.string().url().optional().describe('Link to a .zip of the project or of its fabrication files (reviewed by hand)'),
-        local_path: projectInput.local_path,
-        quantity: z.number().int().positive().max(100000).describe('Number of boards'),
-        assembly: z.enum(ASSEMBLY_OPTIONS).default('assembled_and_tested'),
-        delivery_country: z.string().length(2).describe('Required. ISO 3166-1 alpha-2 country code, e.g. FR, DE, US. Excluded countries (sanctions) are refused and nothing is recorded; see /specs/frame.json'),
-        delivery_region: z.string().max(6).optional().describe('ISO 3166-2 region code, required for Ukraine (e.g. UA-30): Crimea, Sevastopol and the occupied oblasts are excluded'),
-        target_delivery_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Wished delivery date, YYYY-MM-DD'),
-        contact_email: z.string().email().optional().describe('Where AtomX sends the quote (recommended)'),
-        contact_name: z.string().trim().min(1).max(200).describe('Required. Name of the person asking (as on the quote page): screened with the company against the EU and US sanctions lists'),
-        company: z.string().max(200).optional(),
-        notes: z.string().max(4000).optional().describe('Constraints: parts to keep, origin requirements, test needs, budget'),
-        answers: z.record(z.string(), z.string().max(1000)).optional().describe('Answers to the questions of check_manufacturability: question id -> answer'),
-        consent_files_to_factories: z.boolean().describe(`Required, and true only if the user agreed: "${CONSENT_TEXT_EN}" Without it AtomX cannot ask factories for a firm price${service ? ', and no file leaves this machine' : ''}.`),
-      },
-      outputSchema: {
-        quote_request_id: z.string(),
-        status: z.enum(['received', 'to_verify']).describe('to_verify: AtomX runs a check before asking factories; a person answers within the deadline or contacts the user'),
-        delivery_status: z.enum(['open', 'on_request']).describe('open: open country; on_request: firm quote within 24 business hours, no immediate guaranteed price'),
-        response_target: z.string().describe('ISO date-time by which AtomX answers: 24 business hours, Monday to Friday, Paris time, French public holidays excluded'),
-        terms: z.string().describe('What the firm quote commits AtomX to, word for word'),
-        consent_recorded: z.string().describe('The consent text recorded with the request'),
-        project: z.string(),
-        web_url: z.string().nullable(),
-        bringup_plan_url: z.string().nullable().describe('The bring-up plan attached to the request (Markdown, English), when the check made one'),
-        files_sent: z.string().nullable().describe('Local mode: the files that left this machine for AtomX'),
-        message: z.string(),
-        next_tool: z.literal('order_status'),
-      },
-      annotations: { readOnlyHint: false, openWorldHint: !!service, idempotentHint: false },
+  // 2+3. quote: the price now (estimate_price), and with request_firm the firm request (request_firm_quote), side by side.
+  const quoteTool = {
+    title: 'quote: the price per factory, and a firm request',
+    description: `Price a board per factory, at once, from each factory's own formula: every amount names its source, and nothing is made up (no formula, no price). Each price says how firm it is: guaranteed (inside the frame the factory accepted in writing; held 3 days), to_confirm (outside it: the factory confirms within 24 hours, otherwise the next factory is asked or the request expires) or estimate (the formula's price, held by nobody yet). Each part's stock is checked live at the manufacturer's authorized distributors when the price is computed (internal use: parts_check says only in stock yes, no or unknown, never a distributor's name, price or stock), a guaranteed price needs every part in stock, and the parts enter the total as one "parts" line only when the factory buys them. With request_firm: true, contact_name, delivery_country and consent_files_to_factories: true, it also sends the firm request on its own to the connected factory that can build the board (most proven first, then lowest formula price), which answers on its own page; when none can, firm_request says so and why, and promises no date. Follow its quote_request_id with track. Nothing is ordered or charged.${service ? ' Sends AtomX the price variables read in the board and the BOM lines (value, footprint, part number), no file; with request_firm, the project\'s files (a local folder is zipped: KiCad files and libraries only), only with the user\'s consent.' : ' With request_firm, the project\'s files go to the factories only with the user\'s consent.'} Ask the user for consent first: "${CONSENT_TEXT_EN}"`,
+    inputSchema: {
+      ...estimateTool.inputSchema,
+      ...firmTool.inputSchema,
+      check_id: z.string().optional().describe('Id returned by check (recommended: reuses its project and questions)'),
+      delivery_country: estimateTool.inputSchema.delivery_country.describe('ISO 3166-1 alpha-2 country code, e.g. FR, DE, US: for shipping, duties and the date. Required with request_firm; excluded countries (sanctions) are refused and nothing is recorded; see /specs/frame.json'),
+      contact_name: firmTool.inputSchema.contact_name.optional().describe('Required with request_firm. Name of the person asking: screened with the company against the EU and US sanctions lists'),
+      consent_files_to_factories: firmTool.inputSchema.consent_files_to_factories.optional().describe(`With request_firm, true only if the user agreed: "${CONSENT_TEXT_EN}" Without it no firm request is recorded${service ? ' and no file leaves this machine' : ''}.`),
+      request_firm: z.boolean().default(false).describe('Also send the firm request to the factories (needs contact_name, delivery_country and consent_files_to_factories: true). Default false: the price now only, nothing recorded'),
     },
-    async (args, extra) => {
-      const source = begin('request_firm_quote', extra);
-      if (args.local_path && !opts.allowLocalPaths) return errorResult('local_path is only accepted over stdio.');
-      const fields: FirmQuoteFields = {
-        check_id: args.check_id?.trim() || null,
-        github_url: args.github_url ?? null,
-        archive_url: args.archive_url ?? null,
-        quantity: args.quantity,
-        assembly: args.assembly,
-        delivery_country: args.delivery_country.toUpperCase(),
-        delivery_region: args.delivery_region ?? null,
-        target_delivery_date: args.target_delivery_date ?? null,
-        contact_email: args.contact_email ?? null,
-        contact_name: args.contact_name,
-        company: args.company ?? null,
-        notes: args.notes ?? null,
-        answers: args.answers,
-        consent_files_to_factories: args.consent_files_to_factories === true,
-      };
-      const noConsent = `No quote request recorded${service ? ' and no file sent' : ''}: ask the user first and pass consent_files_to_factories: true only if they agree: "${CONSENT_TEXT_EN}" AtomX needs it to ask factories for a firm price. ${QUOTE_TERMS_EN}`;
-      try {
-        if (!service) {
-          if (args.consent_files_to_factories !== true) {
-            // The destination is still screened first: an excluded one deletes the files even without consent.
-            await hosted!.screenDestination(fields.delivery_country, fields.delivery_region, fields.check_id ?? null, source.client ? `mcp (${source.client})` : 'mcp', fields.github_url ?? fields.archive_url ?? null);
-            return errorResult(noConsent);
-          }
-          if (args.local_path) fields.project_label = `dossier local : ${args.local_path}`;
-          const out = { ...(await hosted!.requestFirmQuote(fields, source, opts.publicUrl)), files_sent: null };
-          if (args.local_path) out.project = `dossier local : ${args.local_path}`;
-          return { content: text(out), structuredContent: out };
-        }
-        // Local mode. The destination first, here: an excluded one stops everything and nothing is sent.
-        const dest = deliveryStatus(fields.delivery_country, fields.delivery_region);
-        if (dest.status === 'excluded') {
-          await forgetLocalCheck(store, fields.check_id && ID_PATTERN.test(fields.check_id) ? fields.check_id : null, dest.region ?? dest.country);
-          return errorResult(`${dest.message_en} Nothing was sent to AtomX.`);
-        }
-        if (dest.status !== 'open' && dest.status !== 'on_request') return errorResult(dest.message_en);
-        if (args.consent_files_to_factories !== true) return errorResult(noConsent);
-        // Which project: the check of this machine (its GitHub commit, or its folder), else the arguments.
-        let folder = args.local_path ?? null;
-        const local = fields.check_id && ID_PATTERN.test(fields.check_id) ? await store.get(fields.check_id) : undefined;
-        if (local?.kind === 'check') {
-          const p = local.payload as unknown as CheckPayload;
-          fields.check_id = null;
-          if (p.input.kind === 'github') fields.github_url = p.source?.url ?? p.input.url;
-          else if (p.input.kind === 'local') folder = p.input.path;
-        }
-        let project: { name: string; zip: Uint8Array } | null = null;
-        let filesSent: string | null = null;
-        if (folder && !fields.github_url) {
-          const z = zipProject(folder);
-          project = { name: z.name, zip: z.zip };
-          fields.project_label = z.name.replace(/\.zip$/, '');
-          filesSent = `${z.files} KiCad file(s) of the folder ${folder} (${Math.round(z.bytes / 1024)} kB, ${Math.round(z.zip.length / 1024)} kB compressed), sent to ${service.url} with the user's consent.`;
-        } else if (fields.github_url) filesSent = `No file from this machine: AtomX reads the public repository ${fields.github_url}.`;
-        const r = await service.quote(fields, project, source.client);
-        const out = { ...r, files_sent: filesSent };
-        return { content: text(out), structuredContent: out };
-      } catch (e) {
-        return known(e);
+    outputSchema: {
+      estimate: z.object(estimateTool.outputSchema).nullable().describe('The price per factory now (as estimate_price returned it); null when it could not be computed: see estimate_error'),
+      estimate_error: z.string().nullable(),
+      firm_request: z.object(firmTool.outputSchema).nullable().describe('With request_firm: the firm request recorded (as request_firm_quote returned it); follow its quote_request_id with track'),
+      firm_request_error: z.string().nullable().describe('With request_firm: why no firm request was recorded'),
+      next_step: z.string(),
+      mode: z.enum(['live', 'sandbox']).describe('live: the real service (no key, or atx_live_); sandbox: an atx_test_ key, nothing sent to a factory'),
+    },
+    annotations: { readOnlyHint: false, openWorldHint: !!service, idempotentHint: false },
+  };
+  const runQuote = (tool: string | null): ToolCallback<typeof quoteTool.inputSchema> => async (args, extra) => {
+    begin(tool, extra);
+    const { request_firm, ...rest } = args;
+    const firmArgs = () => ({ ...rest, delivery_country: rest.delivery_country!, contact_name: rest.contact_name!, consent_files_to_factories: rest.consent_files_to_factories === true });
+    // A firm request towards an excluded destination is refused at once, before any price (its files are deleted).
+    if (request_firm && rest.delivery_country && rest.contact_name && deliveryStatus(rest.delivery_country, rest.delivery_region).status === 'excluded') return runFirmQuote(null)(firmArgs(), extra);
+    const est = await runEstimate(null)({ github_url: rest.github_url, local_path: rest.local_path, check_id: rest.check_id, quantity: rest.quantity, delivery_country: rest.delivery_country }, extra);
+    let firm: CallToolResult | null = null;
+    let firmError: string | null = null;
+    if (request_firm) {
+      const missing = [!rest.delivery_country && 'delivery_country', !rest.contact_name && 'contact_name'].filter(Boolean);
+      if (missing.length) firmError = `request_firm needs ${missing.join(' and ')}. No quote request recorded${service ? ' and no file sent' : ''}.`;
+      else {
+        firm = await runFirmQuote(null)(firmArgs(), extra);
+        if (firm.isError) firmError = textOf(firm);
       }
-    },
-  );
+    }
+    const estimate = est.isError ? null : (est.structuredContent ?? null);
+    const estimateError = est.isError ? textOf(est) : null;
+    const firmRequest = firm && !firm.isError ? (firm.structuredContent ?? null) : null;
+    if (!estimate && !firmRequest) return errorResult([estimateError, firmError].filter(Boolean).join('\n'));
+    const firmQuote = firmRequest?.quote as { price?: number | null; currency?: string | null } | null | undefined;
+    const next_step = firmRequest
+      ? firmRequest.status === 'quoted' && firmQuote?.price != null
+        ? `The firm request ${String(firmRequest.quote_request_id)} is quoted: ${firmQuote.price} ${firmQuote.currency}${mode === 'sandbox' ? ' (sandbox: not a price anyone holds)' : ''}. Show it to the user and ask their explicit yes, then call order with quote_id ${String(firmRequest.quote_request_id)}, expected_total { amount: ${firmQuote.price}, currency: ${firmQuote.currency} } and a new idempotency_key.`
+        : `The firm request ${String(firmRequest.quote_request_id)} is recorded. Follow it with track; once its firm quote is there, ask the user's explicit yes before order.`
+      : firmError
+        ? `No firm request was recorded: ${firmError} Settle it with the user, then call quote again with request_firm: true.`
+        : `Show the user each factory's price and how firm it is (mode), shipping and duties as estimates, and the suggested changes (a proposal: apply one, then quote again). An estimate is held by nobody. To order a recorded quote (estimate.quotes[].id), ask the user's explicit yes, then call order with its id, its _meta.orderable_total as expected_total and a new idempotency_key: the user approves on the link it returns, never you. For a firm price and date, ask the user's consent ("${CONSENT_TEXT_EN}") and call quote again with request_firm: true, contact_name, delivery_country and consent_files_to_factories: true.`;
+    const out = { estimate, estimate_error: estimateError, firm_request: firmRequest, firm_request_error: firmError, next_step, mode };
+    return { content: text(out), structuredContent: out };
+  };
+  register('quote', quoteTool, runQuote);
 
-  // 4. place_order
-  server.registerTool(
-    'place_order',
-    {
-      title: 'Place an order (intent)',
-      description: 'Record the intent to order a quoted board. Executes nothing: no payment, no production. AtomX confirms the order with the customer (price, date, invoice) before anything starts. The shipping country is required; excluded countries (sanctions) are refused and nothing is recorded.',
-      inputSchema: {
-        quote_request_id: z.string().describe('Id returned by request_firm_quote'),
-        quantity: z.number().int().positive().max(100000).optional().describe('Defaults to the quoted quantity'),
-        purchase_order_ref: z.string().max(100).optional(),
-        shipping_country: z.string().length(2).describe('Required. ISO 3166-1 alpha-2 country code of the delivery; see /specs/frame.json for open, on-request and excluded countries'),
-        shipping_region: z.string().max(6).optional().describe('ISO 3166-2 region code, required for Ukraine (e.g. UA-30)'),
-        contact_name: z.string().trim().min(1).max(200).describe('Required. Name of the person placing the order: screened with the company of the quote request against the EU and US sanctions lists'),
-        notes: z.string().max(4000).optional(),
-      },
-      outputSchema: {
-        order_intent_id: z.string(),
-        status: z.literal('pending_atomx_confirmation'),
-        executed: z.literal(false),
-        charged: z.literal(false),
-        quote_status: z.string(),
-        quote: quoteResponse.nullable(),
-        delivery_status: z.enum(['open', 'on_request']),
-        message: z.string(),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: !!service, idempotentHint: false },
+  // 4. order
+  const orderTool = {
+    title: 'order: order a quoted board, for the user to approve',
+    description: `Order a quoted board: records the order of a quote (quotes[].id of quote, or the quote_request_id of a firm request once quoted) at the total the user saw, and returns it in awaiting_approval with approval_url. You cannot approve an order in the user's place: give them approval_url; they see the factory, the exact total and the date there, and approve it themselves. Call it only after the user's explicit yes. Refused, and nothing recorded, when the total changed (total_changed: show the new total), the quote expired (quote_expired: quote again), the consent is missing (consent_missing) or the country is excluded (country_excluded). Outside the sandbox only a firm quote can be ordered (quote_not_firm otherwise). The same idempotency_key returns the same order: reuse it when you retry. Nothing is paid or made (executed: false, charged: false): payment is not open yet. With a sandbox key (atx_test_) any recorded quote can be ordered, to try the path; once approved, the order waits for the factory, which no sandbox order reaches. The name is screened against the EU and US sanctions lists. Before calling, ask the user to agree to this text, shown again on the link: "${ORDER_CONSENT_TEXT_EN}"`,
+    inputSchema: {
+      quote_id: z.string().describe('The id of a quote returned by quote (quotes[].id), or of a firm quote request once quoted'),
+      expected_total: money.describe('The total the user saw: the quote\'s _meta.orderable_total (or its total). A different amount or currency is refused with total_changed'),
+      idempotency_key: z.string().min(8).max(200).describe('Chosen by you, 8 to 200 characters, one per order: a retry with the same key returns the same order'),
+      contact_name: z.string().trim().min(1).max(200).describe('The person who orders: screened against the EU and US sanctions lists'),
+      contact_email: z.string().email().optional(),
+      company: z.string().max(200).optional(),
+      shipping_country: z.string().length(2).describe('ISO 3166-1 alpha-2 code of the delivery; excluded countries (sanctions) are refused and nothing is recorded'),
+      shipping_region: z.string().max(6).optional().describe('ISO 3166-2 region code, required for Ukraine (e.g. UA-30)'),
+      purchase_order_ref: z.string().max(100).optional(),
+      consent_files_to_factory: z.boolean().describe(`True only if the user agreed: "${ORDER_CONSENT_TEXT_EN}"`),
+      notes: z.string().max(4000).optional(),
     },
-    async (args, extra) => {
-      const source = begin('place_order', extra);
-      try {
-        const out = { ...(service ? await service.order(args, source.client) : await hosted!.placeOrderIntent(args, source)) };
-        return { content: text(out), structuredContent: out };
-      } catch (e) {
-        return known(e);
-      }
+    outputSchema: {
+      order: z
+        .object({ id: z.string(), status: z.string(), approval_url: z.string().nullable(), expected_total: money, promised_delivery_date: z.string().nullable(), steps: z.array(z.unknown()) })
+        .passthrough()
+        .describe('The order of the AtomX specification'),
+      approval_url: z.string().nullable().describe('The link the user opens to approve the order; you cannot approve it'),
+      replayed: z.boolean().describe('True when this idempotency_key already had an order: it is returned, nothing new recorded'),
+      sandbox: z.boolean().describe('True with an atx_test_ key: stored apart, sent to no factory'),
+      executed: z.literal(false),
+      charged: z.literal(false),
+      message: z.string(),
+      mode: z.enum(['live', 'sandbox']),
     },
-  );
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: !!service, idempotentHint: true },
+  };
+  const runOrder = (tool: string | null): ToolCallback<typeof orderTool.inputSchema> => async (args, extra) => {
+    const source = begin(tool, extra);
+    try {
+      const fields: OrderFields = { ...args, shipping_country: args.shipping_country.toUpperCase() };
+      const out = { ...(service ? await service.order(fields, source.client) : await hosted!.placeOrder(fields, source, opts.publicUrl)), mode };
+      return { content: text(out), structuredContent: out };
+    } catch (e) {
+      return known(e);
+    }
+  };
+  register('order', orderTool, runOrder);
 
-  // 5. order_status
-  server.registerTool(
-    'order_status',
-    {
-      title: 'Status of a request',
-      description: 'Status of a check, quote request or order intent (also those made on the AtomX quote page), with the firm quote once AtomX has entered it, and the history. For a check, check_result holds the full result (BOM lines, questions, board facts), the same as check_manufacturability returns: use it when that tool answered "queued" or "analyzing".',
-      inputSchema: { id: z.string().describe('An id starting with AC-, AQ- or AO-') },
-      outputSchema: statusOutput,
-      annotations: { readOnlyHint: true, openWorldHint: !!service },
+  // 4'. place_order: the deprecated alias of 0.3, its own inputs and outputs until 0.5.0.
+  const legacyOrderTool = {
+    title: 'order: order a quoted board',
+    description: `Order a quoted board: records the order of a quote request (the quote_request_id of quote with request_firm) once it is quoted, at its total, and returns it in awaiting_approval with approval_url, like order. A request without a price yet is refused (quote_not_firm): follow it with track, or call quote. Nothing is paid or made (executed: false, charged: false), and only the user approves an order, on approval_url, never an agent: call it only after the user's explicit yes. The name is screened against the EU and US sanctions lists; an excluded country is refused and nothing is recorded.`,
+    inputSchema: {
+      quote_request_id: z.string().describe('Id returned by quote with request_firm (or by request_firm_quote)'),
+      quantity: z.number().int().positive().max(100000).optional().describe('Defaults to the quoted quantity'),
+      purchase_order_ref: z.string().max(100).optional(),
+      shipping_country: z.string().length(2).describe('Required. ISO 3166-1 alpha-2 country code of the delivery; see /specs/frame.json for open, on-request and excluded countries'),
+      shipping_region: z.string().max(6).optional().describe('ISO 3166-2 region code, required for Ukraine (e.g. UA-30)'),
+      contact_name: z.string().trim().min(1).max(200).describe('Required. Name of the person placing the order: screened with the company of the quote request against the EU and US sanctions lists'),
+      notes: z.string().max(4000).optional(),
     },
-    async ({ id }, extra) => {
-      const source = begin('order_status', extra);
-      const key = id.trim();
-      if (!ID_PATTERN.test(key)) return errorResult(`Unknown id: ${id}`);
-      try {
-        const found = await store.get(key);
-        // Local mode: a check made on this machine is answered here; quote requests and orders are at AtomX.
-        if (!found) {
-          if (!service) return errorResult(`Unknown id: ${id}`);
-          const out = { ...(await service.status(key, source.client)), check_result: null };
-          return { content: text(out), structuredContent: out };
-        }
-        const row = await settleStaleCheck(store, found);
-        const out = { ...(await statusOf(store, row, opts.publicUrl)), check_result: row.kind === 'check' ? checkView(row, opts.publicUrl) : null };
+    outputSchema: {
+      order_intent_id: z.string(),
+      status: z.enum(['awaiting_approval', 'refused']),
+      approval_url: z.string().nullable(),
+      executed: z.literal(false),
+      charged: z.literal(false),
+      quote_status: z.string(),
+      quote: quoteResponse.nullable(),
+      delivery_status: z.enum(['open', 'on_request']),
+      message: z.string(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: !!service, idempotentHint: false },
+  };
+  const runLegacyOrder = (tool: string | null): ToolCallback<typeof legacyOrderTool.inputSchema> => async (args, extra) => {
+    const source = begin(tool, extra);
+    try {
+      const out = { ...(service ? await service.orderLegacy(args as LegacyOrderFields, source.client) : await hosted!.placeOrderIntent(args as LegacyOrderFields, source, opts.publicUrl)), mode };
+      return { content: text(out), structuredContent: out };
+    } catch (e) {
+      return known(e);
+    }
+  };
+  register('place_order', deprecated('order', legacyOrderTool), runLegacyOrder);
+
+  // 5. track (deprecated alias: order_status)
+  const trackTool = {
+    title: 'track: where a request or an order is',
+    description: `Where a check, a quote or an order is (also those made on the AtomX quote page): its status and what it means, the firm quote once the factory has confirmed it, the linked requests and the history. For an order, order holds the order of the AtomX specification: its status (awaiting_approval until the user approves it on approval_url, then approved: waiting for payment, which is not open yet, or in the sandbox waiting for the factory, which no sandbox order reaches), its steps and its promised delivery date. For a check, check_result holds the full result, the same as check returns: use it when check answered "queued" or "analyzing". Sends only the id${service ? '; a check made on this machine is answered here' : ''}.`,
+    inputSchema: { id: z.string().describe('An id starting with AC-, AQ- or AO-') },
+    outputSchema: statusOutput,
+    annotations: { readOnlyHint: true, openWorldHint: !!service },
+  };
+  const runTrack = (tool: string | null): ToolCallback<typeof trackTool.inputSchema> => async ({ id }, extra) => {
+    const source = begin(tool, extra);
+    const key = id.trim();
+    if (!ID_PATTERN.test(key)) return errorResult(`Unknown id: ${id}`);
+    // The deprecated alias order_status answers as track does (its 0.3 name of awaiting_approval, "waiting for
+    // AtomX's confirmation", is not given any more: no person at AtomX confirms an order).
+    const answer = <T extends object>(out: T) => ({ ...out, mode });
+    try {
+      const found = await store.get(key);
+      // Local mode: a check made on this machine is answered here; quote requests and orders are at AtomX.
+      if (!found) {
+        if (!service) return errorResult(`Unknown id: ${id}`);
+        const out = answer({ ...(await service.status(key, source.client)), check_result: null });
         return { content: text(out), structuredContent: out };
-      } catch (e) {
-        if (e instanceof ServiceError && e.status === 404) return errorResult(`Unknown id: ${id}`);
-        return known(e);
       }
-    },
-  );
+      const row = await settleStaleCheck(store, found);
+      const out = answer({ ...(await statusOf(store, row, pageUrl, hosted ? (r) => hosted.orderOf(r, opts.publicUrl) : null)), check_result: row.kind === 'check' ? checkView(row, pageUrl, null, await factoriesFor(row)) : null });
+      return { content: text(out), structuredContent: out };
+    } catch (e) {
+      if (e instanceof ServiceError && e.status === 404) return errorResult(`Unknown id: ${id}`);
+      return known(e);
+    }
+  };
+  register('track', trackTool, runTrack);
+  register('order_status', deprecated('track', trackTool), runTrack);
 
   return server;
 }

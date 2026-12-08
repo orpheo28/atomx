@@ -72,7 +72,7 @@
           "footprint": "RJLBC-060TC1",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Deux références possibles dans le fichier (RJLBC-060TC1 ou LPJ4013EDNL) : à trancher avant l’achat."
+          "reason": "Two possible part numbers in the file (RJLBC-060TC1 or LPJ4013EDNL): to settle before buying."
         },
         {
           "status": "warn",
@@ -84,7 +84,7 @@
           "footprint": "BM10B-SRSS-TB",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Référence lue dans le champ Valeur (SH1.0-10P-180D), sans champ fabricant : à confirmer, stock et délai à vérifier."
+          "reason": "Part number read in the Value field (SH1.0-10P-180D), without a manufacturer field: to confirm; stock and lead time to check."
         },
         {
           "status": "warn",
@@ -96,7 +96,7 @@
           "footprint": "TSX-3.2x2.5mm_GND(3)",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Référence lue dans le champ Valeur (ABM8-25.000MHZ-D2Y-T), sans champ fabricant : à confirmer, stock et délai à vérifier."
+          "reason": "Part number read in the Value field (ABM8-25.000MHZ-D2Y-T), without a manufacturer field: to confirm; stock and lead time to check."
         },
         {
           "status": "warn",
@@ -108,7 +108,7 @@
           "footprint": "QFN-20_3x3_Pitch_0.4mm",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Référence lue dans le champ Valeur (CH390D), sans champ fabricant : à confirmer, stock et délai à vérifier."
+          "reason": "Part number read in the Value field (CH390D), without a manufacturer field: to confirm; stock and lead time to check."
         },
         {
           "status": "warn",
@@ -120,7 +120,7 @@
           "footprint": "GBH-254-SMT-10",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Référence lue dans le champ Valeur (P-B-V-10-LF), sans champ fabricant : à confirmer, stock et délai à vérifier."
+          "reason": "Part number read in the Value field (P-B-V-10-LF), without a manufacturer field: to confirm; stock and lead time to check."
         },
         {
           "status": "ok",
@@ -133,7 +133,7 @@
           "footprint": "C_0402_5MIL_DWS",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0402): an equivalent from several manufacturers fits."
         },
         {
           "status": "ok",
@@ -146,7 +146,7 @@
           "footprint": "C_0402_5MIL_DWS",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0402): an equivalent from several manufacturers fits."
         },
         {
           "status": "ok",
@@ -159,7 +159,7 @@
           "footprint": "R_0402_5MIL_DWS",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0402): an equivalent from several manufacturers fits."
         },
         {
           "status": "ok",
@@ -171,7 +171,7 @@
           "footprint": "C_1206_5MIL_DWS_ISO",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (1206) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (1206): an equivalent from several manufacturers fits."
         },
         {
           "status": "ok",
@@ -183,7 +183,7 @@
           "footprint": "C_0402_5MIL_DWS",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0402): an equivalent from several manufacturers fits."
         },
         {
           "status": "ok",
@@ -195,7 +195,7 @@
           "footprint": "R_0402_5MIL_DWS",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Passif décrit par sa valeur et son boîtier (0402) : un équivalent de plusieurs fabricants convient."
+          "reason": "Passive described by its value and package (0402): an equivalent from several manufacturers fits."
         },
         {
           "status": "none",
@@ -208,7 +208,7 @@
           "footprint": "C_0402_5MIL_DWS",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Valeur « NA/C0402 » : noté non monté par l’auteur (convention à confirmer) ; rien à acheter."
+          "reason": "Value “NA/C0402”: marked not populated by the author (convention to confirm); nothing to buy."
         },
         {
           "status": "none",
@@ -221,7 +221,7 @@
           "footprint": "Fiducial1x3",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+          "reason": "Fiducial, mounting hole, test point or solder jumper: nothing to buy."
         },
         {
           "status": "none",
@@ -234,7 +234,7 @@
           "footprint": "Fiducial1x3_Paste",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+          "reason": "Fiducial, mounting hole, test point or solder jumper: nothing to buy."
         },
         {
           "status": "none",
@@ -247,7 +247,7 @@
           "footprint": "Mounting_Hole_Drill-3.3mm_Clerance-7mm",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter."
+          "reason": "Fiducial, mounting hole, test point or solder jumper: nothing to buy."
         },
         {
           "status": "none",
@@ -259,7 +259,7 @@
           "footprint": "C_0402_5MIL_DWS",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Valeur « NA(100nF/10V/20%/X5R/C0402) » : noté non monté par l’auteur (convention à confirmer) ; rien à acheter."
+          "reason": "Value “NA(100nF/10V/20%/X5R/C0402)”: marked not populated by the author (convention to confirm); nothing to buy."
         }
       ]
     },
@@ -268,57 +268,57 @@
         "id": "projet-variante",
         "topic": "projet",
         "blocking": false,
-        "title": "Quelle variante de la carte fabriquer ?",
-        "proposed": "Variante par défaut"
+        "title": "Which variant of the board to build?",
+        "proposed": "Default variant"
       },
       {
         "id": "ligne-alt-1-LAN1",
         "topic": "nomenclature",
         "blocking": true,
-        "title": "Quelle référence acheter pour LAN1 ?",
-        "proposed": "Celle qui est disponible au moment de l’achat"
+        "title": "Which part number to buy for LAN1?",
+        "proposed": "Whichever is in stock when the parts are bought"
       },
       {
         "id": "propositions-standard",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Accepter les spécifications proposées pour 6 lignes courantes (6 pièces) ?",
-        "proposed": "J’accepte ces spécifications"
+        "title": "Accept the proposed specifications for 6 common lines (6 parts)?",
+        "proposed": "I accept these specifications"
       },
       {
         "id": "propositions-pieces",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Les pièces nommées dans le champ Valeur sont-elles celles à acheter (4 pièces, 4 lignes) ?",
-        "proposed": "Oui, acheter ces pièces"
+        "title": "Are the parts named in the Value field the ones to buy (4 parts, 4 lines)?",
+        "proposed": "Yes, buy these parts"
       },
       {
         "id": "fab-finition",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Quelle finition du cuivre ?",
+        "title": "Which copper finish?",
         "proposed": "ENIG"
       },
       {
         "id": "fab-masque",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Quelle couleur de vernis (masque de soudure) ?",
-        "proposed": "Vert"
+        "title": "Which solder mask colour?",
+        "proposed": "Green"
       },
       {
         "id": "fab-epaisseur",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Épaisseur de la carte : 1,6 mm ?",
-        "proposed": "1,6 mm"
+        "title": "Board thickness: 1.6 mm?",
+        "proposed": "1.6 mm"
       },
       {
         "id": "fab-impedance",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Des pistes demandent-elles une impédance contrôlée ?",
-        "proposed": "Non"
+        "title": "Do any tracks need controlled impedance?",
+        "proposed": "No"
       }
     ],
     "pre_order_checks": {

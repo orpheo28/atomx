@@ -1,10 +1,10 @@
 // The variables a factory's assembly price depends on (as a factory listed them, 3 Dec. 2026): single board
 // or panel, size, solder joints, number of parts, one or two sides, through-hole parts, inspection, finish.
 // The stencil is apart. AtomX reads what the files say, shows it on the board sheet and records it with the
-// quote request, so that the operator can ask the factory. No price is computed from them.
+// quote request, so that the factory sees them. The price is computed from them by the factories' formulas (core pricing).
 //
 // The starting frame of the guaranteed price is a hypothesis (3 Dec. 2026), shown as such: the page says
-// whether the board fits and why. The price stays "firm quote within 24 business hours" in every case.
+// whether the board fits and why. The price itself comes from the factories' formulas (core pricing), not from here.
 import type { Analysis } from './run.ts';
 
 export interface AssemblyFacts {
@@ -41,8 +41,8 @@ export function assemblyFacts(a: Pick<Analysis, 'board' | 'bom'>): AssemblyFacts
   const w = st?.width_mm ?? b?.outline_mm?.width ?? null;
   const h = st?.height_mm ?? b?.outline_mm?.height ?? null;
   const sources: string[] = [];
-  if (b) sources.push('Carte (.kicad_pcb) : taille, couches, composants posés par face, pastilles à souder, boîtiers et pas.');
-  if (a.bom) sources.push('Nomenclature (schéma) : nombre de références différentes à acheter.');
+  if (b) sources.push('Board (.kicad_pcb): size, layers, parts placed per side, pads to solder, packages and pitch.');
+  if (a.bom) sources.push('BOM (schematic): number of distinct parts to buy.');
   return {
     width_mm: w == null ? null : Math.max(w, h ?? 0),
     height_mm: h == null ? null : Math.min(w ?? h, h),
@@ -78,7 +78,7 @@ export const FRAME = {
 } as const;
 
 export const FRAME_SUMMARY =
-  'Cadre de départ du prix garanti (hypothèse du 3 déc. 2026) : CMS de 2 à 4 couches, jusqu’à 100 cartes, pièces en stock, au plus 60 références différentes ; contrôle optique (AOI) de chaque carte, rayons X pour les boîtiers à billes ; HASL sans plomb par défaut, ENIG si le pas l’exige ; panneau au choix de l’usine ; pochoir compris.';
+  'Starting frame of the guaranteed price (hypothesis of 3 Dec. 2026, accepted by no factory yet): SMD only, 2 to 4 layers, up to 100 boards, parts in stock, at most 60 distinct parts; optical inspection (AOI) of each board, X-ray for ball grid arrays; lead-free HASL by default, ENIG when the pitch needs it; panel chosen by the factory; stencil included.';
 
 export type FrameVerdict = 'in' | 'out' | 'pending' | 'unknown';
 
@@ -100,7 +100,7 @@ export interface FrameCheck {
   hypothesis: string;
 }
 
-const n = (x: number) => new Intl.NumberFormat('fr-FR').format(x);
+const n = (x: number) => new Intl.NumberFormat('en-US').format(x);
 const refs = (r: string[]) => (r.length > 5 ? `${r.slice(0, 5).join(', ')}…` : r.join(', '));
 
 /** Whether the board fits the starting frame, and why. `quantity` is known once a quote is asked. */
@@ -108,45 +108,45 @@ export function startingFrame(f: AssemblyFacts, quantity: number | null = null):
   const items: FrameItem[] = [];
   const L = f.copper_layers;
   items.push({
-    id: 'couches', label: 'De 2 à 4 couches',
+    id: 'couches', label: '2 to 4 layers',
     ok: L == null ? null : L >= FRAME.minLayers && L <= FRAME.maxLayers,
-    detail: L == null ? 'Nombre de couches absent (pas de .kicad_pcb lu).' : `${n(L)} couche${L > 1 ? 's' : ''} de cuivre.`,
+    detail: L == null ? 'Number of layers absent (no .kicad_pcb read).' : `${n(L)} copper layer${L > 1 ? 's' : ''}.`,
   });
   const tht = f.through_hole_parts;
   items.push({
-    id: 'cms', label: 'Composants CMS seulement',
+    id: 'cms', label: 'SMD parts only',
     ok: tht == null ? null : tht === 0,
-    detail: tht == null ? 'Composants posés absents (pas de .kicad_pcb lu).' : tht === 0 ? 'Aucun composant traversant à souder.' : `${n(tht)} composant${tht > 1 ? 's' : ''} traversant${tht > 1 ? 's' : ''} à souder : hors du cadre CMS.`,
+    detail: tht == null ? 'Placed parts absent (no .kicad_pcb read).' : tht === 0 ? 'No through-hole part to solder.' : `${n(tht)} through-hole part${tht > 1 ? 's' : ''} to solder: outside the SMD frame.`,
   });
   const D = f.distinct_parts;
   items.push({
-    id: 'references', label: `Au plus ${FRAME.maxDistinctParts} références différentes`,
+    id: 'references', label: `At most ${FRAME.maxDistinctParts} distinct parts`,
     ok: D == null ? null : D <= FRAME.maxDistinctParts,
-    detail: D == null ? 'Nomenclature absente : nombre de références inconnu.' : `${n(D)} référence${D > 1 ? 's' : ''} différente${D > 1 ? 's' : ''} à acheter.`,
+    detail: D == null ? 'BOM absent: number of distinct parts unknown.' : `${n(D)} distinct part${D > 1 ? 's' : ''} to buy.`,
   });
   items.push({
-    id: 'quantite', label: `Jusqu’à ${FRAME.maxBoards} cartes`,
+    id: 'quantite', label: `Up to ${FRAME.maxBoards} boards`,
     ok: quantity == null ? null : quantity <= FRAME.maxBoards,
-    detail: quantity == null ? 'Selon la quantité demandée.' : `${n(quantity)} carte${quantity > 1 ? 's' : ''} demandée${quantity > 1 ? 's' : ''}.`,
+    detail: quantity == null ? 'Depends on the quantity asked.' : `${n(quantity)} board${quantity > 1 ? 's' : ''} asked.`,
   });
   items.push({
-    id: 'stock', label: 'Pièces en stock', ok: null,
-    detail: 'Vérifié par AtomX à la demande : aucun distributeur n’est interrogé par la lecture.',
+    id: 'stock', label: 'Parts in stock', ok: null,
+    detail: 'Unknown here: the check queries no distributor.',
   });
   if (f.sides === 2) {
-    items.push({ id: 'deux-faces', label: 'Deux faces assemblées', ok: null, detail: `${n(f.top_parts ?? 0)} composants dessus et ${n(f.bottom_parts ?? 0)} dessous : cas encore en suspens dans le cadre.` });
+    items.push({ id: 'deux-faces', label: 'Both sides assembled', ok: null, detail: `${n(f.top_parts ?? 0)} parts on top and ${n(f.bottom_parts ?? 0)} on the bottom: a case still undecided in the frame.` });
   }
   if (f.qfn.length) {
-    items.push({ id: 'qfn-rayons-x', label: 'Rayons X des QFN', ok: null, detail: `${n(f.qfn.length)} boîtier${f.qfn.length > 1 ? 's' : ''} sans pattes (QFN, DFN, LGA : ${refs(f.qfn)}) : contrôle aux rayons X encore en suspens.` });
+    items.push({ id: 'qfn-rayons-x', label: 'X-ray of QFNs', ok: null, detail: `${n(f.qfn.length)} leadless package${f.qfn.length > 1 ? 's' : ''} (QFN, DFN, LGA: ${refs(f.qfn)}): X-ray inspection still undecided.` });
   }
 
-  const includes = ['Contrôle optique (AOI) de chaque carte.'];
-  if (f.bga.length) includes.push(`Rayons X pour ${f.bga.length > 1 ? `les ${n(f.bga.length)} boîtiers` : 'le boîtier'} à billes (${refs(f.bga)}).`);
+  const includes = ['Optical inspection (AOI) of each board.'];
+  if (f.bga.length) includes.push(`X-ray of the ${f.bga.length > 1 ? `${n(f.bga.length)} ball grid arrays` : 'ball grid array'} (${refs(f.bga)}).`);
   const enig = f.bga.length > 0 || (f.finest_pitch_mm != null && f.finest_pitch_mm <= FRAME.enigPitchMm);
   includes.push(enig
-    ? `Finition ENIG : ${f.bga.length ? 'boîtiers à billes' : `pas de ${String(f.finest_pitch_mm).replace('.', ',')} mm (${f.finest_pitch_ref})`}.`
-    : 'Finition HASL sans plomb.');
-  includes.push('Panneau au choix de l’usine.', 'Pochoir compris.');
+    ? `ENIG finish: ${f.bga.length ? 'ball grid arrays' : `${f.finest_pitch_mm} mm pitch (${f.finest_pitch_ref})`}.`
+    : 'Lead-free HASL finish.');
+  includes.push('Panel chosen by the factory.', 'Stencil included.');
 
   const out = items.filter((i) => i.ok === false);
   const pending = items.filter((i) => i.ok === null && i.id !== 'stock' && i.id !== 'quantite');
@@ -155,16 +155,16 @@ export function startingFrame(f: AssemblyFacts, quantity: number | null = null):
   let headline: string;
   if (out.length) {
     verdict = 'out';
-    headline = `Hors du cadre de départ : ${out.map((i) => i.detail.replace(/\.$/, '').replace(/ : hors du cadre CMS$/, '')).join(' ; ')}.`;
+    headline = `Outside the starting frame: ${out.map((i) => i.detail.replace(/\.$/, '').replace(/: outside the SMD frame$/, '')).join('; ')}.`;
   } else if (unknownFacts.length) {
     verdict = 'unknown';
-    headline = 'Impossible de dire si la carte est dans le cadre : les fichiers ne donnent pas tout.';
+    headline = 'Cannot tell whether the board is in the frame: the files do not give everything.';
   } else if (pending.length) {
     verdict = 'pending';
-    headline = `Dans le cadre pour le reste, mais ${pending.map((i) => i.label.charAt(0).toLowerCase() + i.label.slice(1)).join(' et ')} : cas en suspens.`;
+    headline = `In the frame otherwise, but ${pending.map((i) => (/^[A-Z][a-z]/.test(i.label) ? i.label.charAt(0).toLowerCase() + i.label.slice(1) : i.label)).join(' and ')}: undecided.`;
   } else {
     verdict = 'in';
-    headline = 'Dans le cadre de départ, sous réserve du stock des pièces.';
+    headline = 'In the starting frame, if the parts are in stock.';
   }
   return { verdict, headline, items, includes, hypothesis: FRAME_SUMMARY };
 }

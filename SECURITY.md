@@ -16,4 +16,4 @@ Tell us what you found, how to reproduce it and what it lets someone do. We will
 - It reads a project in place and writes only to its data folder (`~/.atomx` by default).
 - KiCad (`kicad-cli`), kicad-happy and InteractiveHtmlBom run as separate programs, each with a time limit. kicad-happy and InteractiveHtmlBom get a clean environment that never contains your environment variables (and a memory limit on Linux); kicad-cli is your own KiCad, started with your environment.
 - Archives downloaded from GitHub are unpacked without paths that leave their folder.
-- Only `request_firm_quote` sends files, and only with `consent_files_to_factories: true`.
+- Only `quote` with `request_firm: true` sends files, and only with `consent_files_to_factories: true` (or its deprecated alias `request_firm_quote`).

@@ -58,7 +58,7 @@ test('DRC: library violations are not design errors', () => {
   assert.equal(d.design_warnings, 1);
   assert.equal(d.library_related, 1);
   assert.equal(d.unconnected, 1);
-  assert.equal(d.types[0].label, 'Éléments de nets différents qui se touchent');
+  assert.equal(d.types[0].label, 'Items of different nets touching');
   assert.match(d.types[0].examples[0], /R12/);
   assert.equal(summarizeDrc(null).ran, false);
 });
@@ -91,7 +91,7 @@ test('questions: what the file already says is not asked again', () => {
 test('questions: impedance is proposed when the board has USB or Ethernet nets', () => {
   const board = readKicadPcb(KICAD10.replace('(impedance_controlled yes)', ''));
   const q = buildQuestions({ ...base, board, netNames: ['/USB_D+', 'GND'] }).find((x) => x.id === 'fab-impedance');
-  assert.equal(q?.proposed, 'Oui, je précise les pistes et les valeurs');
+  assert.equal(q?.proposed, 'Yes, I give the tracks and the values');
   assert.match(q!.detail, /USB_D\+/);
 });
 

@@ -6,6 +6,7 @@
   "required": [
     "id",
     "quote_id",
+    "channel",
     "expected_total",
     "idempotency_key",
     "status",
@@ -22,7 +23,15 @@
       "type": "string"
     },
     "quote_id": {
-      "type": "string"
+      "type": "string",
+      "description": "A guaranteed quote: estimate and to_confirm quotes cannot be ordered (quote_not_firm)."
+    },
+    "channel": {
+      "enum": [
+        "factory_link",
+        "network"
+      ],
+      "description": "The channel of the quote ordered"
     },
     "expected_total": {
       "$ref": "#/$defs/money"
@@ -81,7 +90,8 @@
         "string",
         "null"
       ],
-      "format": "uri"
+      "format": "uri",
+      "description": "The one link of the order, from approval to delivery"
     },
     "consent_files_to_factory": {
       "type": [
@@ -114,6 +124,9 @@
         "null"
       ],
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "unknown": {
+      "$ref": "factory.schema.json#/$defs/unknown"
     },
     "spec_version": {
       "type": "string"
@@ -179,6 +192,31 @@
           "items": {
             "type": "string",
             "format": "uri"
+          }
+        },
+        "source": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Where the step was read: a factory's e-mail (email), and where its date comes from: written in the message (message_text) or the message's own date (message_date).",
+          "required": [
+            "kind",
+            "at_from"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "email"
+              ]
+            },
+            "at_from": {
+              "enum": [
+                "message_text",
+                "message_date"
+              ]
+            }
           }
         }
       }

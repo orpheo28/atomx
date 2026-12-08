@@ -1,23 +1,24 @@
 {
   "_meta": {
     "fictional": true,
-    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+    "note": "Example values only. This factory does not exist; no amount, gap or margin here comes from a real factory or implies a rate."
   },
   "id": "AO-EXAMPLE-0001",
   "quote_id": "AQ-EXAMPLE-0001",
+  "channel": "network",
   "expected_total": {
-    "amount": 1000,
+    "amount": 1100,
     "currency": "EUR"
   },
-  "idempotency_key": "example-key-2026-12-08-0001",
+  "idempotency_key": "example-key-2026-12-09-0001",
   "status": "in_production",
   "approval": {
     "by": "A person at the customer",
     "at": "2026-12-09T10:12:00+01:00",
     "method": "link"
   },
-  "approval_url": null,
-  "consent_files_to_factory": "I agree that my files are sent to the factories selected for this quote, under NDA.",
+  "approval_url": "https://host.example/orders/AO-EXAMPLE-0001",
+  "consent_files_to_factory": "I approve this order for the total shown, and I agree that the files of the project (fabrication files, bill of materials, placement) are sent to the factory that makes it, for this order only. I know that no factory has signed a confidentiality agreement yet.",
   "purchase_order_ref": null,
   "steps": [
     {

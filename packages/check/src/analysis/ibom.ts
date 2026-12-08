@@ -5,17 +5,28 @@
 //
 // How it runs (code read before use, 3 Dec. 2026): no network in its Python code, and the page loads nothing from
 // outside (its scripts are inlined; it holds only links). Clean environment (never process.env), python -I -B,
-// INTERACTIVE_HTML_BOM_NO_DISPLAY=1 (no wxPython window), 240 s, and on Linux 3 GB of address space.
+// INTERACTIVE_HTML_BOM_NO_DISPLAY=1 (no wxPython window), 240 s, and on Linux a cap on the address space.
+//
+// The cap and KiCad's threads (8 Dec. 2026, audit G6: "OSError: Resource temporarily unavailable" online on every
+// project). pcbnew.LoadBoard starts one thread per processor the host has online (/sys, not the container's share:
+// 10 threads on 10 processors, the same with --cpuset-cpus=0-1), and each thread reserves an 8 MB stack and a 64 MB
+// malloc arena of address space: about 80 MB a thread, measured in the image. Under a fixed 3 GB cap, a host with more
+// than about 30 processors cannot start them, and glibc gives EAGAIN, which pcbnew raises as that OSError. kicad-cli
+// starts as many threads and works online, without a cap. So: MALLOC_ARENA_MAX=2 (about 21 MB a thread, measured), and
+// the cap is 3 GB for the board plus 32 MB per processor for the threads.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { homedir } from 'node:os';
+import { cpus, homedir } from 'node:os';
 
 export interface IbomInstall { dir: string; python: string; commit: string | null }
 export interface IbomOutput { ran: boolean; file: string | null; ms: number; bytes: number; commit: string | null; error: string | null }
 
 const TIMEOUT_MS = 240_000;
-const MEMORY_KB = 3 * 1024 * 1024;
+/** The address space allowed on Linux: 3 GB for the board, and 32 MB per processor for KiCad's threads. */
+export function ibomMemoryKb(processors = cpus().length): number {
+  return 3 * 1024 * 1024 + Math.max(1, processors) * 32 * 1024;
+}
 const clean = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
 const SCRIPT = 'InteractiveHtmlBom/generate_interactive_bom.py';
 
@@ -62,7 +73,7 @@ export async function runIbom(opts: { pcb: string; outDir: string; name: string;
   const k = opts.install === undefined ? findIbom() : opts.install;
   const t0 = Date.now();
   const none = (error: string): IbomOutput => ({ ran: false, file: null, ms: Date.now() - t0, bytes: 0, commit: k?.commit ?? null, error });
-  if (!k) return none('InteractiveHtmlBom ou le Python de KiCad (pcbnew) n’est pas installé ici : pas de nomenclature interactive.');
+  if (!k) return none('InteractiveHtmlBom or KiCad’s Python (pcbnew) is not installed here: no interactive BOM.');
   const out = resolve(opts.outDir);
   mkdirSync(out, { recursive: true });
   const fields = opts.fields.filter((f) => !/[,"]/.test(f));
@@ -70,9 +81,9 @@ export async function runIbom(opts: { pcb: string; outDir: string; name: string;
     '--show-fields', fields.join(','), '--group-fields', fields.join(','), '--highlight-pin1', 'selected',
     ...(opts.extraData ? ['--extra-data-file', resolve(opts.extraData)] : []), resolve(opts.pcb)];
   const [cmd, argv] = process.platform === 'linux'
-    ? ['/bin/sh', ['-c', `ulimit -v ${MEMORY_KB} 2>/dev/null; exec "$@"`, 'ibom', ...py]]
+    ? ['/bin/sh', ['-c', `ulimit -v ${ibomMemoryKb()} 2>/dev/null; exec "$@"`, 'ibom', ...py]]
     : [py[0], py.slice(1)];
-  const env = { PATH: '/usr/bin:/bin', HOME: out, XDG_CACHE_HOME: join(out, '.cache'), XDG_CONFIG_HOME: join(out, '.config'), LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8', INTERACTIVE_HTML_BOM_NO_DISPLAY: '1', PYTHONDONTWRITEBYTECODE: '1' };
+  const env = { PATH: '/usr/bin:/bin', HOME: out, XDG_CACHE_HOME: join(out, '.cache'), XDG_CONFIG_HOME: join(out, '.config'), LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8', INTERACTIVE_HTML_BOM_NO_DISPLAY: '1', PYTHONDONTWRITEBYTECODE: '1', MALLOC_ARENA_MAX: '2' };
   const r = await new Promise<{ code: number | null; timedOut: boolean; stderr: string }>((done) => {
     const child = spawn(cmd as string, argv as string[], { cwd: out, env: clean(env), stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
@@ -83,10 +94,13 @@ export async function runIbom(opts: { pcb: string; outDir: string; name: string;
     child.on('close', (code) => { clearTimeout(timer); done({ code, timedOut, stderr }); });
   });
   const file = join(out, `${opts.name}.html`);
-  if (r.timedOut) return none(`InteractiveHtmlBom a dépassé ${TIMEOUT_MS / 1000} s : arrêté.`);
+  if (r.timedOut) return none(`InteractiveHtmlBom went over ${TIMEOUT_MS / 1000} s: stopped.`);
   if (r.code !== 0 || !existsSync(file)) {
     const last = r.stderr.split('\n').map((l) => l.trim()).filter(Boolean).slice(-1)[0]?.slice(0, 240) ?? '';
-    return none(`InteractiveHtmlBom a échoué (code ${r.code}) : ${last}`);
+    if (/Resource temporarily unavailable|EAGAIN|can't start new thread/i.test(r.stderr)) {
+      return none(`InteractiveHtmlBom could not start KiCad's threads (EAGAIN: process or memory limit of the machine, ${cpus().length} CPUs seen): no interactive BOM. The rest of the check does not depend on it.`);
+    }
+    return none(`InteractiveHtmlBom failed (code ${r.code}): ${last}`);
   }
   return { ran: true, file: basename(file), ms: Date.now() - t0, bytes: statSync(file).size, commit: k.commit, error: null };
 }

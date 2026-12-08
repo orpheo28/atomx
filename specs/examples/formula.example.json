@@ -1,7 +1,7 @@
 {
   "_meta": {
     "fictional": true,
-    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+    "note": "Example values only. This factory does not exist; no amount, gap or margin here comes from a real factory or implies a rate."
   },
   "factory_id": "example-assembly",
   "version": 1,

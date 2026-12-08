@@ -1,35 +1,71 @@
 # Order
 
-## `place_order`: an intent, never a charge
+## Try the whole path in the sandbox first
 
-After you accept a firm quote, your agent calls `place_order` with the `quote_request_id`, the `shipping_country` (and `shipping_region` for Ukraine) and your `contact_name`; optionally a `quantity`, a `purchase_order_ref` and `notes`.
+The sandbox runs the whole path today: `check`, `quote`, a firm request, `order`, the approval on its link, and `track`. Nothing is sent to a factory, nothing is paid, and nothing is mixed with the service's requests. Take a free test key, with no account:
 
-It records your intent to order, and nothing else: the answer always says `executed: false` and `charged: false`. AtomX confirms the order with you (price, date, invoice) before anything is paid or made. Your agent should call it only after your explicit yes.
+```
+curl -s -X POST https://app.getatomx.com/api/v1/keys
+```
 
-An excluded shipping country is refused and nothing is recorded ([quote](quote.md#delivery-countries)).
+Then give it to your agent: `Authorization: Bearer atx_test_…` on the hosted MCP server or the [HTTP API](api.md), or `ATOMX_API_KEY` for the local server ([Get started](install.md)).
 
-## `order_status`: where your request is
+In the sandbox, a firm request is quoted at once, as if the factory had accepted:
 
-Give it any id: a check (`AC-…`), a quote request (`AQ-…`) or an order (`AO-…`). It returns the `status`, what that status means, the firm quote once AtomX has entered it (`quote`: price, currency, what is included, delivery date, valid until), the linked requests and the history.
+- at the price of the factory's formula when a connected factory's grid can price the board;
+- otherwise by the **sandbox factory**, a demonstration factory that exists in the sandbox only. It answers 10 XTS per board. XTS is the ISO 4217 code reserved for tests: it is not a price, no factory computed it, and nobody holds it.
 
-A check made on your machine is answered on your machine; quote requests and orders are answered by the AtomX service.
+Every such quote is marked `"sandbox": true` and cannot be ordered outside the sandbox.
 
-| Status | Meaning |
-| --- | --- |
-| `queued`, `analyzing` | The check is running |
-| `checked` | The check is done; nothing requested yet |
-| `failed` | The project could not be read |
-| `to_verify` | Quote request received; AtomX runs a check before asking factories |
-| `received` | Quote request received; a firm price and date within 24 business hours |
-| `in_review` | AtomX is reviewing the project and asking factories |
-| `quoted` | Firm price and date available |
-| `declined` | AtomX cannot make this board as requested; see the note |
-| `expired` | The quote is no longer valid; request a new one |
-| `pending_atomx_confirmation` | Order intent recorded; nothing is charged or made until AtomX confirms |
-| `confirmed` | AtomX confirmed the order |
-| `in_production`, `shipped`, `delivered` | The board is being made, has shipped, was delivered |
-| `cancelled` | The order was cancelled |
+## `order`
 
-## Today
+After the user accepts a quote, the agent calls `order` with:
 
-A person at AtomX reviews every quote request and every order. There is no online payment: AtomX confirms with you and sends the invoice.
+- `quote_id`: the id of a quote returned by `quote` (`estimate.quotes[].id`), or of a firm request once `quoted` (`AQ-…`);
+- `expected_total`: the total the user saw (`{ amount, currency }`): the firm request's `quote.price`, or the quote's `_meta.orderable_total`;
+- `idempotency_key`: a key the agent makes (8 characters or more); the same key returns the first order, never a second one;
+- `contact_name` (optionally `contact_email`, `company`), `shipping_country` (and `shipping_region` for Ukraine);
+- `consent_files_to_factory: true`, only after the user agreed that the project's files go to the factory that makes it;
+- optionally `purchase_order_ref` and `notes`.
+
+It records the order in `awaiting_approval` and returns its one link, `approval_url`. The answer always says `executed: false` and `charged: false`, and `sandbox` says whether the order is in the sandbox. The user approves every order, for an exact total; an agent can prepare one, never approve it. The agent should call `order` only after the user's explicit yes, then give them the link.
+
+The link shows the factory (its name only when it agreed in writing to be named, otherwise its region; in the sandbox, "Sandbox factory"), the exact total and what it leaves out, the delivery date, the quote's validity and the consent text. The user types their name, ticks the consent and approves: the approval (`by`, `at`, `method: link`) and the consent text are recorded word for word. The link works for 30 days; only a hash of it is stored.
+
+After the approval the order is `approved`, and `order._meta.waiting_for` says what it waits for:
+
+- **In the sandbox:** payment is skipped, so the order waits for the factory (`waiting_for: "factory"`). No factory receives a sandbox order: it stays there.
+- **Outside the sandbox:** payment is not open yet, so the order waits for it (`waiting_for: "payment"`). Nothing goes to the factory before payment, and nothing is charged.
+
+Outside the sandbox, `order` takes only a firm quote:
+
+- a `guaranteed` quote, inside the frame the factory accepted in writing;
+- or a firm request that the factory confirmed (`quoted`).
+
+A `to_confirm` quote or an `estimate` is refused with `quote_not_firm`. In the sandbox, `order` also takes them, to try the approval link.
+
+Refusals, and nothing is recorded:
+
+| Code | HTTP | When |
+| --- | --- | --- |
+| `total_changed` | 409 | The quote's total is no longer `expected_total`: show the user the new total |
+| `quote_expired` | 410 | The quote is past its `valid_until` |
+| `quote_not_firm` | 422 | The quote is not firm (outside the sandbox), or a firm request has no price yet: follow it with [`track`](track.md) |
+| `consent_missing` | 422 | `consent_files_to_factory` is not `true` |
+| `country_excluded` | 403 | AtomX does not deliver to the shipping country ([quote](quote.md#delivery-countries)) |
+| `unknown_quote` | 404 | No quote has this id, in this mode |
+
+Planned, in the [specification](../specs/atomx-spec.md#5-the-order): payment in full at the order; then the order goes to the factory complete and paid, and the factory reports its steps.
+
+## `track`
+
+`track` takes any id (a check, a quote request or an order) and says where it is. Every status is listed on its page: [Track](track.md).
+
+## Before 0.4.0
+
+`place_order` and `order_status` still answer, as deprecated aliases of `order` and `track`, until 0.5.0.
+
+- **`place_order`** takes a `quote_request_id`. A request without a price is refused (`422 quote_not_firm`): follow it with `track`, or call `quote`. A quoted request takes the same path as `order`: the answer is `awaiting_approval`, with its `approval_url`.
+- **`order_status`** answers exactly as `track`.
+
+Orders recorded by earlier versions keep their status, `pending_atomx_confirmation` or `confirmed` ([Track](track.md)).

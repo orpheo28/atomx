@@ -1,17 +1,17 @@
 // The bill of materials in colours, each colour with its reason. Rules applied to what the files say;
 // no distributor is queried, so "orange" means "stock not checked", never "low stock".
-//   grey   (none) Rien à acheter : not mounted, fiducial, hole, test pad, solder jumper.
+//   grey   (none) Nothing to buy: not mounted, fiducial, hole, test pad, solder jumper.
 //   green  (ok)   Standard       : passive described by value and package; any of several makers fits.
-//   orange (warn) À vérifier     : precise reference, stock and lead time to check; or reference to confirm.
-//   red    (bad)  À préciser     : the files do not say what to buy; a decision is needed.
+//   orange (warn) To check: precise reference, stock and lead time to check; or reference to confirm.
+//   red    (bad)  To specify: the files do not say what to buy; a decision is needed.
 
 export type BomStatus = 'ok' | 'warn' | 'bad' | 'none';
 
 export const STATUS_LABEL: Record<BomStatus, string> = {
   ok: 'Standard',
-  warn: 'À vérifier',
-  bad: 'À préciser',
-  none: 'Rien à acheter',
+  warn: 'To check',
+  bad: 'To specify',
+  none: 'Nothing to buy',
 };
 
 export interface BomLine {
@@ -169,17 +169,17 @@ export function classifyLine(l: Draft, ctx: ClassifyContext): Pick<BomLine, 'sta
   const fp = `${l.footprint_lib ?? ''}:${l.footprint}`;
 
   // 1. Nothing to buy.
-  if (l.dnp || l.excluded) return result('none', 'not_mounted', l.dnp ? 'Marqué « non monté » (DNP) dans le schéma : rien à acheter pour cette variante.' : 'Exclu de la nomenclature dans le schéma : rien à acheter.');
-  if (NOT_MOUNTED.test(value)) return result('none', 'not_mounted', `Valeur « ${value} » : noté non monté par l’auteur (convention à confirmer) ; rien à acheter.`);
+  if (l.dnp || l.excluded) return result('none', 'not_mounted', l.dnp ? 'Marked “do not populate” (DNP) in the schematic: nothing to buy for this variant.' : 'Excluded from the BOM in the schematic: nothing to buy.');
+  if (NOT_MOUNTED.test(value)) return result('none', 'not_mounted', `Value “${value}”: marked not populated by the author (convention to confirm); nothing to buy.`);
   if (NOT_PURCHASED_VALUE.test(value) || NOT_PURCHASED_FP.test(fp) || (NOT_PURCHASED_PREFIX.test(prefix) && !/[A-Z]{2,}\d/.test(value) && !l.mpn)) {
-    return result('none', 'not_purchased', 'Repère de fabrication, trou, pastille de test ou pont de soudure : rien à acheter.');
+    return result('none', 'not_purchased', 'Fiducial, mounting hole, test point or solder jumper: nothing to buy.');
   }
 
   // 2. The value changes with the variant.
   const variants = l.refs.flatMap((r) => (ctx.variantValues[r] ?? []).map((v) => ({ ref: r, ...v })));
   if (variants.length) {
     const names = [...new Set(variants.map((v) => v.variant))];
-    return result('bad', 'variant_dependent', `La pièce change selon la variante (${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''}) : quelle variante fabriquer ?`);
+    return result('bad', 'variant_dependent', `The part changes with the variant (${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''}): which variant to build?`);
   }
 
   const isResistor = prefix === 'R' || /^Resistor_/i.test(l.footprint_lib ?? '');
@@ -195,8 +195,8 @@ export function classifyLine(l: Draft, ctx: ClassifyContext): Pick<BomLine, 'sta
 
   // 3. A manufacturer part number field.
   if (l.mpn) {
-    if (standardPassive) return result('ok', 'mpn_passive', `Passif en ${pkg} avec sa référence fabricant (${l.mpn}) ; un équivalent de même valeur et boîtier convient aussi.`);
-    return result('warn', 'mpn', `Référence fabricant ${l.mpn}${l.manufacturer ? ` (${l.manufacturer})` : ''} : stock et délai à vérifier (aucun distributeur interrogé).`);
+    if (standardPassive) return result('ok', 'mpn_passive', `${pkg} passive with its manufacturer part number (${l.mpn}); an equivalent of the same value and package also fits.`);
+    return result('warn', 'mpn', `Manufacturer part number ${l.mpn}${l.manufacturer ? ` (${l.manufacturer})` : ''}: stock and lead time to check (no distributor queried).`);
   }
 
   // 4. Only a distributor reference.
@@ -204,44 +204,44 @@ export function classifyLine(l: Draft, ctx: ClassifyContext): Pick<BomLine, 'sta
   const dists = [...l.distributors, ...(distInValue ? [distInValue] : [])];
   if (l.lcsc || dists.length) {
     const what = l.lcsc ? `LCSC ${l.lcsc}` : `${dists[0].name} ${dists[0].ref}`;
-    if (standardPassive) return result('ok', 'passive_standard', `Passif en ${pkg} décrit par sa valeur ; référence distributeur donnée (${what}).`);
+    if (standardPassive) return result('ok', 'passive_standard', `${pkg} passive described by its value; distributor code given (${what}).`);
     const t = coreToken(value);
-    if (looksLikePartNumber(t)) return result('warn', 'value_as_reference', `Référence lue dans le champ Valeur (${t}) et référence distributeur ${what}, sans champ fabricant : à confirmer, stock et délai à vérifier.`);
-    return result('warn', 'distributor_only', `Seule une référence distributeur est donnée (${what}), sans référence fabricant : à confirmer.`);
+    if (looksLikePartNumber(t)) return result('warn', 'value_as_reference', `Part number read in the Value field (${t}) and distributor code ${what}, without a manufacturer field: to confirm; stock and lead time to check.`);
+    return result('warn', 'distributor_only', `Only a distributor code is given (${what}), without a manufacturer part number: to confirm.`);
   }
 
   // 5. Two part numbers where one is expected (not for passives, whose values hold ratings and sizes).
   const alts = isResistor || isCapacitor || isInductor || isFerrite || isLed || isArray ? null : alternatives(value);
-  if (alts) return result('bad', 'alternatives', `Deux références possibles dans le fichier (${alts.slice(0, 3).join(' ou ')}) : à trancher avant l’achat.`);
+  if (alts) return result('bad', 'alternatives', `Two possible part numbers in the file (${alts.slice(0, 3).join(' or ')}): to settle before buying.`);
 
   // 6. Passives.
   if (standardPassive) {
     if (isCapacitor && !/\d\s*V\b/i.test(value)) {
-      return result('ok', 'capacitor_no_rating', `Condensateur en ${pkg} décrit par sa valeur ; tension et diélectrique non précisés : proposés à votre validation.`);
+      return result('ok', 'capacitor_no_rating', `${pkg} capacitor described by its value; voltage and dielectric not given: proposed for you to approve.`);
     }
-    return result('ok', 'passive_standard', `Passif décrit par sa valeur et son boîtier (${pkg}) : un équivalent de plusieurs fabricants convient.`);
+    return result('ok', 'passive_standard', `Passive described by its value and package (${pkg}): an equivalent from several manufacturers fits.`);
   }
   if (isLed && pkg) {
-    if (COLOR.test(value)) return result('ok', 'passive_standard', `LED en ${pkg}, couleur indiquée (« ${value} ») : modèle courant de plusieurs fabricants.`);
-    return result('warn', 'led_no_color', `LED en ${pkg} sans couleur ni référence : couleur et intensité à préciser.`);
+    if (COLOR.test(value)) return result('ok', 'passive_standard', `${pkg} LED, colour given (“${value}”): a common model from several manufacturers.`);
+    return result('warn', 'led_no_color', `${pkg} LED without a colour or a part number: colour and intensity to specify.`);
   }
   if (/(PinHeader|PinSocket|Pin_Header|Pin_Socket)_\d+x\d+_P2\.54/i.test(fp)) {
-    return result('ok', 'pin_header', 'Barrette au pas de 2,54 mm décrite par son empreinte : modèle courant de plusieurs fabricants.');
+    return result('ok', 'pin_header', '2.54 mm pin header described by its footprint: a common model from several manufacturers.');
   }
   if (/(PinHeader|PinSocket|Pin_?Header|HEADER[_-](MALE|FEMALE))/i.test(fp + ' ' + value)) {
-    return result('warn', 'passive_nonstandard', 'Barrette sans pas ni référence dans le fichier : modèle à confirmer.');
+    return result('warn', 'passive_nonstandard', 'Pin header without a pitch or a part number in the file: model to confirm.');
   }
   if (isResistor || isCapacitor || isInductor || isFerrite || isArray) {
-    const why = isArray ? 'réseau de résistances : modèle à confirmer' : isInductor ? 'inductance : courant admissible et résistance série non précisés' : isElectrolytic ? 'condensateur polarisé ou traversant : série, tension et durée de vie à choisir' : 'passif hors boîtier CMS courant';
-    return result('warn', 'passive_nonstandard', `Sans référence fabricant ; ${why}.`);
+    const why = isArray ? 'resistor array: model to confirm' : isInductor ? 'inductor: current rating and series resistance not given' : isElectrolytic ? 'polarised or through-hole capacitor: series, voltage and lifetime to choose' : 'passive outside the common SMD packages';
+    return result('warn', 'passive_nonstandard', `No manufacturer part number; ${why}.`);
   }
 
   // 7. Everything else: a part number in the value, or a generic value.
   const token = coreToken(value);
   if (looksLikePartNumber(token)) {
-    return result('warn', 'value_as_reference', `Référence lue dans le champ Valeur (${token}), sans champ fabricant : à confirmer, stock et délai à vérifier.`);
+    return result('warn', 'value_as_reference', `Part number read in the Value field (${token}), without a manufacturer field: to confirm; stock and lead time to check.`);
   }
-  return result('bad', 'generic_value', `Valeur générique (« ${value || 'vide'} ») : le fichier ne dit pas quelle pièce acheter.`);
+  return result('bad', 'generic_value', `Generic value (“${value || 'empty'}”): the file does not say which part to buy.`);
 }
 
 /** Builds the coloured BOM from the CSV exported by kicad-cli (header: Refs, Value, Footprint, Qty, DNP, Excluded, then the schematic fields). */
@@ -303,17 +303,17 @@ export function withPrefill(line: Omit<BomLine, 'prefill'>): BomLine {
   }, looksLikePartNumber);
   if (line.cause === 'variant_dependent' || line.cause === 'alternatives') return { ...line, prefill: { ...prefill, kind: 'question', proposal: null, marker: null, basis: null, missing: [] } };
   if (prefill.kind === 'footprint_model' && line.status === 'bad') {
-    return { ...line, status: 'warn', label: STATUS_LABEL.warn, cause: 'footprint_model', reason: `Modèle lu dans l’empreinte : ${prefill.proposal} ; à confirmer.`, prefill };
+    return { ...line, status: 'warn', label: STATUS_LABEL.warn, cause: 'footprint_model', reason: `Model read in the footprint: ${prefill.proposal}; to confirm.`, prefill };
   }
   // Green from its footprint, but the value cannot be read as a common value ("TODO", "R", "0,1", 4.7 µF in 0402).
   if (prefill.kind === 'question' && line.status === 'ok' && (line.cause === 'passive_standard' || line.cause === 'capacitor_no_rating')) {
     if (!/\d/.test(line.value)) {
-      return { ...line, status: 'bad', label: STATUS_LABEL.bad, cause: 'generic_value', reason: `Valeur « ${line.value || 'vide'} » : la valeur de la pièce n’est pas dite dans le schéma.`, prefill };
+      return { ...line, status: 'bad', label: STATUS_LABEL.bad, cause: 'generic_value', reason: `Value “${line.value || 'empty'}”: the schematic does not give the part's value.`, prefill };
     }
-    return { ...line, status: 'warn', label: STATUS_LABEL.warn, cause: 'passive_nonstandard', reason: `Valeur « ${line.value} »${line.package ? ` en ${line.package}` : ''} : pas lue comme une valeur courante (unité, plage ou boîtier) ; spécification à préciser.`, prefill };
+    return { ...line, status: 'warn', label: STATUS_LABEL.warn, cause: 'passive_nonstandard', reason: `Value “${line.value}”${line.package ? ` in ${line.package}` : ''}: not read as a common value (unit, range or package); specification to give.`, prefill };
   }
   if (prefill.kind === 'named_part' && line.status === 'bad') {
-    return { ...line, status: 'warn', label: STATUS_LABEL.warn, cause: 'value_as_reference', reason: `Pièce lue dans la valeur : ${prefill.proposal} ; à confirmer, stock et délai à vérifier.`, prefill };
+    return { ...line, status: 'warn', label: STATUS_LABEL.warn, cause: 'value_as_reference', reason: `Part read in the value: ${prefill.proposal}; to confirm; stock and lead time to check.`, prefill };
   }
   return { ...line, prefill };
 }

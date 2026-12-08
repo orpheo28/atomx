@@ -223,7 +223,7 @@ test('findings: each with a source and a level, nothing verified without proof',
   assert.ok(build(false).gate!.checks.find((x) => x.id === 'routing_completeness')!.kept, 'without DRC, the routing check is kept');
   // Never shown as verified: a value taken from a name or from a guessed reference voltage.
   for (const r of c.rails) if (r.provenance === 'name' || r.how.includes('supposée')) assert.equal(r.level, 'assumed', r.net);
-  assert.ok(c.limits.some((l) => /Aucune carte mesurée/.test(l)));
+  assert.ok(c.limits.some((l) => /No board measured/.test(l)));
 });
 
 test('no schematic output: no checks, and the reason', () => {
@@ -258,14 +258,14 @@ test('bring-up plan: order, windows, probes, addresses, programming, what is not
 test('kicad-happy that cannot run or fails: no exception, the reason in plain words', async () => {
   const none = await runKicadHappy({ sch: '/x.kicad_sch', pcb: null, outDir: mkdtempSync(join(tmpdir(), 'kh-')), install: null });
   assert.equal(none.ran, false);
-  assert.match(none.errors[0], /pas installé/);
+  assert.match(none.errors[0], /not installed/);
   const dir = mkdtempSync(join(tmpdir(), 'kh-'));
   writeFileSync(join(dir, 'x.kicad_sch'), '(kicad_sch)');
   const failing = await runKicadHappy({ sch: join(dir, 'x.kicad_sch'), pcb: join(dir, 'x.kicad_pcb'), outDir: join(dir, 'out'), install: { dir, python: '/usr/bin/false', commit: null } });
   assert.equal(failing.ran, true);
   assert.equal(failing.schematic, null);
   assert.equal(failing.gate, null);
-  assert.match(failing.errors[0], /kicad-happy \(schéma\) a échoué/);
+  assert.match(failing.errors[0], /kicad-happy \(schematic\) failed/);
 });
 
 test('two regulators on one rail: both kept, said, and an assembly option when one is not mounted', () => {

@@ -5,12 +5,11 @@
   <img src="assets/banner-light.svg" alt="AtomX. Electronics factories, orderable by AI agents. Four calls: check, quote, order, track." width="100%">
 </picture>
 
-### Your agent checks a KiCad board, gets a firm quote and orders assembled boards.
+### AtomX connects electronics factories to AI agents.<br>Your team gets a firm price and its boards delivered; the factory gets a complete, paid order.
 
 Works from Claude Code, Codex, Cursor, Gemini CLI, VS Code and any MCP client, on KiCad projects drawn by anyone:<br>
 you, a KiCad MCP server, text-to-cad, atopile or tscircuit.
 
-[![npm](https://img.shields.io/npm/v/atomx-mcp?style=flat-square&color=23408E&label=atomx-mcp)](https://www.npmjs.com/package/atomx-mcp)
 [![CI](https://img.shields.io/github/actions/workflow/status/orpheo28/atomx/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/orpheo28/atomx/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-23408E?style=flat-square)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%C2%B7%20Streamable%20HTTP-111726?style=flat-square)](#install)
@@ -27,10 +26,10 @@ you, a KiCad MCP server, text-to-cad, atopile or tscircuit.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/check-dark.svg">
-  <img src="assets/check-light.svg" alt="An agent checks the Olimex UEXT-CH390 board with AtomX. 16 BOM lines: 6 standard, 4 to check, 1 to specify, 5 with nothing to buy. DRC 0 errors, ERC 3 errors. 8 questions, 1 blocking: which part to buy for LAN1. Outside the automatic-price frame, so a firm price and date follow within 24 business hours." width="900">
+  <img src="assets/check-light.svg" alt="An agent checks the Olimex UEXT-CH390 board with AtomX. 16 BOM lines: 6 standard, 4 to check, 1 to specify, 5 with nothing to buy. DRC 0 errors, ERC 3 errors. 8 questions, 1 blocking: which part to buy for LAN1. Outside the frame of the guaranteed price, so the price is to be confirmed by the factory within 24 hours." width="900">
 </picture>
 
-<sub>A real check of <a href="https://github.com/OLIMEX/UEXT-CH390/tree/3482be5431e20c475a6c3001b68c04df6a78bc60/HARDWARE/UEXT-CH390_Rev.A">Olimex UEXT-CH390 Rev. A</a> (MIT), recorded in <a href="examples/olimex-uext-ch390/expected-check.json"><code>examples/</code></a>. The reasons come back in French today; they are translated and shortened here.</sub>
+<sub>A real check of <a href="https://github.com/OLIMEX/UEXT-CH390/tree/3482be5431e20c475a6c3001b68c04df6a78bc60/HARDWARE/UEXT-CH390_Rev.A">Olimex UEXT-CH390 Rev. A</a> (MIT), recorded in <a href="examples/olimex-uext-ch390/expected-check.json"><code>examples/</code></a>. The reasons are shortened here.</sub>
 
 <br><br>
 
@@ -39,13 +38,18 @@ you, a KiCad MCP server, text-to-cad, atopile or tscircuit.
 </div>
 
 > [!NOTE]
-> **Status: v0.3, early.** Live today: the check (on your machine, or in the browser at [app.getatomx.com](https://app.getatomx.com)), firm quotes within 24 business hours typed by a person at AtomX, and orders recorded, then confirmed by a person. Not built yet: connected factory formulas, automatic prices, online payment, and steps entered by the factory. No order has been delivered through AtomX yet. Each section below says what is live and what is planned.
+> **Status: v0.4, early.** Live today: the check (on your machine, or in the browser at [app.getatomx.com](https://app.getatomx.com)); the price from a factory's own formula, at once, as an `estimate`, once that formula is loaded; a firm request, recorded with your consent; orders in the sandbox, approved by link and never paid; an [HTTP API](docs/api.md) with a sandbox. **The factories connected on a given day are listed at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories))**; without one, the service returns no price. No person at AtomX prices or reviews a board: prices come from code. Not live yet: a guaranteed price (it needs a factory that accepted its frame in writing), payment, and steps entered by the factory. No order has been delivered through AtomX yet. Each section below says what is live and what is planned.
 
 ## Quick start
 
 ```bash
-claude mcp add --transport stdio atomx -- npx -y atomx-mcp
+claude mcp add atomx -- npx -y atomx-mcp
 ```
+
+[<img src="https://cursor.com/deeplink/mcp-install-dark.svg" alt="Add to Cursor" height="32">](cursor://anysphere.cursor-deeplink/mcp/install?name=atomx&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImF0b214LW1jcCJdfQ%3D%3D) · Codex: `codex mcp add atomx -- npx -y atomx-mcp` · Any MCP client: the [JSON entry](#install)
+
+> [!IMPORTANT]
+> The `npx` lines work once `atomx-mcp` is published on npm; it is not published yet. Until then, use the hosted server, nothing to install: `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp` (public GitHub projects only).
 
 Then ask your agent:
 
@@ -55,16 +59,35 @@ The agent runs the check on your machine, shows you what to fix and the question
 
 ## What it does
 
-Four calls, the same in the MCP server, the web page and the [specification](specs/atomx-spec.md).
+Four calls, the same in the MCP server, the web page and the [specification](specs/atomx-spec.md). The MCP tools carry the same names.
 
-| | Call | MCP tool | What you get | Today |
-| :-: | --- | --- | --- | --- |
-| **1** | `check` | `check_manufacturability` | Every BOM line in green, orange, red or grey, with the reason. The questions to settle before a firm quote, each with a proposed answer. Board facts, DRC and ERC with your project's rules, fabrication files, pre-order checks (rail voltages, measuring points, I²C addresses and pull-ups, power-up order) and a bring-up plan. | ✅ Live, on your machine |
-| **2** | `quote` | `estimate_price`<br>`request_firm_quote` | A price per factory from that factory's own grid, with each amount tied to its row. Or a firm price and delivery date within 24 business hours (Monday to Friday, Paris time). It includes the bare board, parts, assembly, stencil, optical inspection, shipping and duties, excluding VAT. | ✅ Firm quote<br>⏳ No factory grid connected yet: `estimate_price` returns no price and points to a firm quote |
-| **3** | `order` | `place_order` | Your intent to order an accepted quote, recorded. Nothing is charged or made until AtomX confirms with you. | ✅ Live, confirmed by a person |
-| **4** | `track` | `order_status` | Where your request is, with the firm quote once it is ready. | ✅ Live<br>⏳ Steps entered by the factory |
+| | Call | What you get | Today |
+| :-: | --- | --- | --- |
+| **1** | `check` | Every BOM line in green, orange, red or grey, with the reason. The questions to settle before a firm quote, each with a proposed answer. Board facts, DRC and ERC with your project's rules, fabrication files, pre-order checks (rail voltages, measuring points, I²C addresses and pull-ups, power-up order) and a bring-up plan. | ✅ Live, on your machine |
+| **2** | `quote` | A price per factory, at once, from that factory's own formula, with each amount tied to its source, and how firm it is. With `request_firm: true` and your consent, the firm request goes to the factories that can build the board. Each firm quote says what its price includes; shipping and duties are estimates when a source exists, otherwise unknown; VAT is excluded. | ✅ The formula's price, as an `estimate`; the firm request<br>⏳ A `guaranteed` price: no factory has accepted its frame in writing yet |
+| **3** | `order` | The order of a quoted board, recorded with its one approval link. The user approves it; an agent cannot. | ✅ Live, in the sandbox: approval by link, nothing is charged or made<br>⏳ Payment |
+| **4** | `track` | Where your request or order is, with the firm quote once the factory has confirmed it. | ✅ Live<br>⏳ Steps entered by the factory |
 
-An estimate never contains a made-up price: without a factory grid, there is no estimate.
+**Two levels of firmness.** The price is always computed at once, by code, from the factory's own formula. How firm it is depends on the factory's frame:
+
+| | When | What you get |
+| --- | --- | --- |
+| **Firm at once** (`guaranteed`) | Inside the frame the factory accepted in writing: SMD, 2 to 4 layers, under 60 different parts, up to the factory's ceiling (100 boards to start), every part in stock | A guaranteed price, held 3 days |
+| **Firm within 24 hours** (`to_confirm`) | Outside the frame, including any quantity above the ceiling | The formula's price at once, marked as an estimate; the factory confirms within 24 calendar hours, or the request goes to the next factory that can build the board, or the quote expires |
+
+While a factory has not accepted a frame in writing, which is the case of every factory today, its price is an `estimate` that nobody holds yet. A value nobody knows is unknown, never a made-up price: without a factory formula, there is no price.
+
+**Two sides, two modes.**
+
+| | On the factory's own link | On the AtomX network |
+| --- | --- | --- |
+| Who sells | The factory | AtomX |
+| The price | The factory's price, with nothing added | The factory's price plus AtomX's margin of 15 %, included in the guaranteed price and paid by the customer, in one total |
+| What AtomX takes | Nothing | The margin, from the customer. The factory receives its full price: no commission |
+
+**Proven status.** Each factory's status (`connected`, `price_proven`, `order_proven`, `on_time_proven`, `held_back`) is computed by code from real quotes and deliveries, never declared by the factory. The registry ([`/usines`](https://app.getatomx.com/usines)) and each quote show it. At a comparable price, factories that deliver on time come first.
+
+The tools of version 0.3 (`check_manufacturability`, `estimate_price`, `request_firm_quote`, `place_order`, `order_status`) still answer, as deprecated aliases, until 0.5.0.
 
 ## Why
 
@@ -76,7 +99,7 @@ Agents can draw a schematic and route a board. What breaks is the physical part:
 - a part that goes out of stock after you paid;
 - rotations that differ between KiCad and the factory.
 
-ERC and DRC pass on all of these: they prove the rules, not the board. AtomX reads the board the way a factory will, and tells you what cannot be bought or built as drawn. We checked 375 public KiCad projects, and none could be verified ready to order as published ([MANIFESTO.md](MANIFESTO.md)).
+ERC and DRC pass on all of these: they prove the rules, not the board. AtomX reads the board the way a factory will, and tells you what cannot be bought or built as drawn.
 
 ## How it works
 
@@ -90,7 +113,7 @@ flowchart LR
         mcp -->|"kicad-cli, read only"| project
     end
     service["AtomX service<br/>app.getatomx.com"]
-    factory["Factory<br/>Europe · Asia · US"]
+    factory["Factory"]
     mcp -->|"price variables and BOM lines"| service
     mcp -.->|"project files, only with your consent"| service
     service -->|"complete order"| factory
@@ -106,17 +129,18 @@ sequenceDiagram
     participant AtomX as AtomX service
     participant Factory
     You->>Agent: Check hardware/ and get me 10 boards
-    Agent->>MCP: check_manufacturability
+    Agent->>MCP: check
     MCP-->>Agent: BOM in colours, questions, DRC, ERC, files
     Agent->>You: What to fix, and the questions with proposed answers
     You->>Agent: Answers, and consent to send the files
-    Agent->>AtomX: request_firm_quote
-    AtomX->>Factory: Files, under NDA
-    AtomX-->>Agent: Firm price and date, within 24 business hours
+    Agent->>AtomX: quote (request_firm)
+    AtomX-->>Agent: The formula's price per factory, at once
+    AtomX->>Factory: Files, with the user's consent
+    Factory-->>AtomX: Confirms the price and the date, within 24 hours
     You->>Agent: Yes, order it
-    Agent->>AtomX: place_order
-    AtomX->>You: Confirmation by a person, before anything is charged
-    Agent->>AtomX: order_status
+    Agent->>AtomX: order
+    AtomX->>You: You approve the exact total, before anything is charged
+    Agent->>AtomX: track
 ```
 
 ### What leaves your machine
@@ -125,22 +149,22 @@ The MCP server runs on your computer. It reads your KiCad project in place, with
 
 | Tool | What leaves your machine |
 | --- | --- |
-| `check_manufacturability` | Nothing. |
-| `estimate_price` | The price variables read from the board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number). No file, no reference designator, no project name. |
-| `request_firm_quote` | The project's KiCad files (project, board, schematics, libraries, 3D models, licence; no notes, no other file), **only after you agree** that they go to the factories selected for your quote, under NDA. For a public GitHub project, only its link. |
-| `place_order`, `order_status` | The ids and the fields you give. |
+| `check` | Nothing. |
+| `quote` | The price variables read from the board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number). No file, no reference designator, no project name. With `request_firm: true`, also the project's KiCad files (project, board, schematics, libraries, 3D models, licence; no notes, no other file), **only after you agree** that they go to the factories selected for your quote, one at a time (no factory has signed a confidentiality agreement yet). For a public GitHub project, only its link. |
+| `order`, `track` | The ids and the fields you give. |
 
-These four tools call the AtomX service at `https://app.getatomx.com` (set `ATOMX_API_URL` to change it). Each answer says what was sent (`sent_to_atomx`, `files_sent`). Details: [docs/privacy.md](docs/privacy.md).
+These three tools call the AtomX service at `https://app.getatomx.com` (set `ATOMX_API_URL` to change it). Each answer says what was sent (`sent_to_atomx`, `files_sent`). Details: [docs/privacy.md](docs/privacy.md).
 
 ## Real results
 
-Three public projects, each pinned to a commit, checked with KiCad 10.0.8 on 3 Dec. 2026. [`examples/`](examples/) holds the recorded result of each; `npm run examples` checks them again on your machine and compares.
+Four public projects, each pinned to a commit, checked with KiCad 10.0.8 on 3 Dec. 2026 (the load switch on 8 Dec.). [`examples/`](examples/) holds the recorded result of each; `npm run examples` checks them again on your machine and compares.
 
 | Project | BOM lines | 🟢 standard | 🟠 to check | 🔴 to specify | ⚪ nothing to buy | DRC errors | ERC errors | Questions |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [Olimex UEXT-CH390 Rev. A](examples/olimex-uext-ch390/expected-check.json) (Ethernet module) | 16 | 6 | 4 | 1 | 5 | 0 | 3 | 8 (1 blocking) |
 | [open-ambient-sensor](examples/open-ambient-sensor/expected-check.json) | 29 | 14 | 15 | 0 | 0 | 0 | 0 | 5 |
 | [MLAB DRV10987V01](examples/mlab-drv10987v01/expected-check.json) (BLDC motor driver) | 20 | 8 | 10 | 0 | 2 | 18 | 4 | 10 |
+| [Peripheral load switch](examples/peripheral-load-switch/expected-check.json) (all SMD, in the starting frame) | 6 | 4 | 1 | 1 | 0 | 5 | 1 | 8 (1 blocking) |
 
 These are not verdicts on the projects: they show what AtomX asks before ordering each board as published.
 
@@ -159,7 +183,7 @@ These are not verdicts on the projects: they show what AtomX asks before orderin
   "proposed": "Celle qui est disponible au moment de l’achat" }
 ```
 
-`request_firm_quote` takes the `check_id`, your answers and your consent, and returns an id such as `AQ-20261202-P3RGGMUF4G` to follow with `order_status`. Reasons and questions are in French for now; the pre-order checks and the bring-up plan are also in English.
+`quote` with `request_firm: true` takes the `check_id`, your answers and your consent, and returns an id such as `AQ-20261202-P3RGGMUF4G` to follow with `track`. Reasons, questions, pre-order checks and the bring-up plan are in English.
 
 </details>
 
@@ -167,12 +191,25 @@ These are not verdicts on the projects: they show what AtomX asks before orderin
 
 You need Node.js 22.13 or newer, and [KiCad](https://www.kicad.org/download/) 8, 9 or 10, which brings `kicad-cli`. Without KiCad, the server still answers, reads the board facts from the `.kicad_pcb` and tells you where to get KiCad.
 
+The `npx` lines work once `atomx-mcp` is published on npm (not yet). Until then, use the hosted server below.
+
 <details open>
 <summary><b>Claude Code</b></summary>
 
 ```bash
-claude mcp add --transport stdio atomx -- npx -y atomx-mcp
+claude mcp add atomx -- npx -y atomx-mcp
 ```
+
+The hosted server: `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp`
+
+</details>
+
+<details>
+<summary><b>Cursor</b></summary>
+
+[<img src="https://cursor.com/deeplink/mcp-install-dark.svg" alt="Add to Cursor" height="32">](cursor://anysphere.cursor-deeplink/mcp/install?name=atomx&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImF0b214LW1jcCJdfQ%3D%3D)
+
+The button opens `cursor://anysphere.cursor-deeplink/mcp/install?name=atomx&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImF0b214LW1jcCJdfQ%3D%3D`. Its `config` is the base64 of `{"command":"npx","args":["-y","atomx-mcp"]}`. For the hosted server: [Add atomx-hosted to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=atomx-hosted&config=eyJ1cmwiOiJodHRwczovL21jcC5nZXRhdG9teC5jb20vbWNwIn0%3D) (`{"url":"https://mcp.getatomx.com/mcp"}`). Or add the JSON entry below to `~/.cursor/mcp.json`.
 
 </details>
 
@@ -212,12 +249,18 @@ code --add-mcp '{"name":"atomx","type":"stdio","command":"npx","args":["-y","ato
 </details>
 
 <details>
-<summary><b>Cursor, Claude Desktop, Devin Desktop and other clients</b></summary>
+<summary><b>Claude Desktop, Devin Desktop and other clients</b></summary>
 
 Add this entry to the client's MCP configuration file (Cursor: `~/.cursor/mcp.json`; Claude Desktop: `claude_desktop_config.json`; Devin Desktop, formerly Windsurf: `~/.config/devin/mcp_config.json`):
 
 ```json
 { "mcpServers": { "atomx": { "command": "npx", "args": ["-y", "atomx-mcp"] } } }
+```
+
+A client that speaks Streamable HTTP can use the hosted server instead:
+
+```json
+{ "mcpServers": { "atomx": { "url": "https://mcp.getatomx.com/mcp" } } }
 ```
 
 </details>
@@ -238,13 +281,14 @@ The pre-order checks use [kicad-happy](https://github.com/aklofas/kicad-happy) (
 
 **Skills.** [`skills/atomx/`](skills/atomx/SKILL.md) tells any agent how to read a check, report it and request a quote. [`skills/text-to-cad/atomx/`](skills/text-to-cad/atomx/SKILL.md) is the same skill for [text-to-cad](https://github.com/earthtojake/text-to-cad), with its `cad` tool.
 
-**Update and remove.** `atomx-mcp@0.3.0` pins a version; `atomx-mcp@latest` takes the newest each time the client starts it. To remove AtomX, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`. More in [docs/install.md](docs/install.md).
+**Update and remove.** `atomx-mcp@0.4.0` pins a version; `atomx-mcp@latest` takes the newest each time the client starts it. To remove AtomX, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`. More in [docs/install.md](docs/install.md).
 
 ### Settings
 
 | Variable | Use |
 | --- | --- |
 | `ATOMX_API_URL` | The AtomX service (default `https://app.getatomx.com`) |
+| `ATOMX_API_KEY` | Optional API key: `atx_live_…` raises the limits, `atx_test_…` uses the sandbox ([HTTP API](docs/api.md)) |
 | `ATOMX_DATA_DIR` | Where the checks made on this machine are kept (default `~/.atomx`) |
 | `ATOMX_KICAD_CLI` | Path to `kicad-cli` when KiCad is not in a standard place |
 | `ATOMX_KICAD_HAPPY_DIR`, `ATOMX_IBOM_DIR` | The optional tools, when not in `~/.atomx/vendor` |
@@ -256,18 +300,21 @@ If you are an AI agent reading this repository, this section is for you. The sho
 
 ```yaml
 name: atomx
-what: checks a KiCad board, quotes it and orders assembled boards from a factory; it does not design boards
-install: npx -y atomx-mcp                  # MCP server over stdio, runs on the user's machine
+what: checks a KiCad board and prices it from each factory's formula; orders are recorded in the sandbox only for now, never paid; it does not design boards
+install: claude mcp add atomx -- npx -y atomx-mcp   # MCP server over stdio, on the user's machine (once published on npm)
 hosted: https://mcp.getatomx.com/mcp       # Streamable HTTP, public GitHub projects only
+http_api: https://app.getatomx.com/specs/openapi.yaml   # no key needed; atx_test_ keys use the sandbox
+docs: https://app.getatomx.com/docs
 tools:
-  check_manufacturability: reads a KiCad project (local folder or GitHub link); sends nothing
-  estimate_price: price per factory from that factory's grid; no grid means no price
-  request_firm_quote: firm price and date within 24 business hours; needs the user's consent to send files
-  place_order: records the user's intent for an accepted quote; never charges
-  order_status: where a request or an order is
+  check: reads a KiCad project (local folder or GitHub link); the local server sends nothing, the hosted server reads the project on AtomX's server
+  quote: price per factory from that factory's formula, with its firmness (guaranteed at once inside the frame, to_confirm within 24 hours outside it, estimate while no frame is signed); with request_firm and the user's consent, sends the firm request
+  order: records the order of a quoted board; the user approves it on its link; never charges
+  track: where a request or an order is
+deprecated_aliases: check_manufacturability, estimate_price, request_firm_quote, place_order, order_status   # until 0.5.0
 machine_readable:
   - llms.txt
   - packages/mcp/server.json
+  - specs/openapi.yaml
   - specs/schemas/*.schema.json
   - skills/atomx/SKILL.md
   - examples/*/expected-check.json
@@ -275,12 +322,12 @@ machine_readable:
 
 **Rules.**
 
-1. Run `check_manufacturability` first. Show the user the red and orange lines with their reasons, and the questions with their proposed answers.
+1. Run `check` first. Show the user the red and orange lines with their reasons, and the questions with their proposed answers.
 2. Never invent a part number. A part AtomX cannot prove comes back as a question with a proposed answer: ask the user.
 3. Ask the user before sending files for a firm quote, and before placing an order.
-4. You can prepare an order; a person approves it. `place_order` never charges.
-5. A `null` value is unknown, never zero.
-6. Some countries and parties are excluded by sanctions, and defense-controlled boards are built in the EU only.
+4. You can prepare an order; the user approves it. `order` never charges.
+5. A `null` value is unknown, never zero. An `estimate` is held by nobody: say so to the user.
+6. Some countries and parties are excluded by sanctions. No defense-controlled board is accepted today.
 
 ## For factories
 
@@ -288,45 +335,52 @@ AtomX makes a factory orderable by AI agents without exposing its prices. The [s
 
 - **The factory keeps its price.** A quote is the factory's own formula applied to a board. AtomX compares regions, not neighbouring factories, and runs no bidding.
 - **The formula never leaves its host.** The host evaluates it and returns a price; no call returns a coefficient. The format is public, so a factory can host its own formula and answer the four calls itself.
-- **Orders arrive complete.** Ready-to-build files (Gerber and drill files, the BOM with part numbers, placement with corrected rotations, the bring-up plan) and an exact expected total. A person approves every order.
-- **The track record is counted, not declared.** On-time deliveries are counted from the orders the host carried.
+- **Orders arrive complete.** Ready-to-build files (Gerber and drill files, the BOM with part numbers, placement with corrected rotations, the bring-up plan) and an exact expected total. The user approves every order.
+- **Two modes.** On your own quote link, you sell: your customers pay your price with nothing added, and AtomX takes nothing. On the network, AtomX sells: the customer pays your full price plus AtomX's margin of 15 %, in one total; AtomX takes no commission from you.
+- **The proven status is computed, not declared.** `connected`, `price_proven` (your formula found your real price on a control board it had not seen), `order_proven`, `on_time_proven` or `held_back`, from the quotes and orders the host carried.
+- **Two levels of firmness.** Inside the frame you accept in writing, your price is firm at once. Outside it, you confirm the slot and the date within 24 calendar hours, on the page of the request; if you do not answer, another factory is proposed.
 
-Today no factory formula is connected, and a person at AtomX types every price. If you run an SMT line and want your price to be quotable by agents, [open an issue](https://github.com/orpheo28/atomx/issues/new). More in [docs/factories.md](docs/factories.md).
+Today no factory has accepted its frame in writing: every price is an `estimate`, and no person at AtomX types a price. If you run an SMT line and want your price to be quotable by agents, [open a "Connect a factory" issue](https://github.com/orpheo28/atomx/issues/new/choose). More in [docs/factories.md](docs/factories.md).
 
 ## The specification
 
-[`specs/atomx-spec.md`](specs/atomx-spec.md), version 0.1, a draft of 8 Dec. 2026: how an electronics factory becomes orderable by an AI agent.
+[`specs/atomx-spec.md`](specs/atomx-spec.md), version 0.1, a draft of 8 Dec. 2026: how an electronics factory becomes orderable by an AI agent. Changes: [`specs/CHANGELOG.md`](specs/CHANGELOG.md).
 
 | Object | What it holds | Schema |
 | --- | --- | --- |
-| **Factory** | A public record (processes, capabilities, inspection, frame, lead time, track record, endpoint) and a private part that is never returned (formula, free weeks, stock) | [`factory.schema.json`](specs/schemas/factory.schema.json) |
-| **Quote** | One board, one quantity, one factory, one delivery country: an exact total that stays the same until `valid_until` | [`quote.schema.json`](specs/schemas/quote.schema.json) |
+| **Factory** | A public record (processes, capabilities, inspection, frame, channels, lead time, proven status, endpoint) and a private part that is never returned (formula, free weeks, stock) | [`factory.schema.json`](specs/schemas/factory.schema.json) |
+| **Quote** | One board, one quantity, one factory or region, one delivery country, one channel: a total, its six categories, and its firmness (`guaranteed`, `to_confirm`, `estimate`). A guaranteed total stays the same until `valid_until`; unknown values are listed in `unknown` | [`quote.schema.json`](specs/schemas/quote.schema.json) |
 | **Order** | An accepted quote with its expected total. It is refused if the total has changed, and the same idempotency key never creates two orders | [`order.schema.json`](specs/schemas/order.schema.json) |
 
-Formula format: [`formula.schema.json`](specs/schemas/formula.schema.json). Examples with fictional values: [`specs/examples/`](specs/examples/). The public price frame and quote terms: [`frame.json`](specs/frame.json) and [`quote-terms.md`](specs/quote-terms.md).
+The HTTP API the AtomX service serves today: [`openapi.yaml`](specs/openapi.yaml) ([docs/api.md](docs/api.md)). Formula format: [`formula.schema.json`](specs/schemas/formula.schema.json). Examples with fictional values, each validated against its schema by the tests: [`specs/examples/`](specs/examples/). The public price frame and quote terms: [`frame.json`](specs/frame.json) and [`quote-terms.md`](specs/quote-terms.md).
 
-## Add an "Order this board" button to your project
+## Add a "Check this board" button to your project
 
 If your open hardware project is on GitHub, [app.getatomx.com/lien](https://app.getatomx.com/lien) makes a button for its README. It opens the quote page with your repository already read, and keeps your identifier with the request:
 
 ```markdown
-[![Commander cette carte avec AtomX](https://app.getatomx.com/commander-avec-atomx.svg)](https://app.getatomx.com/?github=<your-repository-link>&ref=<your-id>)
+[![Check this board with AtomX](https://app.getatomx.com/commander-avec-atomx.svg)](https://app.getatomx.com/?github=<your-repository-link>&ref=<your-id>)
 ```
-
-The button's label is in French for now.
 
 ## Roadmap
 
+What comes next, in order and without dates: [ROADMAP.md](ROADMAP.md). What changed: [CHANGELOG.md](CHANGELOG.md).
+
 - [x] The check on your machine (MCP over stdio) and in the browser
 - [x] A hosted MCP server for public GitHub projects
-- [x] A firm quote within 24 business hours; orders recorded and confirmed by a person
-- [x] The "Order this board" button for open hardware READMEs
-- [x] Specification 0.1 (draft): three objects, four calls, the formula format
-- [ ] The first factory formula hosted, and an automatic price inside the frame (SMD only, 2 to 4 layers, up to 100 boards, at most 60 different parts)
-- [ ] The changes that lower the price or the lead time, returned with each quote
-- [ ] Approval by link and payment, for an exact total
-- [ ] Steps entered by the factory, and a public on-time record per factory
-- [ ] A public registry of factories
+- [x] A price from the factory's formula at once; a firm request recorded with consent; orders recorded in a sandbox
+- [x] An HTTP API with an optional key, limits and a sandbox ([openapi.yaml](specs/openapi.yaml))
+- [x] The "Check this board" button for open hardware READMEs
+- [x] Specification 0.1 (draft): three objects, four calls, the formula format, two levels of firmness, two modes, the proven status
+- [x] The MCP tools named after the four calls (0.4.0)
+- [ ] The first factory frame accepted in writing, and a guaranteed price inside it (SMD only, 2 to 4 layers, up to 100 boards, at most 60 different parts, all parts in stock)
+- [x] Shipping and duties to France and the United States, as estimates with their source when one exists
+- [x] A quantity break returned with a quote, and a part the factory stocks when the parts' stock is read (`suggested_changes`)
+- [ ] The other changes that lower the price or the lead time (one side, fewer different parts, the finish, the panel)
+- [x] Approval by link, in the sandbox: one link per order, approved by the user, never by an agent
+- [x] A public registry of factories, with the proven status computed by code (`/usines`, `/api/v1/factories`)
+- [ ] Payment, for an exact total
+- [ ] Steps entered by the factory
 - [ ] Specification 0.2: customs, compliance, traceability
 - [ ] Mechanical parts
 
@@ -339,11 +393,13 @@ The button's label is in French for now.
 │   └── check/       AtomX Check: KiCad reading, BOM statuses and questions, DRC and ERC,
 │                    pre-order checks, bring-up plan, files per factory with verified rotations
 ├── skills/          the AtomX skill, and its version for text-to-cad
-├── specs/           specification 0.1 (draft), JSON Schemas, the public frame and quote terms
-├── examples/        three public projects and their recorded check
-├── docs/            install, check, quote, order, factories, privacy
+├── specs/           specification 0.1 (draft), JSON Schemas, openapi.yaml, the public frame and quote terms
+├── examples/        four public projects and their recorded check
+├── docs/            get started, check, quote, order, HTTP API, factories, privacy
 ├── assets/          the pictures of this README
 ├── llms.txt         this repository, summarised for language models
+├── CHANGELOG.md     what changed in each version
+├── ROADMAP.md       what comes next, without dates
 └── MANIFESTO.md     why we build AtomX
 ```
 
@@ -351,7 +407,7 @@ Not in this repository: the AtomX service itself (the factories' prices and grid
 
 ## What is free
 
-The MCP server, the check, the skills, the specification and the factory rules are open source (MIT) and free, and they stay free for factories too. You pay only when you order boards, at one price that includes the bare board, parts, assembly, stencil, optical inspection, shipping and duties, excluding VAT. No distributor price or stock is shown; the price you see is AtomX's.
+The MCP server, the check, the skills, the specification and the factory rules are open source (MIT) and free, and they stay free for factories too. Checking and quoting are free. You will pay only when you order boards, at one total: what it includes is said by each firm quote, shipping and duties are estimates or unknown, duties are in it only when the customs classification is sure, and VAT is excluded. Payment does not exist yet. On a factory's own link, that total is the factory's price; on the AtomX network, it includes AtomX's margin. No distributor price or stock is shown.
 
 ## FAQ
 
@@ -365,7 +421,7 @@ No. Design with whatever you like. AtomX starts once the board is drawn.
 <details>
 <summary><b>Is AtomX a factory?</b></summary>
 
-No. AtomX owns no factory. It has boards made by factories in Europe, Asia and the US, and answers for the order.
+No. AtomX owns no factory. It is to have boards made by the factories connected to it, and to answer for the order. Which ones are connected on a given day: [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories)).
 
 </details>
 
@@ -379,14 +435,14 @@ You can, and JLCPCB is one of the factories AtomX can use. AtomX helps when you 
 <details>
 <summary><b>Can my agent order without me?</b></summary>
 
-No. An agent can prepare an order; a person approves it, and nothing is charged or made until AtomX confirms with you.
+No. An agent can prepare an order; the user approves its exact total, and nothing is charged or made before that. Today the service is a sandbox: no order is paid.
 
 </details>
 
 <details>
 <summary><b>Where do my files go?</b></summary>
 
-Nowhere, for a check. For a firm quote, they go to AtomX and then only to the factories selected for your order, under NDA, and only with your consent. AtomX keeps them 30 days, then deletes them, unless a quote or an order on them is in progress.
+Nowhere, for a check made by the local server (the hosted server and the browser read the project on AtomX's server, in Europe). For a firm quote, they go to AtomX and then only to the factories selected for your request, one at a time, and only with your consent. No factory has signed a confidentiality agreement yet. AtomX keeps them 30 days, then deletes them, unless a quote or an order on them is in progress.
 
 </details>
 

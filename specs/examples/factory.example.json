@@ -1,7 +1,7 @@
 {
   "_meta": {
     "fictional": true,
-    "note": "Example values only. This factory does not exist; no amount here comes from a real factory."
+    "note": "Example values only. This factory does not exist; no amount, gap or margin here comes from a real factory or implies a rate."
   },
   "id": "example-assembly",
   "name": "Example Assembly",
@@ -51,6 +51,7 @@
   "frame": {
     "accepted_in_writing": true,
     "accepted_at": "2026-12-01",
+    "tolerance_pct": 5,
     "technology": "smd_only",
     "copper_layers": {
       "min": 2,
@@ -64,16 +65,34 @@
       "BGA"
     ],
     "parts_in_stock_at": "any_authorized_distributor",
-    "price_validity_days": 7
+    "price_validity_days": 3
   },
+  "channels": [
+    "factory_link",
+    "network"
+  ],
   "typical_lead_time_days": 10,
-  "track_record": {
-    "orders_delivered": null,
-    "on_time_share": null,
-    "since": null
+  "proven_status": {
+    "level": "price_proven",
+    "evidence": {
+      "control_gap_pct": 2.0,
+      "control_checked_at": "2026-12-02",
+      "orders_delivered": null,
+      "orders_on_time": null,
+      "on_time_share": null,
+      "period": null
+    },
+    "held_back_reason": null,
+    "computed_at": "2026-12-09T08:00:00+01:00"
   },
   "quote_url": "https://app.getatomx.com/f/example-assembly",
   "endpoint": "https://app.getatomx.com/v1",
+  "unknown": [
+    {
+      "field": "inspection.electrical_test",
+      "reason": "Not stated by the factory in its grid."
+    }
+  ],
   "spec_version": "0.1-draft",
-  "updated_at": "2026-12-08T12:00:00+01:00"
+  "updated_at": "2026-12-09T08:00:00+01:00"
 }

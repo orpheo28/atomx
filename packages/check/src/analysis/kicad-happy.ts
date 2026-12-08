@@ -130,8 +130,8 @@ export async function runKicadHappy(opts: { sch: string | null; pcb: string | nu
   const k = opts.install === undefined ? findKicadHappy() : opts.install;
   const t0 = Date.now();
   const empty: KicadHappyOutput = { ran: false, commit: k?.commit ?? null, ms: 0, schematic: null, pcb: null, gate: null, errors: [] };
-  if (!k) return { ...empty, errors: ['kicad-happy ou Python 3.10+ n’est pas installé là où tourne ce service : contrôles avant commande non faits.'] };
-  if (!opts.sch) return { ...empty, errors: ['Pas de schéma KiCad 6 à 10 : kicad-happy n’a pas été lancé.'] };
+  if (!k) return { ...empty, errors: ['kicad-happy or Python 3.10+ is not installed where this service runs: pre-order checks not done.'] };
+  if (!opts.sch) return { ...empty, errors: ['No KiCad 6 to 10 schematic: kicad-happy was not run.'] };
   return oneAtATime(async () => {
     const dir = resolve(opts.outDir);
     mkdirSync(dir, { recursive: true });
@@ -139,11 +139,11 @@ export async function runKicadHappy(opts: { sch: string | null; pcb: string | nu
     const step = async (label: string, script: string, args: string[], file: string) => {
       const r = await runPython(k, script, args, dir);
       const j = readJson(join(dir, file));
-      if (r.timedOut) out.errors.push(`kicad-happy (${label}) a dépassé ${TIMEOUT_MS / 1000} s : arrêté, résultats absents.`);
-      else if (!j) out.errors.push(`kicad-happy (${label}) a échoué${r.code != null ? ` (code ${r.code})` : ''} : ${lastLine(r.stderr) || 'aucun message'}.`);
+      if (r.timedOut) out.errors.push(`kicad-happy (${label}) went over ${TIMEOUT_MS / 1000} s: stopped, no results.`);
+      else if (!j) out.errors.push(`kicad-happy (${label}) failed${r.code != null ? ` (code ${r.code})` : ''}: ${lastLine(r.stderr) || 'no message'}.`);
       return r.timedOut ? null : j;
     };
-    out.schematic = await step('schéma', 'analyze_schematic.py', [resolve(opts.sch!), '--output', 'schematic.json'], 'schematic.json');
+    out.schematic = await step('schematic', 'analyze_schematic.py', [resolve(opts.sch!), '--output', 'schematic.json'], 'schematic.json');
     if (opts.pcb) out.pcb = await step('carte', 'analyze_pcb.py', [resolve(opts.pcb), '--output', 'pcb.json'], 'pcb.json');
     if (out.schematic && out.pcb) out.gate = await step('porte avant commande', 'fab_release_gate.py', ['--schematic', 'schematic.json', '--pcb', 'pcb.json', '--output', 'gate.json'], 'gate.json');
     out.ms = Date.now() - t0;

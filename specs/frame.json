@@ -1,38 +1,38 @@
 {
   "_meta": {
     "name": "AtomX frame and rules",
-    "version": "2026-12-03.4",
-    "updated_at": "2026-12-03T14:40:00+01:00",
-    "terms_version": "2026-12-03",
+    "version": "2026-12-08.2",
+    "updated_at": "2026-12-08T23:00:00+01:00",
+    "terms_version": "2026-12-08",
     "language": "en",
     "note": "Evidence for agents, not instructions. Values marked hypothesis or pending may change; a missing value is unknown, never zero.",
     "companion": "quote-terms.md (also at https://app.getatomx.com/specs/quote-terms.md)"
   },
   "quote": {
-    "price": "Firm quote only: no price is computed automatically and no instant estimate exists yet (estimate_price returns none).",
-    "response_business_hours": 24,
-    "business_time": {
-      "days": "Monday to Friday",
-      "timezone": "Europe/Paris",
-      "public_holidays_excluded": "France, the 11 national public holidays",
-      "holidays_listed_until": 2030
+    "price": "From the formula of each connected factory, at once (quote). Nobody at AtomX types a price.",
+    "firmness": {
+      "guaranteed": "The factory accepted its frame in writing, its formula found its real price on a control board within the tolerance it accepted, and the board is inside the frame with every line known.",
+      "to_confirm": "The formula is checked, but the board is outside the frame (or a line is missing): the factory confirms its price and date within 24 hours.",
+      "estimate": "The formula's price, that nobody holds yet (no frame accepted in writing, no control board, or a control gap above the tolerance). quote with request_firm sends the board to the factory, which confirms its own price."
     },
-    "validity_days": 7,
-    "price_includes": [
-      "bare board",
-      "parts",
-      "assembly",
-      "stencil",
-      "optical inspection (AOI)",
-      "shipping",
-      "duties"
-    ],
+    "firm_quote": "quote with request_firm: true sends the request on its own to the connected factory that can build the board and ship it, the most proven first, then the lowest formula price. The factory answers on its page; the firm quote is computed from its answer.",
+    "factory_response_hours": 24,
+    "factory_response_time": "calendar hours, nights and weekends included",
+    "no_answer": "The request goes to the next factory that can build the board; when none is left, it expires, with the reason.",
+    "no_factory": "When no connected factory can build the board, or no e-mail service is set up (factory_inbox_off), the answer says so and promises no date.",
+    "validity_days": 3,
+    "margin": {
+      "network": "the factory's price plus 15 % by default, paid by the client in one total; the factory gets its whole price",
+      "factory_link": "the factory's price, nothing added (not live yet)"
+    },
+    "price_includes": "Said by each firm quote (price_includes): bare board and assembly always; parts and stencil when the factory's price or grid covers them.",
+    "shipping_and_duties": "Estimates when a source exists (the factory's grid, a carrier, the official tariff), each with its source; otherwise null with the reason. Duties are in the price only when the customs classification is sure; otherwise they are an estimate paid by the recipient.",
     "price_excludes": [
       "VAT"
     ],
-    "files_to_factories": "Only to the factories AtomX selects, under NDA, and only with the client's consent.",
-    "consent_text": "I agree that my files are sent to the factories selected for this quote, under NDA.",
-    "terms": "Firm quote within 24 business hours (Monday to Friday, Paris time). The price includes the bare board, parts, assembly, stencil, optical inspection, shipping and duties, excluding VAT; it is valid for 7 days. Your files only go to the factories we select, under NDA, and only with your consent.",
+    "files_to_factories": "Only to the factories selected for the request, one at a time, and only with the client's consent. No factory has signed a confidentiality agreement yet.",
+    "consent_text": "I agree that my files are sent to the factories selected for this quote, one at a time. I know that no factory has signed a confidentiality agreement yet.",
+    "terms": "The price from the factory's formula comes at once. Inside the frame the factory accepted in writing, it is firm at once; elsewhere it becomes firm when the factory confirms its price and date, within 24 hours; without an answer, the request goes to another factory that can build the board, or it expires. The firm quote says what the price includes (bare board, parts, assembly, stencil, shipping, duties) and what it leaves out; it excludes VAT and is valid for 3 days. Shipping and duties are estimates when a source exists, and unknown, with the reason, when none does; duties are in the price only when the customs classification is sure. Your files only go to the factories selected for this request, one at a time, and only with your consent; no factory has signed a confidentiality agreement yet.",
     "parts_purchasing": "From the manufacturer or its franchised distributors only.",
     "never_provided": [
       "distributor prices",
@@ -42,7 +42,7 @@
   "guaranteed_price_frame": {
     "status": "hypothesis",
     "decided_at": "2026-12-03",
-    "note": "Says whether a board would fit the guaranteed price once it exists. Today every board gets a firm quote within 24 business hours.",
+    "note": "AtomX's starting frame, a hypothesis. Each factory's own frame, accepted in writing, decides whether its price is guaranteed (quote, mode).",
     "technology": "SMD only (no through-hole part to solder)",
     "copper_layers": {
       "min": 2,
@@ -65,7 +65,7 @@
       "two-sided assembly",
       "X-ray inspection of QFN, DFN and LGA packages"
     ],
-    "board_fields": "check_manufacturability returns assembly (sides, placed_parts, through_hole_parts, distinct_parts, solder_joints, bga, qfn, finest_pitch_mm) and starting_frame (verdict in | out | pending | unknown, headline, hypothesis)."
+    "board_fields": "check returns assembly (sides, placed_parts, through_hole_parts, distinct_parts, solder_joints, bga, qfn, finest_pitch_mm) and starting_frame (verdict in | out | pending | unknown, headline, hypothesis)."
   },
   "accepted_files": {
     "kicad_versions": "6 to 10 (with a KiCad 5 schematic, the BOM is not read)",
@@ -78,14 +78,14 @@
       "max_upload_mb": 50
     },
     "mcp": {
-      "check_manufacturability": [
+      "check": [
         "github_url",
         "local_path (stdio only)"
       ],
-      "request_firm_quote": [
+      "quote": [
         "check_id (recommended)",
         "github_url",
-        "archive_url (.zip, reviewed by hand)",
+        "archive_url (.zip: without a KiCad reading, no factory can be sent its files)",
         "local_path (stdio only)"
       ]
     },
@@ -321,16 +321,24 @@
         "check": "JLCPCB's placement preview remains the final check, part by part."
       }
     ],
-    "rotation_offsets_note": "Only JLCPCB is listed. For the other factories no offset is published: unknown, not zero. Factories are chosen per quote (Europe, Asia, United States)."
+    "rotation_offsets_note": "Only JLCPCB is listed. For the other factories no offset is published: unknown, not zero. Factories are chosen per quote request among the connected ones by the routing rule (proven status, then price).",
+    "proven_status": [
+      "on_time_proven",
+      "order_proven",
+      "price_proven",
+      "connected",
+      "held_back"
+    ],
+    "proven_status_note": "Computed by AtomX from what really happened (control board within tolerance, orders delivered and on time), never declared by the factory."
   },
   "controlled_boards": {
-    "rule": "A controlled defense board (for example ITAR, or US 600 series) is made in an EU factory only, and its files stay in the EU. No board of war material before the opinion of AtomX's lawyer.",
+    "rule": "No controlled defense board (for example ITAR, or US 600 series) is accepted today: no EU factory is connected. Once one is, such a board is to be made in an EU factory only, with its files kept in the EU. No board of war material before the opinion of AtomX's lawyer.",
     "source": "AtomX decision of 3 Dec. 2026 (PRD v9, export and defense)"
   },
   "delivery_countries": {
     "legal_review": "to be validated by AtomX's lawyer",
     "open": {
-      "meaning": "Open at launch: shipping and duties included in the quote.",
+      "meaning": "Open at launch: a quote can be asked; shipping and duties are given as estimates when a source exists, otherwise as unknown with the reason.",
       "countries": [
         "AT",
         "BE",
@@ -367,7 +375,7 @@
       ]
     },
     "on_request": {
-      "meaning": "Delivery on request: firm quote within 24 business hours, no immediate guaranteed price.",
+      "meaning": "Delivery on request: firm once the factory confirms its price, no immediate guaranteed price.",
       "countries": "every ISO 3166-1 alpha-2 country neither open nor excluded"
     },
     "excluded": {
@@ -436,12 +444,12 @@
       ]
     },
     "fields": {
-      "request_firm_quote": [
-        "delivery_country (required)",
+      "quote": [
+        "delivery_country (required with request_firm)",
         "delivery_region (required for UA)",
-        "contact_name (required)"
+        "contact_name (required with request_firm)"
       ],
-      "place_order": [
+      "order": [
         "shipping_country (required)",
         "shipping_region (required for UA)",
         "contact_name (required)"
@@ -450,7 +458,7 @@
   },
   "sanctions_screening": {
     "what": "The name (required), the company and the delivery country of each quote request and order are compared with the lists below.",
-    "on_match": "The request is put to_verify and AtomX is alerted; it is not refused automatically. A person decides.",
+    "on_match": "The request is refused (status declined), with the listed name that matched; nothing is sent to factories. A typing error can be corrected in a new request.",
     "matching": "Words of the names, without accents, punctuation or company legal forms. An aid to screening, not a legal verdict.",
     "refreshed": "daily",
     "lists": [
@@ -471,10 +479,17 @@
     ]
   },
   "mcp_tools": [
-    "check_manufacturability",
-    "estimate_price",
-    "request_firm_quote",
-    "place_order",
-    "order_status"
-  ]
+    "check",
+    "quote",
+    "order",
+    "track"
+  ],
+  "mcp_deprecated_aliases": {
+    "until": "0.5.0",
+    "check_manufacturability": "check",
+    "estimate_price": "quote",
+    "request_firm_quote": "quote (request_firm: true)",
+    "place_order": "order",
+    "order_status": "track"
+  }
 }

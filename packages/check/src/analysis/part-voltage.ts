@@ -8,7 +8,7 @@
 export interface PartVoltage {
   volts: number;
   family: string;
-  /** The rule, in French. */
+  /** The rule, the original French text. */
   rule: string;
   /** Datasheet and table. */
   source: string;

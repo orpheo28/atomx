@@ -1,4 +1,4 @@
-// Runs `check_manufacturability` on the example projects (public repositories, pinned commits) through the MCP server
+// Runs `check` on the example projects (public repositories, pinned commits) through the MCP server
 // as a client starts it, and compares the result with the one recorded in examples/<name>/expected-check.json.
 //
 //   npm run examples              compare (exit 1 on a difference)
@@ -66,10 +66,10 @@ let differ = 0;
 for (const name of dirs) {
   const project = JSON.parse(readFileSync(join(here, name, 'project.json'), 'utf8')) as { github_url: string };
   const t0 = Date.now();
-  let r = (await client.callTool({ name: 'check_manufacturability', arguments: { github_url: project.github_url } }, undefined, { timeout: 600_000 })).structuredContent as Result;
+  let r = (await client.callTool({ name: 'check', arguments: { github_url: project.github_url } }, undefined, { timeout: 600_000 })).structuredContent as Result;
   while (r.status === 'queued' || r.status === 'analyzing') {
     await new Promise((ok) => setTimeout(ok, 2000));
-    r = ((await client.callTool({ name: 'order_status', arguments: { id: r.check_id } })).structuredContent as Result).check_result;
+    r = ((await client.callTool({ name: 'track', arguments: { id: r.check_id } })).structuredContent as Result).check_result;
   }
   const env = r.environment as Result;
   const got = { kicad: env?.kicad?.version ?? null, kicad_happy: env?.kicad_happy?.found ?? false, result: stable(r) };

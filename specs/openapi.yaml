@@ -1,0 +1,1770 @@
+openapi: 3.1.0
+info:
+  title: AtomX service API
+  version: "1"
+  summary: The HTTP API of the AtomX service, as it runs at app.getatomx.com.
+  description: |
+    The routes the AtomX service answers today, read from its code. The local MCP server (`npx atomx-mcp`) calls them;
+    any program can too.
+
+    **This is the host's current API, not yet the API of the AtomX specification.** The specification
+    (`atomx-spec.md`, version 0.1-draft) defines four calls, `check`, `quote`, `order` and `track`. Here is how they map
+    to this API:
+    - `check` is `POST /api/v1/checks` (a public GitHub repository, or the project as a `.zip`) and
+      `GET /api/v1/checks/{id}` (its result, the same as the MCP `check` tool's). With `npx atomx-mcp`, `check` runs on
+      the caller's machine instead, and no file is sent.
+    - `quote` is `POST /api/v1/estimate` (the formula's price at once) and `POST /api/v1/quotes` (a firm request).
+    - `order` is `POST /api/v1/orders` with `quote_id`, `expected_total` and `idempotency_key`: the order of the
+      specification, with its one link (`approval_url`). The user approves it there (`POST /api/commande/{token}`);
+      an agent cannot. With `quote_request_id` instead, the same route is the 0.3 alias `place_order`, kept until
+      0.5.0: it takes the same path, on a quote request once quoted.
+    - `track` is `GET /api/v1/requests/{id}` (any request) and `GET /api/v1/orders/{id}` (an order of the
+      specification).
+    - The registry of factories is `GET /api/v1/factories`.
+
+    The routes are under `/api/v1`, not the specification's `/v1`. `estimate` records one quote per factory
+    (`quotes`), whose `id` is what `order` takes.
+
+    **Nothing is paid.** No payment exists yet: every order stops before payment (`executed` and `charged` are always
+    `false`).
+
+    **Keys.** A key is never required. Without one, every route answers, with lower limits per address, and every
+    request is real. A key goes in `Authorization: Bearer atx_live_…` (live: higher limits) or `Bearer atx_test_…`
+    (sandbox). A sandbox key is free and needs no account: `POST /api/v1/keys` returns one, valid 30 days. Live keys
+    are not self-service. The hosted MCP server (`https://mcp.getatomx.com/mcp`) reads the same header.
+
+    **Sandbox.** With an `atx_test_` key, requests are stored apart from the service's, and the whole path runs:
+    `estimate`, a firm request quoted at once (at the formula's price as if the factory had accepted, or by the
+    "Sandbox factory" with a demonstration amount in `XTS`, the currency code reserved for tests, never a price),
+    `order` on any recorded quote, the approval on its link, and `track`, which then shows the order waiting for the
+    factory (`approved`, `_meta.waiting_for: factory`). Nothing reaches a factory or AtomX, and nothing is ever
+    charged. Every answer carries `"mode": "sandbox"`; without a key or with a live key it carries `"mode": "live"`
+    (`/api/v1/health` excepted). The sandbox and the service never see each other's ids.
+
+    **Limits.** Limits are counted per key, or per address without a key, over a sliding window of one hour by
+    default. Over the limit, the API answers `429` with `Retry-After` in seconds. The other answers carry
+    `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+
+    | Route | Without a key (per address) | With a key (per key) |
+    | --- | --- | --- |
+    | `POST /api/v1/checks` | 12 per hour | 120 per hour |
+    | `POST /api/v1/estimate` | 120 per hour | 1,200 per hour |
+    | `POST /api/v1/quotes` | 10 per hour | 100 per hour |
+    | `POST /api/v1/orders` | 30 per hour | 300 per hour |
+    | `POST /api/commande/{token}` (approval) | 30 per hour | (no key) |
+    | `POST /api/v1/keys` (a sandbox key) | 3 per 24 hours | (no key) |
+    | `GET /api/v1/checks/{id}`, `GET /api/v1/requests/{id}`, `GET /api/v1/orders/{id}`, `GET /api/v1/factories` | 600 per hour | 6,000 per hour |
+
+    **Errors.** Every error has one shape, `{ "error": { "code", "message", "details"? } }`. The codes are listed in
+    the `ErrorCode` schema and in section 6 of `atomx-spec.md`. `outside_frame` is not an error.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://app.getatomx.com
+    description: The AtomX service
+security:
+  - {}
+  - apiKey: []
+tags:
+  - name: check
+    description: The `check` verb, a KiCad project read by the service
+  - name: quote
+    description: The `quote` verb, as an estimate or as a firm request
+  - name: order
+    description: The `order` verb, and the approval on the order's link
+  - name: track
+    description: The `track` verb, by id
+  - name: service
+paths:
+  /api/v1/keys:
+    post:
+      operationId: createSandboxKey
+      tags: [service]
+      summary: A sandbox key, without an account
+      description: |
+        Returns a new sandbox key (`atx_test_…`), shown once: only its hash is kept. No body, no account, nothing
+        about the caller is recorded. Never a live key. Three keys per address per 24 hours; each key expires after
+        30 days. Send it as `Authorization: Bearer atx_test_…` to `/api/v1` or to the hosted MCP server.
+      security:
+        - {}
+      responses:
+        "201":
+          description: The key.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyAnswer"
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/health:
+    get:
+      operationId: health
+      tags: [service]
+      summary: Says that this address is the AtomX service
+      security:
+        - {}
+      responses:
+        "200":
+          description: The AtomX service and the version of this API.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [service, api]
+                properties:
+                  service:
+                    const: atomx
+                  api:
+                    type: integer
+                    const: 1
+              example: { "service": "atomx", "api": 1 }
+  /api/v1/checks:
+    post:
+      operationId: check
+      tags: [check]
+      summary: Checks whether a board is ready to order (a KiCad project read by the service)
+      description: |
+        The `check` verb over HTTP: the same reading as the `check` tool of the hosted MCP server, with the same result.
+        The project is named in one of two ways: a public GitHub repository (`github_url`, as JSON or as a form field),
+        or the KiCad project as one `.zip` sent as the `project` part of a multipart request, for a private repository.
+
+        The answer comes at once, with the status `queued` (`202`, and the check's address in `Location`). The reading
+        takes a few seconds to a few minutes; read the result at `GET /api/v1/checks/{id}` until its status is
+        `checked` or `failed`. No distributor or factory is queried and no price is given.
+
+        An uploaded archive is read in memory: only the KiCad project files in it are extracted into the check's
+        folder, the archive itself is never written, and nothing of it is logged. The files are kept 30 days for the
+        check's page and a firm quote, then deleted (see `privacy.md`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckRequest"
+            example: { "github_url": "https://github.com/OLIMEX/UEXT-CH390/tree/3482be5431e20c475a6c3001b68c04df6a78bc60/HARDWARE/UEXT-CH390_Rev.A" }
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                project:
+                  type: string
+                  format: binary
+                  description: The KiCad project (`.kicad_pro`, `.kicad_pcb`, `.kicad_sch`) as one `.zip`, 50 MB at most.
+                github_url:
+                  type: string
+                  description: Instead of `project`, a public GitHub repository.
+            encoding:
+              project:
+                contentType: application/zip
+      responses:
+        "202":
+          description: The check is recorded and its reading started (status `queued`).
+          headers:
+            Location:
+              description: The address of the result, `/api/v1/checks/{id}`.
+              schema: { type: string }
+            Retry-After: { $ref: "#/components/headers/Retry-After" }
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckResult"
+        "400":
+          description: "`invalid_request`: no project, a link that is not a github.com repository, a file that is not a `.zip`, or a `.zip` that is not a ZIP archive."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { "error": { "code": "invalid_request", "message": "The file is not a ZIP archive: send the KiCad project as one .zip file." } }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/checks/{id}:
+    get:
+      operationId: getCheck
+      tags: [check]
+      summary: The result of a check
+      description: |
+        The result of `check`, field for field the result of the `check` tool of the hosted MCP server (`environment` is
+        always `null` here). While the status is `queued` or `analyzing`, the answer carries `Retry-After`; once it is
+        `checked`, every field is filled; `failed` gives the reason in `error`. A reading cut by a restart of the service
+        is marked `failed` after 15 minutes.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^AC-[0-9]{8}-[A-HJ-NP-Z2-9]{10}$"
+          example: AC-20261208-ABCDEFGHJK
+      responses:
+        "200":
+          description: The check, in its current status.
+          headers:
+            Retry-After: { $ref: "#/components/headers/Retry-After" }
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckResult"
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "404":
+          description: "`unknown_check`: no check has this id (in this mode)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/estimate:
+    post:
+      operationId: estimate
+      tags: [quote]
+      summary: The price from each factory's formula, at once
+      description: |
+        This route receives the board's price variables and its BOM lines only: no file, no reference designator and
+        no project name. It stores nothing.
+
+        When no factory formula can price the board, `status` is `estimate_unavailable` and no price is given. A price
+        that no factory has accepted in writing is an estimate, not a commitment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EstimateRequest"
+      responses:
+        "200":
+          description: One estimate per factory that can price the board, or none.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstimateAnswer"
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/quotes:
+    post:
+      operationId: requestFirmQuote
+      tags: [quote]
+      summary: A firm quote request
+      description: |
+        Records a firm quote request. The project is named in one of three ways: a public GitHub repository
+        (`github_url`, read by the service), a link to an archive (`archive_url`), or a `.zip` sent as the `project`
+        part of a multipart request. Without a key it is real: it goes on its own to the connected factory that can
+        build the board. With an `atx_test_` key it is quoted at once (`status: quoted`, `quote.sandbox: true`) and
+        nothing is sent.
+
+        Files go to factories only with the person's consent, given in `consent_files_to_factories: true`; the service
+        checks it again. The person's consent is recorded word for word and returned in `consent_recorded`.
+
+        A delivery country under sanctions is refused before anything is recorded.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FirmQuoteRequest"
+          multipart/form-data:
+            schema:
+              type: object
+              required: [request]
+              properties:
+                request:
+                  type: string
+                  description: The fields of `FirmQuoteRequest`, as a JSON text.
+                project:
+                  type: string
+                  format: binary
+                  description: The KiCad project as one `.zip`, 50 MB at most.
+            encoding:
+              request:
+                contentType: application/json
+              project:
+                contentType: application/zip
+      responses:
+        "201":
+          description: The quote request is recorded.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FirmQuoteAnswer"
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "403": { $ref: "#/components/responses/CountryExcluded" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ConsentMissing" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/orders:
+    post:
+      operationId: order
+      tags: [order]
+      summary: An order on a quote, approved by the user on its link
+      description: |
+        Records an order on a quote (`quote_id`, from `quotes[].id` of the estimate or a firm quote request once
+        quoted) at the total the user saw (`expected_total`). If the total changed, nothing is recorded
+        (`total_changed`). The same `idempotency_key` returns the first order (`replayed: true`). The order waits for
+        the user's approval on its one link, `approval_url`, valid for 30 days; the agent cannot approve it. It executes
+        nothing and charges nothing: `executed` and `charged` are always `false`. The name, the company and the
+        shipping country are screened against sanctions lists.
+
+        Outside the sandbox, only a firm quote can be ordered: a `guaranteed` quote, or a firm quote request once the
+        factory confirmed it (`quoted`); anything else is refused with `quote_not_firm`. In the sandbox (an `atx_test_`
+        key) any recorded quote can be ordered, at `_meta.orderable_total` (or `quote.price` for a firm request), to
+        try the path; a sandbox quote cannot be ordered outside it.
+
+        With `quote_request_id` instead of `quote_id`, the route is the 0.3 alias `place_order`, kept until 0.5.0: on
+        a quote request once quoted, it records the order at the quoted total, as above (`awaiting_approval`, with
+        `approval_url`); on one without a price, it answers `quote_not_firm` and records nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/OrderRequest"
+                - $ref: "#/components/schemas/LegacyOrderRequest"
+      responses:
+        "201":
+          description: The order is recorded and waits for the user's approval (or, with the 0.3 alias, the order intent is recorded).
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/OrderAnswer"
+                  - $ref: "#/components/schemas/LegacyOrderAnswer"
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "403": { $ref: "#/components/responses/CountryExcluded" }
+        "404":
+          description: "`unknown_quote`: no quote has this id (in this mode)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`total_changed`: the quote's total is not `expected_total`; show the user the new total and order again. `idempotency_conflict`: the `idempotency_key` already has an order on another quote; choose a new key. `quote_declined` (0.3 alias): the quote request was declined."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "410":
+          description: "`quote_expired`: the quote is no longer valid; request a new quote."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`consent_missing`: `consent_files_to_factory` is not `true`. `quote_not_firm`: outside the sandbox the quote is not firm (not `guaranteed`, nor a firm request once quoted), or the quote has no total or price yet (also the 0.3 alias on a request not quoted yet)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/orders/{id}:
+    get:
+      operationId: trackOrder
+      tags: [track]
+      summary: An order of the specification, by id
+      description: The order's status, its approval, its steps and its promised date; `approval_url` while it waits for the user.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^AO-[0-9]{8}-[A-HJ-NP-Z2-9]{10}$"
+          example: AO-20261210-ABCDEFGHJK
+      responses:
+        "200":
+          description: The order.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpecOrder"
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "404":
+          description: "`unknown_order`: no order has this id (in this mode)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/factories:
+    get:
+      operationId: factories
+      tags: [service]
+      summary: The public registry of the connected factories
+      description: |
+        One public record per connected factory, built from its formula by code: never the formula itself, a price, a
+        contact or the stock. A factory is named only with its written agreement; otherwise its region only. Its
+        proven status is computed by AtomX from the control board and the delivered orders.
+      responses:
+        "200":
+          description: The registry.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FactoriesAnswer"
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/commande/{token}:
+    post:
+      operationId: approveOrder
+      tags: [order]
+      summary: The user approves an order on its link
+      description: |
+        The page of `approval_url` calls this route when the user approves. The token is the last part of
+        `approval_url` and the only key: an agent that has it is given it to pass on to the user, not to approve. The
+        consent is the text the page shows, sent back word for word; it is recorded with the approval. The approver's
+        name is screened against sanctions lists: a match refuses the order (`status: refused`). An order made with an
+        `atx_test_` key is approved in the sandbox, where payment is skipped: it then waits for the factory, which no
+        sandbox order reaches. Limited per address like `POST /api/v1/orders`, without a key; every answer carries
+        `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+      security:
+        - {}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalRequest"
+      responses:
+        "200":
+          description: The order after the approval (approved, or refused by the screening). Approving twice returns the first approval.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalAnswer"
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404":
+          description: "`unknown_order`: the link is wrong."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`invalid_request`: the order no longer waits for approval (cancelled or refused)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "410":
+          description: "`quote_expired`: the link or the quote has expired; order again."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`approval_missing`: no name, or the consent is not ticked or not the text shown."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/v1/requests/{id}:
+    get:
+      operationId: track
+      tags: [track]
+      summary: The status of a check, a quote request or an order intent
+      description: The id is the only key to a request. Checks start with `AC-`, quote requests with `AQ-`, orders with `AO-`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^A[CQO]-[0-9]{8}-[A-HJ-NP-Z2-9]{10}$"
+          example: AQ-20261210-ABCDEFGHJK
+      responses:
+        "200":
+          description: The request, its status, what it is linked to, and its history.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusAnswer"
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "404":
+          description: "`unknown_request`: no request has this id (in this mode)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: "atx_live_<32 letters or digits> or atx_test_<32 letters or digits>"
+      description: Optional. A live key raises the limits; a sandbox key (`atx_test_`) selects the sandbox.
+  headers:
+    X-RateLimit-Limit:
+      description: Calls allowed in the window, for this key or address.
+      schema: { type: integer }
+    X-RateLimit-Remaining:
+      description: Calls left in the window.
+      schema: { type: integer }
+    Retry-After:
+      description: Seconds to wait before the next call.
+      schema: { type: integer, minimum: 1 }
+  responses:
+    InvalidRequest:
+      description: "`invalid_request`: the body is unreadable, or a field is missing or invalid. The message names it."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { "error": { "code": "invalid_request", "message": "quantity: a whole number from 1 to 100,000." } }
+    InvalidApiKey:
+      description: "`invalid_api_key`: an Authorization header that is not a known, active AtomX key. Call without the header, or with a valid key."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    CountryExcluded:
+      description: "`country_excluded`: the delivery country, or the party, is refused; nothing is recorded, and the files of the project are deleted."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    PayloadTooLarge:
+      description: "`payload_too_large`: the project is over 50 MB."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ConsentMissing:
+      description: "`consent_missing`: files would go to a factory without the person's consent; nothing is recorded."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: "`rate_limited`: too many calls for this key or address."
+      headers:
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error:
+              code: rate_limited
+              message: "Too many calls: 120 per 60 minutes. Retry after 1520 s, or use an API key."
+              details: { "retry_after_s": 1520, "limit": 120, "window_s": 3600 }
+    InternalError:
+      description: "`internal_error`: an error at AtomX. Nothing was recorded twice; retry later."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Mode:
+      type: string
+      enum: [live, sandbox]
+      description: "`sandbox` with an `atx_test_` key; `live` otherwise."
+    ErrorCode:
+      type: string
+      description: |
+        The error codes of the service and their HTTP status.
+
+        | Code | Status |
+        | --- | --- |
+        | `invalid_request` | 400 |
+        | `invalid_api_key` | 401 |
+        | `country_excluded` | 403 |
+        | `unknown_check` | 404 |
+        | `unknown_quote` | 404 |
+        | `unknown_request` | 404 |
+        | `unknown_order` | 404 |
+        | `unknown_factory` | 404 |
+        | `check_not_finished` | 409 |
+        | `quote_declined` | 409 |
+        | `total_changed` | 409 |
+        | `idempotency_conflict` | 409 |
+        | `design_changed` | 409 |
+        | `quote_expired` | 410 |
+        | `payload_too_large` | 413 |
+        | `consent_missing` | 422 |
+        | `quote_not_firm` | 422 |
+        | `approval_missing` | 422 |
+        | `rate_limited` | 429 |
+        | `internal_error` | 500 |
+
+        `unknown_check` and `check_not_finished` are returned by the hosted MCP server, not by these routes.
+        `unknown_factory` and `design_changed` are codes of the specification that no route returns yet.
+      enum:
+        - invalid_request
+        - invalid_api_key
+        - country_excluded
+        - unknown_check
+        - unknown_quote
+        - unknown_request
+        - unknown_order
+        - unknown_factory
+        - check_not_finished
+        - quote_declined
+        - total_changed
+        - idempotency_conflict
+        - design_changed
+        - quote_expired
+        - payload_too_large
+        - consent_missing
+        - quote_not_firm
+        - approval_missing
+        - rate_limited
+        - internal_error
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code: { $ref: "#/components/schemas/ErrorCode" }
+            message:
+              type: string
+              description: In English, for the agent or the developer.
+            details:
+              type: object
+              description: "For `rate_limited`: `retry_after_s`, `limit`, `window_s`. For `payload_too_large`: `max_bytes`."
+    CheckRequest:
+      type: object
+      required: [github_url]
+      properties:
+        github_url:
+          type: string
+          maxLength: 500
+          description: "A public github.com repository with the KiCad project; it may point to a folder or a commit, e.g. https://github.com/owner/repo/tree/main/hardware"
+    CheckResult:
+      description: "The result of check: the same fields as the check tool of the hosted MCP server (packages/mcp/src/server.ts), and mode. A null value is unknown, never zero."
+      type: object
+      required: [ check_id, status, web_url, error, source, project, board, bom, drc, erc, pre_order_checks, bringup_plan, fabrication_files_ok, assembly, starting_frame, questions, limits, environment, next_step, mode ]
+      additionalProperties: false
+      properties:
+        check_id: { type: string }
+        status: { type: string, enum: [ queued, analyzing, checked, failed ] }
+        web_url:
+          type: [ string, "null" ]
+          description: The same result on the AtomX quote page
+        error: { type: [ string, "null" ] }
+        source:
+          type: [ object, "null" ]
+          required: [ kind, url, commit, license ]
+          additionalProperties: false
+          properties:
+            kind: { type: string }
+            url: { type: [ string, "null" ] }
+            commit: { type: [ string, "null" ] }
+            license: { type: [ string, "null" ] }
+        project:
+          type: [ object, "null" ]
+          required: [ name, kicad_major, has_schematic ]
+          additionalProperties: false
+          properties:
+            name: { type: string }
+            kicad_major: { type: string }
+            has_schematic: { type: boolean }
+        board:
+          type: [ object, "null" ]
+          required: [ copper_layers, width_mm, height_mm, thickness_mm, components_placed, bottom_side_components, min_track_mm, min_drill_mm, copper_finish ]
+          additionalProperties: false
+          properties:
+            copper_layers: { type: [ number, "null" ] }
+            width_mm: { type: [ number, "null" ] }
+            height_mm: { type: [ number, "null" ] }
+            thickness_mm: { type: [ number, "null" ] }
+            components_placed: { type: [ number, "null" ] }
+            bottom_side_components: { type: [ number, "null" ] }
+            min_track_mm: { type: [ number, "null" ] }
+            min_drill_mm: { type: [ number, "null" ] }
+            copper_finish: { type: [ string, "null" ] }
+        bom:
+          type: [ object, "null" ]
+          required: [ lines, by_status, manufacturer_part_number_share, items ]
+          additionalProperties: false
+          properties:
+            lines: { type: number }
+            by_status:
+              type: object
+              required: [ bad, warn, ok, none ]
+              additionalProperties: false
+              properties:
+                bad: { type: number }
+                warn: { type: number }
+                ok: { type: number }
+                none: { type: number }
+            manufacturer_part_number_share: { type: number }
+            items:
+              type: array
+              items:
+                type: object
+                required: [ status, refs, qty, value, footprint, mpn, manufacturer, reason, proposal ]
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    description: bad = red, to be specified; warn = orange, to check; ok = green, standard part; none = grey, nothing to buy
+                    enum: [ bad, warn, ok, none ]
+                  refs:
+                    type: array
+                    items: { type: string }
+                  qty: { type: number }
+                  value: { type: string }
+                  footprint: { type: string }
+                  mpn: { type: [ string, "null" ] }
+                  manufacturer: { type: [ string, "null" ] }
+                  reason: { type: string }
+                  proposal:
+                    type: [ object, "null" ]
+                    description: "A proposal read from the value and the footprint, never a fact: the user accepts it (one answer per bundle question) or changes it. No distributor price or stock."
+                    required: [ kind, text, marker, missing ]
+                    additionalProperties: false
+                    properties:
+                      kind: { type: string, enum: [ standard, named_part, footprint_model ] }
+                      text:
+                        type: string
+                        description: What AtomX proposes, in French
+                      marker:
+                        type: string
+                        description: '"proposée, pièce choisie par AtomX à l’achat" (standard specification) or "à confirmer"'
+                      missing:
+                        type: array
+                        description: What the user still has to say for this line
+                        items: { type: string }
+        drc:
+          type: [ object, "null" ]
+          required: [ ran, design_errors, unconnected, warnings, main_errors ]
+          additionalProperties: false
+          properties:
+            ran: { type: boolean }
+            design_errors: { type: number }
+            unconnected: { type: number }
+            warnings: { type: number }
+            main_errors:
+              type: array
+              items:
+                type: object
+                required: [ label, count ]
+                additionalProperties: false
+                properties:
+                  label: { type: string }
+                  count: { type: number }
+        erc:
+          type: [ object, "null" ]
+          description: Electrical rules check of the schematic (kicad-cli, project rules); absent from checks made before 3 Dec. 2026
+          required: [ ran, errors, warnings, main_errors ]
+          additionalProperties: false
+          properties:
+            ran: { type: boolean }
+            errors: { type: number }
+            warnings: { type: number }
+            main_errors:
+              type: array
+              items:
+                type: object
+                required: [ label, count ]
+                additionalProperties: false
+                properties:
+                  label: { type: string }
+                  count: { type: number }
+        pre_order_checks:
+          type: [ object, "null" ]
+          description: "Pre-order checks on the schematic (kicad-happy, MIT, run as a separate program, plus AtomX rules): rail voltages, rails without a measuring point, I²C addresses and pull-ups, power-up order, the fab release gate. Nothing has been measured on a real board."
+          required: [ tool, regulators_found, rails, i2c, findings, limits ]
+          additionalProperties: false
+          properties:
+            tool:
+              type: object
+              required: [ name, repo, commit, license, ran, errors ]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+                repo: { type: string }
+                commit: { type: [ string, "null" ] }
+                license: { type: string }
+                ran: { type: boolean }
+                errors:
+                  type: array
+                  items: { type: string }
+            regulators_found: { type: number }
+            rails:
+              type: array
+              items:
+                type: object
+                required: [ net, name, expected_v, tolerance_pct, provenance, level, how, regulator, order, probes ]
+                additionalProperties: false
+                properties:
+                  net: { type: string }
+                  name: { type: string }
+                  expected_v: { type: [ number, "null" ] }
+                  tolerance_pct: { type: [ number, "null" ] }
+                  provenance:
+                    type: [ string, "null" ]
+                    description: "calculated: divider and reference voltage; reference: read in the part number; name: read in the rail name"
+                    enum: [ calculated, reference, name ]
+                  level: { type: [ string, "null" ], enum: [ verified, calculated, assumed ] }
+                  how:
+                    type: string
+                    description: How the value was obtained (English)
+                  regulator: { type: [ string, "null" ] }
+                  order:
+                    type: number
+                    description: "0: from outside the board; 1, 2…: power-up order"
+                  probes:
+                    type: array
+                    description: "Test points or connector pins on the rail; empty: none, to add"
+                    items: { type: string }
+            i2c:
+              type: array
+              items:
+                type: object
+                required: [ bus, devices, pullups ]
+                additionalProperties: false
+                properties:
+                  bus: { type: string }
+                  devices:
+                    type: array
+                    items:
+                      type: object
+                      required: [ ref, value, role, address, note ]
+                      additionalProperties: false
+                      properties:
+                        ref: { type: string }
+                        value: { type: string }
+                        role: { type: string, enum: [ controller, target ] }
+                        address: { type: [ string, "null" ] }
+                        note: { type: string }
+                  pullups:
+                    type: array
+                    items:
+                      type: object
+                      required: [ line, refs, ohms, rail ]
+                      additionalProperties: false
+                      properties:
+                        line: { type: string }
+                        refs:
+                          type: array
+                          items: { type: string }
+                        ohms: { type: [ number, "null" ] }
+                        rail: { type: [ string, "null" ] }
+            findings:
+              type: array
+              items:
+                type: object
+                required: [ id, topic, severity, level, source, title, reason, title_en, reason_en, refs ]
+                additionalProperties: false
+                properties:
+                  id: { type: string }
+                  topic: { type: string }
+                  severity: { type: string, enum: [ error, warning, info ] }
+                  level:
+                    type: string
+                    description: "verified: read in the files; calculated: deduced with a table; assumed: from a name or a guessed value"
+                    enum: [ verified, calculated, assumed ]
+                  source: { type: string, enum: [ kicad-happy, kicad, atomx ] }
+                  title:
+                    type: string
+                    description: French, as on the page
+                  reason:
+                    type: string
+                    description: French, as on the page
+                  title_en: { type: string }
+                  reason_en: { type: string }
+                  refs:
+                    type: array
+                    items: { type: string }
+            limits:
+              type: array
+              items: { type: string }
+        bringup_plan:
+          type: [ object, "null" ]
+          description: "Bring-up plan (English): power-up order, expected voltage and window per rail, where to measure, I²C addresses. Attached to the quote request."
+          required: [ download_md, download_json, steps, i2c, programming_note, not_deduced, warning ]
+          additionalProperties: false
+          properties:
+            download_md: { type: [ string, "null" ] }
+            download_json: { type: [ string, "null" ] }
+            steps:
+              type: array
+              items:
+                type: object
+                required: [ step, order, name, expect_v, min_v, max_v, provenance, level, probe, regulator, if_out ]
+                additionalProperties: false
+                properties:
+                  step: { type: number }
+                  order: { type: number }
+                  name: { type: string }
+                  expect_v: { type: [ number, "null" ] }
+                  min_v: { type: [ number, "null" ] }
+                  max_v: { type: [ number, "null" ] }
+                  provenance: { type: [ string, "null" ] }
+                  level: { type: [ string, "null" ] }
+                  probe: { type: string }
+                  regulator: { type: [ string, "null" ] }
+                  if_out: { type: string }
+            i2c:
+              type: array
+              items:
+                type: object
+                required: [ bus, pullups, devices ]
+                additionalProperties: false
+                properties:
+                  bus: { type: string }
+                  pullups: { type: string }
+                  devices:
+                    type: array
+                    items:
+                      type: object
+                      required: [ ref, value, address, note ]
+                      additionalProperties: false
+                      properties:
+                        ref: { type: string }
+                        value: { type: string }
+                        address: { type: [ string, "null" ] }
+                        note: { type: string }
+            programming_note: { type: string }
+            not_deduced:
+              type: array
+              items: { type: string }
+            warning: { type: string }
+        fabrication_files_ok: { type: boolean }
+        assembly:
+          type: [ object, "null" ]
+          description: What a factory assembly price depends on, read from the files
+          required: [ sides, placed_parts, through_hole_parts, distinct_parts, solder_joints, bga, qfn, finest_pitch_mm ]
+          additionalProperties: false
+          properties:
+            sides:
+              type: [ number, "null" ]
+              description: Sides with assembled parts
+            placed_parts: { type: [ number, "null" ] }
+            through_hole_parts: { type: [ number, "null" ] }
+            distinct_parts:
+              type: [ number, "null" ]
+              description: Different parts to buy
+            solder_joints: { type: [ number, "null" ] }
+            bga:
+              type: array
+              description: References of ball grid arrays
+              items: { type: string }
+            qfn:
+              type: array
+              description: References of QFN, DFN and LGA packages
+              items: { type: string }
+            finest_pitch_mm: { type: [ number, "null" ] }
+        starting_frame:
+          type: [ object, "null" ]
+          description: Whether the board fits the starting frame of the guaranteed price (a hypothesis; French). No price is computed in any case.
+          required: [ verdict, headline, hypothesis ]
+          additionalProperties: false
+          properties:
+            verdict: { type: string, enum: [ in, out, pending, unknown ] }
+            headline: { type: string }
+            hypothesis: { type: string }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [ id, topic, blocking, title, detail, options, proposed, items ]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              topic: { type: string }
+              blocking:
+                type: boolean
+                description: Must be settled before a firm price
+              title: { type: string }
+              detail: { type: string }
+              options:
+                type: [ array, "null" ]
+                items: { type: string }
+              proposed:
+                type: string
+                description: "Proposed answer: a proposal, not a fact"
+              items:
+                type: [ array, "null" ]
+                description: The BOM lines the question covers, one per family, value and footprint (grouped questions and bundles of proposals)
+                items:
+                  type: object
+                  required: [ refs, qty, value, footprint, proposal, marker, missing ]
+                  additionalProperties: false
+                  properties:
+                    refs:
+                      type: array
+                      items: { type: string }
+                    qty: { type: number }
+                    value: { type: string }
+                    footprint: { type: string }
+                    proposal: { type: [ string, "null" ] }
+                    marker: { type: [ string, "null" ] }
+                    missing:
+                      type: array
+                      items: { type: string }
+        limits:
+          type: array
+          items: { type: string }
+        environment:
+          type: [ object, "null" ]
+          description: "Local mode: the tools found on this machine. Without KiCad only the board facts are read; without kicad-happy or InteractiveHtmlBom the check goes on without them and says so."
+          required: [ mode, files_left_this_machine, kicad, kicad_happy, interactive_bom ]
+          additionalProperties: false
+          properties:
+            mode: { type: string, enum: [ local, hosted ] }
+            files_left_this_machine:
+              type: boolean
+              description: "false: the project was read here and nothing was sent"
+            kicad:
+              type: object
+              required: [ found, version, install ]
+              additionalProperties: false
+              properties:
+                found: { type: boolean }
+                version: { type: [ string, "null" ] }
+                install:
+                  type: [ string, "null" ]
+                  description: What to do when KiCad is missing
+            kicad_happy:
+              type: object
+              required: [ found, note ]
+              additionalProperties: false
+              properties:
+                found: { type: boolean }
+                note: { type: string }
+            interactive_bom:
+              type: object
+              required: [ found, note ]
+              additionalProperties: false
+              properties:
+                found: { type: boolean }
+                note: { type: string }
+        next_step: { type: string }
+        mode: { $ref: "#/components/schemas/Mode" }
+    PriceVariables:
+      type: object
+      description: The board's price variables (version 1), read on the caller's machine by `check`. A missing value is `null`, never zero.
+      required: [version, width_mm, height_mm, copper_layers, thickness_mm, sides, top_parts, bottom_parts, placed_parts, smd_parts, through_hole_parts, distinct_parts, smd_joints, tht_joints, bga_count, qfn_count, finest_pitch_mm, finish, stencils]
+      properties:
+        version: { const: 1 }
+        width_mm: { type: [number, "null"], minimum: 0, description: Long side of the board outline }
+        height_mm: { type: [number, "null"], minimum: 0, description: Short side of the board outline }
+        copper_layers: { type: [number, "null"], minimum: 0 }
+        thickness_mm: { type: [number, "null"], minimum: 0 }
+        sides: { enum: [1, 2, null], description: Sides with assembled parts }
+        top_parts: { type: [number, "null"], minimum: 0 }
+        bottom_parts: { type: [number, "null"], minimum: 0 }
+        placed_parts: { type: [number, "null"], minimum: 0, description: Parts placed on one board, SMD and through-hole }
+        smd_parts: { type: [number, "null"], minimum: 0 }
+        through_hole_parts: { type: [number, "null"], minimum: 0 }
+        distinct_parts: { type: [number, "null"], minimum: 0, description: Different parts to buy }
+        smd_joints: { type: [number, "null"], minimum: 0 }
+        tht_joints: { type: [number, "null"], minimum: 0 }
+        bga_count: { type: integer, minimum: 0 }
+        qfn_count: { type: integer, minimum: 0 }
+        finest_pitch_mm: { type: [number, "null"], minimum: 0 }
+        finish: { enum: [HASL_LF, ENIG, null] }
+        finish_source: { enum: [file, atomx_rule, null] }
+        stencils: { type: [number, "null"], minimum: 0, description: One per assembled side }
+    PriceBomLine:
+      type: object
+      description: One BOM line as sent for a price, with no reference designator and no project name.
+      required: [qty, value, footprint]
+      properties:
+        qty: { type: number }
+        value: { type: string, maxLength: 300 }
+        footprint: { type: string, maxLength: 300 }
+        mpn: { type: [string, "null"] }
+        manufacturer: { type: [string, "null"] }
+        status: { enum: [bad, warn, ok, none], description: The BOM status from `check` }
+    EstimateRequest:
+      type: object
+      required: [variables, quantity]
+      properties:
+        variables: { $ref: "#/components/schemas/PriceVariables" }
+        bom:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/PriceBomLine" }
+        quantity: { type: integer, minimum: 1, maximum: 100000 }
+        delivery_country:
+          type: [string, "null"]
+          pattern: "^[A-Za-z]{2}$"
+          description: ISO 3166-1 alpha-2. Any other value is read as unknown.
+      example:
+        variables: { "version": 1, "width_mm": 50, "height_mm": 40, "copper_layers": 2, "thickness_mm": 1.6, "sides": 1, "top_parts": 20, "bottom_parts": 0, "placed_parts": 20, "smd_parts": 20, "through_hole_parts": 0, "distinct_parts": 8, "smd_joints": 80, "tht_joints": 0, "bga_count": 0, "qfn_count": 0, "finest_pitch_mm": 0.5, "finish": "ENIG", "finish_source": "atomx_rule", "stencils": 1 }
+        bom: [{ "qty": 4, "value": "100nF", "footprint": "Capacitor_SMD:C_0402_1005Metric", "mpn": null, "manufacturer": null, "status": "warn" }]
+        quantity: 10
+        delivery_country: FR
+    EstimateLine:
+      type: object
+      required: [id, label, amount, computation, source]
+      properties:
+        id: { type: string, description: "A category of the specification (`boards`, `assembly`, `parts`, `shipping`, `duties`; the stencil counted in `assembly`) while the factory is not named; once named, the row of its formula" }
+        label: { type: string }
+        amount: { type: number, description: "Rounded to three significant digits while the factory is not named" }
+        computation: { type: string, description: "How the amount varies, without a number: \"per board area\", \"per order\", \"per part placed\"… Never a term or a coefficient of the factory's formula." }
+        source: { type: string, description: "The row of the factory's formula it comes from (the factory by its public name: \"Pilot factory\" until it agrees in writing to be named); for the `parts` line, the time the authorized distributors were read (their names, prices and stock are never given)" }
+    FactoryEstimate:
+      type: object
+      required: [grid_id, factory, region, currency, can_build, cannot_build, layout, layout_reason, lines, total, missing, excludes, complete, delivery_date, delivery_reason, frame, mode, mode_text, valid_until, control, proven_status, proven, delivered, grid_date, grid_source, suggested_changes]
+      properties:
+        grid_id: { type: string }
+        factory: { type: string }
+        region: { type: [string, "null"] }
+        currency: { type: string }
+        can_build: { type: [boolean, "null"], description: "`false` when the factory cannot build the board: no price then" }
+        cannot_build: { type: array, items: { type: string } }
+        layout: { enum: [single, panel] }
+        layout_reason: { type: string }
+        lines:
+          type: array
+          description: "While the factory has not agreed in writing to be named, the categories of the specification only (`boards`, `assembly`, `parts`, `shipping`, `duties`; the stencil counted in `assembly`, since alone its amount would be the factory's coefficient; a category none of whose rows is priced is left out), each amount rounded to three significant digits: never a row of the factory's formula. Once named, the rows of its formula, shipping and duties. In both cases, one `parts` line when the factory buys the parts and every line to buy is priced: the cheapest authorized distributor with stock, line by line, at the price of the quantity to order, plus the factory's parts markup. No detail per BOM line."
+          items: { $ref: "#/components/schemas/EstimateLine" }
+        total: { type: [number, "null"], description: "Sum of `lines` (of the rounded categories while the factory is not named); `null` when the factory cannot build the board" }
+        missing:
+          type: array
+          description: Lines the formula leaves blank and the board needs. The total does not cover them.
+          items:
+            type: object
+            required: [id, label, reason]
+            properties: { id: { type: string }, label: { type: string }, reason: { type: string } }
+        excludes: { type: array, items: { type: string }, description: "What the total does not cover: VAT, and the parts unless a `parts` line is in `lines`" }
+        complete: { type: boolean }
+        delivery_date: { type: [string, "null"] }
+        delivery_reason: { type: string }
+        frame:
+          type: object
+          required: [in_frame, items, conditions]
+          properties:
+            in_frame: { type: boolean }
+            items:
+              type: array
+              items:
+                type: object
+                required: [id, label, ok, detail]
+                properties: { id: { type: string }, label: { type: string }, ok: { type: [boolean, "null"] }, detail: { type: string } }
+            conditions: { type: array, items: { type: string } }
+        mode:
+          enum: [guaranteed, to_confirm, estimate]
+          description: "How firm the price is. `guaranteed`: the frame is accepted in writing by the factory, the board is inside it, every line is known, the control board is within the tolerance and every part is in stock beyond the quantity needed at an authorized distributor (checked when the price is computed); held until `valid_until` (3 days). `to_confirm`: the factory's formula is checked, but this board is outside its frame, a line is missing or a part's stock is not confirmed; the factory confirms within 24 calendar hours. `estimate`: the formula's price, held by nobody yet (no frame accepted in writing, no control board, or a control gap above the tolerance); it cannot be ordered."
+        mode_text: { type: string }
+        valid_until: { type: [string, "null"], description: "For a `guaranteed` price only" }
+        control:
+          description: "The formula against the factory's real price on a board it did not see. `null`: no control board yet."
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/ControlResult"
+        proven_status:
+          enum: [on_time_proven, order_proven, price_proven, connected, held_back]
+          description: Computed by AtomX from the control board and the delivered orders, never declared by the factory
+        proven: { $ref: "#/components/schemas/ProvenRecord" }
+        delivered: { $ref: "#/components/schemas/DeliveredCosts" }
+        grid_date: { type: string }
+        grid_source: { type: string }
+        suggested_changes:
+          type: array
+          description: "Changes the caller may apply to the design before asking a new quote: `use_stocked_part` when the stock of the parts is read (behind `ATOMX_PARTS_SOURCES`), `quantity_break` from the factory's grid. Each is a proposal to be validated by the user, never an equivalence; empty when none applies."
+          items: { $ref: "#/components/schemas/SuggestedChange" }
+    SuggestedChange:
+      type: object
+      required: [kind, target, proposal, saves, evidence]
+      properties:
+        kind: { enum: [use_stocked_part, quantity_break, single_side, reduce_distinct_parts, finish, panel, avoid_through_hole] }
+        target: { type: [string, "null"], description: The BOM line or board property concerned }
+        proposal: { type: string, description: "The change in words, with the part number when a part is proposed. `use_stocked_part` proposes only the same part number of the same manufacturer in another packaging, in stock." }
+        saves:
+          type: [object, "null"]
+          description: "What the change saves; `null` when not computed."
+          required: [amount, days]
+          properties:
+            amount:
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/Money"
+            days: { type: [number, "null"] }
+        evidence: { type: [string, "null"], description: Where the proposal comes from }
+    PartsStockCheck:
+      type: object
+      description: "The stock of each BOM line to buy, read live at the manufacturer's authorized distributors when the price is computed. Internal use of their data: only in stock yes, no or unknown is given, never a quantity, a distributor's price or its name."
+      required: [checked_at, all_in_stock, lines]
+      properties:
+        checked_at: { type: string, description: ISO date-time of the check }
+        all_in_stock: { type: boolean, description: "Every line to buy is in stock at one authorized distributor at least: a condition of a `guaranteed` price" }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [mpn, line, needed, in_stock, reason]
+            properties:
+              mpn: { type: [string, "null"], description: "`null`: the line has no part number, so its stock cannot be checked" }
+              line: { type: string, description: The part number, or the value and footprint of a line without one }
+              needed: { type: number, description: "Quantity per board × number of boards (the factory's attrition is not known, so not added)" }
+              in_stock: { type: [boolean, "null"], description: "`null`: unknown (no distributor connected or able to answer)" }
+              reason: { type: [string, "null"], description: "Why the stock is not confirmed; `null` when in stock" }
+    ControlResult:
+      type: object
+      required: [board, quantity, currency, formula_price, quoted_price, gap_pct, tolerance_pct, within_tolerance, quoted_at, source]
+      properties:
+        board: { type: [string, "null"], description: "`null` while the factory has not agreed in writing to be named" }
+        quantity: { type: [integer, "null"], description: "`null` while the factory has not agreed in writing to be named" }
+        currency: { type: string }
+        formula_price: { type: [number, "null"], description: "The formula's price for the control board, parts and shipping excluded; `null` when not computable, or while the factory is not named (with the gap it would give the real price)" }
+        quoted_price: { type: [number, "null"], description: "The factory's real quote for it, parts and shipping taken out; `null` while the factory is not named" }
+        gap_pct: { type: [number, "null"], description: "(formula − quote) / quote, in %, one decimal; `null` while the factory is not named (the control board may be a public project: with the formula's price, the gap would give the real quote)" }
+        tolerance_pct: { type: [number, "null"], description: "The gap the factory accepted in writing; `null` until it has, and while the factory is not named" }
+        within_tolerance: { type: [boolean, "null"], description: "Whether the formula is within the tolerance the factory accepted: `true` (yes), `false` (no), `null` (none accepted yet, or not computable). The only result of the control board given while the factory is not named" }
+        quoted_at: { type: string, description: "Date of the real quote; its month only (`YYYY-MM`) while the factory is not named" }
+        source: { type: string, description: "The quote it comes from; \"a real quote from this factory, <month>\" while the factory is not named" }
+    EstimateAnswer:
+      type: object
+      required: [status, estimates, reason, price, currency, firm_quote, next_tool, mode]
+      properties:
+        status: { enum: [estimated, estimate_unavailable] }
+        estimates: { type: array, items: { $ref: "#/components/schemas/FactoryEstimate" } }
+        reason: { type: string }
+        price: { type: [number, "null"], description: The total when exactly one factory answers; `null` otherwise (read `estimates`) }
+        currency: { type: [string, "null"] }
+        firm_quote: { type: string, description: The terms of a firm quote, as the service states them at the time of the answer }
+        next_tool: { const: quote, description: "`quote` again, with `request_firm: true`, for a firm price" }
+        mode: { $ref: "#/components/schemas/Mode" }
+        parts_check:
+          description: "The stock of the parts, checked once for every factory; `null` when not checked."
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/PartsStockCheck"
+        quotes:
+          type: array
+          description: "The quotes recorded, one per factory that can build the board: `order` takes their `id`."
+          items: { $ref: "#/components/schemas/SpecQuote" }
+    Assembly:
+      enum: [assembled_and_tested, assembled, bare_pcb]
+    FirmQuoteRequest:
+      type: object
+      required: [quantity, delivery_country, contact_name, consent_files_to_factories]
+      description: One of `check_id`, `github_url`, `archive_url`, or a `project` part (multipart), names the project.
+      properties:
+        check_id: { type: [string, "null"], maxLength: 40, description: A check made by the service (hosted MCP server, quote page) }
+        github_url: { type: [string, "null"], maxLength: 500, description: A public GitHub repository, read by the service }
+        archive_url: { type: [string, "null"], maxLength: 500 }
+        project_label: { type: [string, "null"], maxLength: 120, description: "The name of a project sent as a `.zip` (a folder name, never a path)" }
+        quantity: { type: integer, minimum: 1, maximum: 100000 }
+        assembly: { $ref: "#/components/schemas/Assembly" }
+        delivery_country: { type: string, pattern: "^[A-Za-z]{2}$" }
+        delivery_region: { type: [string, "null"], maxLength: 6, description: Required for some countries (for example a region under sanctions) }
+        target_delivery_date: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        contact_email: { type: [string, "null"], maxLength: 200 }
+        contact_name: { type: string, minLength: 1, maxLength: 200 }
+        company: { type: [string, "null"], maxLength: 200 }
+        notes: { type: [string, "null"], maxLength: 4000 }
+        answers:
+          type: object
+          description: Answers to the questions of `check`, by question id
+          additionalProperties: { type: string, maxLength: 1000 }
+        consent_files_to_factories:
+          type: boolean
+          description: "Must be `true`: the person agrees that the files are sent to the factories that can build the board."
+      example:
+        github_url: https://github.com/OLIMEX/UEXT-CH390
+        quantity: 10
+        delivery_country: FR
+        contact_name: Ada Lovelace
+        consent_files_to_factories: true
+    FirmQuoteAnswer:
+      type: object
+      required: [quote_request_id, status, delivery_status, response_target, factory_region, reason, terms, consent_recorded, project, web_url, bringup_plan_url, quote, message, next_tool, mode]
+      properties:
+        quote_request_id: { type: string, description: "The only key to the request (`AQ-…`)" }
+        status:
+          enum: [received, waiting_factory, factory_inbox_off, quoted, no_factory, declined, expired, sandbox]
+          description: "`waiting_factory`: sent on its own to a factory that can build the board, which answers by `response_target`. `received`: the project is still being read; sent once read. `factory_inbox_off`: the service cannot e-mail factories yet; nothing is promised. `no_factory`: no connected factory can build the board (`reason`). `declined`: refused (sanctions lists). `quoted`: the firm quote is in `quote`; with an `atx_test_` key, at once, marked `sandbox`. `expired` and `sandbox` (a sandbox request of an earlier version) are statuses `track` can show."
+        delivery_status: { enum: [open, on_request] }
+        response_target: { type: [string, "null"], format: date-time, description: "By when the factory asked answers (24 calendar hours); `null` when nothing is promised" }
+        factory_region: { type: [string, "null"], description: "Region of the factory asked; its name stays with AtomX" }
+        reason: { type: [string, "null"], description: Why no factory is asked, or why the request is refused }
+        terms: { type: string }
+        consent_recorded: { type: string, description: The consent text, word for word }
+        project: { type: string }
+        web_url: { type: [string, "null"], description: "The request's page; `null` in the sandbox" }
+        bringup_plan_url: { type: [string, "null"], description: "`null` in the sandbox" }
+        quote:
+          description: "The firm quote once `quoted`; `null` until then. `order` takes `quote_request_id` as `quote_id` and `quote.price` as `expected_total`."
+          $ref: "#/components/schemas/FirmQuote"
+        message: { type: string }
+        next_tool: { const: track, description: "`track`, with `quote_request_id`" }
+        mode: { $ref: "#/components/schemas/Mode" }
+    FirmQuote:
+      type: [object, "null"]
+      required: [price, currency, price_includes, delivery_date, valid_until, factory_region, note]
+      properties:
+        price: { type: [number, "null"] }
+        currency: { type: [string, "null"], description: "ISO 4217. `XTS` (the code reserved for tests) for the sandbox factory's demonstration amount: never a price" }
+        price_includes: { type: [string, "null"] }
+        delivery_date: { type: [string, "null"] }
+        valid_until: { type: [string, "null"] }
+        factory_region: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        sandbox: { const: true, description: "Present on a firm quote of the sandbox only: computed as if the factory had accepted, held by nobody" }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: number }
+        currency: { type: string, description: ISO 4217 code (`XXX` in the tests) }
+    UnknownField:
+      type: object
+      description: A value the host does not know, and why. It is never guessed.
+      required: [field, reason]
+      properties:
+        field: { type: string, description: The path of the field, with dots }
+        reason: { type: string }
+    ProvenRecord:
+      type: object
+      description: The proven status with what it rests on, computed by AtomX, never declared by the factory.
+      required: [level, evidence, held_back_reason, computed_at]
+      properties:
+        level: { enum: [on_time_proven, order_proven, price_proven, connected, held_back] }
+        evidence:
+          type: object
+          required: [control_gap_pct, control_checked_at, orders_delivered, orders_on_time, on_time_share, period]
+          properties:
+            control_gap_pct: { type: [number, "null"], description: "`null` while the factory has not agreed in writing to be named" }
+            control_checked_at: { type: [string, "null"] }
+            orders_delivered: { type: [integer, "null"] }
+            orders_on_time: { type: [integer, "null"] }
+            on_time_share: { type: [number, "null"] }
+            period:
+              type: [object, "null"]
+              required: [from, to]
+              properties: { from: { type: [string, "null"] }, to: { type: [string, "null"] } }
+        held_back_reason: { enum: [refused_after_acceptance, late_delivery, price_gap, null] }
+        computed_at: { type: [string, "null"] }
+    DeliveredCosts:
+      type: object
+      description: "Shipping and duties to the delivery country, both estimates. A `null` amount is unknown, with its reason; never zero."
+      required: [country, shipping, duties]
+      properties:
+        country: { type: [string, "null"] }
+        shipping:
+          type: object
+          required: [amount, estimate, source, reason]
+          properties:
+            amount: { type: [number, "null"] }
+            estimate: { const: true }
+            source: { type: [string, "null"] }
+            reason: { type: [string, "null"] }
+        duties:
+          type: object
+          required: [mode, amount, estimate, tariff_code, sources, reason]
+          properties:
+            mode: { enum: [included, receiver_pays], description: "`included`: in the total; `receiver_pays`: left out of the total" }
+            amount: { type: [number, "null"] }
+            estimate: { const: true }
+            tariff_code: { type: [string, "null"] }
+            sources: { type: array, items: { type: string } }
+            reason: { type: [string, "null"] }
+    SpecQuote:
+      type: object
+      description: "A quote of the specification (section 4; `schemas/quote.schema.json`), recorded by the estimate so that `order` can name it. What the specification does not have is in `_meta`."
+      required: [id, design_fingerprint, quantity, delivery_country, channel, factory_id, region, status, total, breakdown, host_margin, delivery_date, created_at, valid_until, answer_by, superseded_by, drivers, suggested_changes, outside_frame, factory_snapshot, unknown, spec_version, _meta]
+      properties:
+        id: { type: string, description: "`AQ-…`: what `order` takes as `quote_id`" }
+        design_fingerprint: { type: string }
+        quantity: { type: integer }
+        delivery_country: { type: string }
+        channel: { enum: [factory_link, network] }
+        factory_id: { type: [string, "null"], description: "The factory, when it agreed in writing to be named; `null` otherwise (its region only)" }
+        region: { enum: [europe, asia, north_america, null] }
+        status: { enum: [guaranteed, to_confirm, estimate] }
+        total:
+          description: "`null` while a line is unknown (see `unknown`)"
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Money"
+        breakdown:
+          type: object
+          required: [boards, parts, assembly, stencil, shipping, duties]
+          properties:
+            boards: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Money" }] }
+            parts: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Money" }] }
+            assembly: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Money" }] }
+            stencil: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Money" }] }
+            shipping: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Money" }] }
+            duties:
+              type: object
+              required: [mode, amount, tariff_code, sources]
+              properties:
+                mode: { enum: [included, receiver_pays] }
+                amount: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Money" }] }
+                tariff_code: { type: [string, "null"] }
+                sources: { type: array, items: { type: string } }
+        host_margin: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Money" }] }
+        delivery_date: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        valid_until: { type: string, format: date-time }
+        answer_by: { type: [string, "null"] }
+        superseded_by: { type: [string, "null"] }
+        drivers: { type: array, items: { type: string } }
+        suggested_changes: { type: array, items: { $ref: "#/components/schemas/SuggestedChange" } }
+        outside_frame: { type: array, items: { type: string } }
+        factory_snapshot:
+          type: [object, "null"]
+          required: [proven_status]
+          properties:
+            proven_status: { $ref: "#/components/schemas/ProvenRecord" }
+        unknown: { type: array, items: { $ref: "#/components/schemas/UnknownField" } }
+        spec_version: { type: string }
+        _meta:
+          type: object
+          required: [sandbox, factory_label, estimates, priced_subtotal, orderable_total, mode_text]
+          properties:
+            sandbox: { const: true, description: The whole path stops before payment }
+            factory_label: { type: string, description: "The factory's name when it may be shown, else \"Pilot factory\" or \"Factory in <region>\"" }
+            estimates: { type: array, items: { type: string }, description: "The fields that are estimates whatever the firmness: shipping and duties" }
+            priced_subtotal:
+              description: "When `total` is `null`: the sum of the amounts known, with the margin, and what it covers. Never a total."
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [amount, currency, covers, host_margin]
+                  properties:
+                    amount: { type: number }
+                    currency: { type: string }
+                    covers: { type: array, items: { type: string } }
+                    host_margin: { type: number }
+            orderable_total:
+              description: "The amount `order` checks `expected_total` against: `total`, else `priced_subtotal` (sandbox only)"
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/Money"
+            mode_text: { type: string }
+    OrderRequest:
+      type: object
+      description: "`order` of the specification (section 5)."
+      required: [quote_id, expected_total, idempotency_key, contact_name, shipping_country, consent_files_to_factory]
+      properties:
+        quote_id: { type: string, description: "A quote recorded by the estimate (`quotes[].id`), or a firm quote request once quoted" }
+        expected_total: { $ref: "#/components/schemas/Money" }
+        idempotency_key: { type: string, minLength: 8, maxLength: 200, description: "Chosen by the caller: the same key returns the first order" }
+        contact_name: { type: string, minLength: 1, maxLength: 200 }
+        contact_email: { type: [string, "null"], maxLength: 200 }
+        company: { type: [string, "null"], maxLength: 200 }
+        shipping_country: { type: string, pattern: "^[A-Za-z]{2}$" }
+        shipping_region: { type: [string, "null"] }
+        purchase_order_ref: { type: [string, "null"] }
+        consent_files_to_factory:
+          type: boolean
+          description: "`true` only if the user agreed that the files go to the factory once they approve; the link shows the text and the approval records it."
+        notes: { type: [string, "null"], maxLength: 4000 }
+      example:
+        quote_id: AQ-20261212-ABCDEFGHJK
+        expected_total: { "amount": 702.75, "currency": "EUR" }
+        idempotency_key: order-sensor-board-001
+        contact_name: Ada Lovelace
+        shipping_country: FR
+        consent_files_to_factory: true
+    SpecOrder:
+      type: object
+      description: "An order of the specification (section 5; `schemas/order.schema.json`)."
+      required: [id, quote_id, channel, expected_total, idempotency_key, status, approval, approval_url, consent_files_to_factory, purchase_order_ref, steps, promised_delivery_date, actual_delivery_date, unknown, spec_version, _meta]
+      properties:
+        id: { type: string, description: "`AO-…`" }
+        quote_id: { type: string }
+        channel: { enum: [factory_link, network] }
+        expected_total: { $ref: "#/components/schemas/Money" }
+        idempotency_key: { type: string }
+        status:
+          enum: [awaiting_approval, approved, paid, accepted_by_factory, in_production, shipped, delivered, cancelled, refused]
+          description: "`awaiting_approval`: the user has not approved on `approval_url` yet. `approved`: approved; payment is not open yet, so it waits for payment (in the sandbox, payment is skipped and it waits for the factory: `_meta.waiting_for`). `refused`: the screening refused the party."
+        approval:
+          type: object
+          required: [by, at, method]
+          properties:
+            by: { type: [string, "null"] }
+            at: { type: [string, "null"] }
+            method: { enum: [link, purchase_order, null] }
+        approval_url: { type: [string, "null"], description: "The one link of the order, while it waits for approval; `null` once approved, refused or expired (see `unknown`)" }
+        consent_files_to_factory: { type: [string, "null"], description: The consent text, word for word, once approved }
+        purchase_order_ref: { type: [string, "null"] }
+        steps: { type: array, items: { $ref: "#/components/schemas/OrderStep" } }
+        promised_delivery_date: { type: [string, "null"] }
+        actual_delivery_date: { type: [string, "null"] }
+        unknown: { type: array, items: { $ref: "#/components/schemas/UnknownField" } }
+        spec_version: { type: string }
+        _meta:
+          type: object
+          required: [sandbox, executed, charged, factory_label, quote_status, waiting_for]
+          properties:
+            sandbox: { type: boolean, description: "`true` for an order made with an `atx_test_` key" }
+            executed: { const: false }
+            charged: { const: false }
+            factory_label: { type: [string, "null"], description: "`Sandbox factory` for the sandbox's demonstration factory, which exists in the sandbox only" }
+            quote_status: { type: [string, "null"] }
+            waiting_for:
+              enum: [user, factory, payment, null]
+              description: "Who the order waits for: `user` (approval on its link), `payment` (approved, outside the sandbox: payment is not open yet), `factory` (approved in the sandbox: payment skipped; no factory receives a sandbox order). `null` once it moved on."
+        mode:
+          $ref: "#/components/schemas/Mode"
+          description: "Only when the order is the whole answer (`GET /api/v1/orders/{id}`)."
+    OrderAnswer:
+      type: object
+      required: [order, approval_url, replayed, sandbox, executed, charged, message, mode]
+      properties:
+        order: { $ref: "#/components/schemas/SpecOrder" }
+        approval_url: { type: [string, "null"], description: "The link the user opens to approve; give it to them. The agent cannot approve." }
+        replayed: { type: boolean, description: "`true` when this `idempotency_key` already had an order: that first order is returned, nothing new is recorded" }
+        sandbox: { type: boolean, description: "`true` with an `atx_test_` key" }
+        executed: { const: false }
+        charged: { const: false }
+        message: { type: string }
+        mode: { $ref: "#/components/schemas/Mode" }
+    LegacyOrderRequest:
+      type: object
+      description: "The 0.3 alias (`place_order`), kept until 0.5.0."
+      required: [quote_request_id, shipping_country, contact_name]
+      properties:
+        quote_request_id: { type: string }
+        quantity: { type: integer, minimum: 1, maximum: 100000, description: Defaults to the quantity of the quote request }
+        purchase_order_ref: { type: string }
+        shipping_country: { type: string, pattern: "^[A-Za-z]{2}$" }
+        shipping_region: { type: string }
+        contact_name: { type: string, minLength: 1, maxLength: 200 }
+        notes: { type: string }
+    LegacyOrderAnswer:
+      type: object
+      description: "The answer of the 0.3 alias, kept until 0.5.0: the order recorded on a quoted request, as `order` records it."
+      required: [order_intent_id, status, approval_url, executed, charged, quote_status, quote, delivery_status, message, mode]
+      properties:
+        order_intent_id: { type: string, description: "The only key to the order (`AO-…`)" }
+        status: { enum: [awaiting_approval, refused] }
+        approval_url: { type: [string, "null"], description: "The link the user opens to approve; the agent cannot approve" }
+        executed: { const: false }
+        charged: { const: false }
+        quote_status: { type: string }
+        quote: { $ref: "#/components/schemas/FirmQuote" }
+        delivery_status: { enum: [open, on_request] }
+        message: { type: string }
+        mode: { $ref: "#/components/schemas/Mode" }
+    ApprovalRequest:
+      type: object
+      required: [by, consent, consent_text]
+      properties:
+        by: { type: string, minLength: 1, maxLength: 200, description: The name of the person who approves }
+        consent: { const: true }
+        consent_text: { type: string, description: The consent text the page showed, word for word }
+    ApprovalAnswer:
+      type: object
+      required: [status, approval, mode]
+      properties:
+        status: { enum: [approved, refused] }
+        approval:
+          type: object
+          required: [by, at, method]
+          properties:
+            by: { type: [string, "null"] }
+            at: { type: [string, "null"] }
+            method: { enum: [link, purchase_order, null] }
+        mode: { $ref: "#/components/schemas/Mode" }
+    FactoriesAnswer:
+      type: object
+      required: [factories, spec_version, mode]
+      properties:
+        factories: { type: array, items: { $ref: "#/components/schemas/FactoryRecord" } }
+        spec_version: { type: string }
+        mode: { $ref: "#/components/schemas/Mode", description: "The same factories in either mode; the sandbox factory is not one of them" }
+    KeyAnswer:
+      type: object
+      required: [key, prefix, expires_at, mode, message]
+      properties:
+        key: { type: string, pattern: "^atx_test_[A-Za-z0-9]{32}$", description: Shown once; only its hash is kept }
+        prefix: { type: string, description: "The first characters, enough to recognise the key, not to use it" }
+        expires_at: { type: string, format: date-time }
+        mode: { const: sandbox }
+        message: { type: string }
+    FactoryRecord:
+      type: object
+      description: "The public record of a factory (specification, section 2.1; `schemas/factory.schema.json`). Never the formula, a price, a contact, the free weeks or the stock."
+      required: [id, name, country, region, processes, bare_board, capabilities, inspection, finishes, certifications, frame, channels, typical_lead_time_days, proven_status, quote_url, endpoint, unknown, spec_version, updated_at]
+      properties:
+        id: { type: string }
+        name: { type: string, description: "The factory's name with its written agreement; else \"Pilot factory\" or \"Factory in <region>\"" }
+        country: { type: [string, "null"] }
+        region: { enum: [europe, asia, north_america, null] }
+        processes: { type: array, items: { enum: [smt, tht, bare_board, programming, functional_test, box_build] } }
+        bare_board:
+          type: object
+          required: [source, bought_from_region]
+          properties:
+            source: { enum: [in_house, bought, null] }
+            bought_from_region: { type: [string, "null"] }
+        capabilities:
+          type: object
+          required: [max_copper_layers, min_board_mm, max_board_mm, smallest_package, finest_pitch_mm, bga, double_sided_smt, through_hole, max_unique_parts_before_retooling]
+          properties:
+            max_copper_layers: { type: [integer, "null"] }
+            min_board_mm: { type: [array, "null"], items: { type: number }, minItems: 2, maxItems: 2 }
+            max_board_mm: { type: [array, "null"], items: { type: number }, minItems: 2, maxItems: 2 }
+            smallest_package: { type: [string, "null"] }
+            finest_pitch_mm: { type: [number, "null"] }
+            bga: { type: [boolean, "null"] }
+            double_sided_smt: { type: [boolean, "null"] }
+            through_hole: { enum: [hand, selective, wave, none, null] }
+            max_unique_parts_before_retooling: { type: [integer, "null"] }
+        inspection:
+          type: object
+          required: [aoi_every_board, xray_in_house, electrical_test]
+          properties:
+            aoi_every_board: { type: [boolean, "null"] }
+            xray_in_house: { type: [boolean, "null"] }
+            electrical_test: { type: [boolean, "null"] }
+        finishes: { type: array, items: { enum: [HASL_LF, ENIG] } }
+        certifications:
+          type: array
+          items:
+            type: object
+            required: [name, stated_at]
+            properties: { name: { type: string }, stated_at: { type: [string, "null"] } }
+        frame:
+          type: object
+          required: [accepted_in_writing, accepted_at, tolerance_pct, technology, copper_layers, max_boards, max_unique_parts, max_placed_parts, double_sided, excluded_packages, parts_in_stock_at, price_validity_days]
+          properties:
+            accepted_in_writing: { type: boolean }
+            accepted_at: { type: [string, "null"] }
+            tolerance_pct: { type: [number, "null"] }
+            technology: { enum: [smd_only, smd_and_tht, null] }
+            copper_layers:
+              type: object
+              required: [min, max]
+              properties: { min: { type: [integer, "null"] }, max: { type: [integer, "null"] } }
+            max_boards: { type: [integer, "null"] }
+            max_unique_parts: { type: [integer, "null"] }
+            max_placed_parts: { type: [integer, "null"] }
+            double_sided: { type: [boolean, "null"] }
+            excluded_packages: { type: array, items: { type: string } }
+            parts_in_stock_at: { type: [string, "null"] }
+            price_validity_days: { type: [integer, "null"] }
+        channels: { type: array, items: { enum: [factory_link, network] } }
+        typical_lead_time_days: { type: [integer, "null"] }
+        proven_status: { $ref: "#/components/schemas/ProvenRecord" }
+        quote_url: { type: [string, "null"] }
+        endpoint: { type: string }
+        unknown: { type: array, items: { $ref: "#/components/schemas/UnknownField" } }
+        spec_version: { type: string }
+        updated_at: { type: string, format: date-time }
+    StatusAnswer:
+      type: object
+      required: [id, kind, status, status_meaning, created_at, updated_at, parent_id, web_url, quote, response_target, terms, factory_question, check, linked, history, steps, expected_delivery, delay, mode]
+      properties:
+        id: { type: string }
+        kind: { enum: [check, quote, order] }
+        status: { type: string }
+        status_meaning: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        parent_id: { type: [string, "null"] }
+        web_url: { type: [string, "null"] }
+        quote: { $ref: "#/components/schemas/FirmQuote" }
+        order:
+          description: "For an order made with `quote_id`: the order of the specification, with `approval_url` while it waits. `null` for an order intent of the 0.3 alias."
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/SpecOrder"
+        response_target: { type: [string, "null"], description: "For a quote request waiting for a factory: by when it answers (24 calendar hours)" }
+        terms: { type: [string, "null"] }
+        factory_question:
+          type: [object, "null"]
+          description: A question of the factory for the client, passed on as it is, without the factory's name; answered on the request's page
+          required: [asked_at, text, answer, answered_at]
+          properties:
+            asked_at: { type: string }
+            text: { type: string }
+            answer: { type: [string, "null"] }
+            answered_at: { type: [string, "null"] }
+        check:
+          type: [object, "null"]
+          properties:
+            bom_by_status:
+              type: [object, "null"]
+              properties: { bad: { type: integer }, warn: { type: integer }, ok: { type: integer }, none: { type: integer } }
+            questions: { type: integer }
+            blocking_questions: { type: integer }
+            error: { type: [string, "null"] }
+        linked:
+          type: array
+          items:
+            type: object
+            required: [id, kind, status]
+            properties: { id: { type: string }, kind: { type: string }, status: { type: string } }
+        history:
+          type: array
+          items:
+            type: object
+            required: [at, status, note, actor]
+            properties: { at: { type: string }, status: { type: string }, note: { type: [string, "null"] }, actor: { type: string } }
+        steps:
+          type: [array, "null"]
+          description: "For an order: the steps of the build the factory reported, oldest first (the step of `schemas/order.schema.json`, with `source`). `null` for a check or a quote."
+          items: { $ref: "#/components/schemas/OrderStep" }
+        expected_delivery:
+          type: [object, "null"]
+          description: "For an order: the delivery date the factory last announced. The promised date of the quote does not change with it. `null` when none."
+          required: [date, announced_at, source]
+          properties:
+            date: { type: string, format: date }
+            announced_at: { type: string, format: date-time }
+            source: { $ref: "#/components/schemas/TrackingSource" }
+        delay:
+          type: [object, "null"]
+          description: "For an order: a delay the factory announced. `date` is `null` when the factory gave none: it is never guessed."
+          required: [announced_at, date, label, source]
+          properties:
+            announced_at: { type: string, format: date-time }
+            date: { type: [string, "null"], format: date }
+            label: { type: string, examples: ["delay announced", "delay announced, date unknown"] }
+            source: { $ref: "#/components/schemas/TrackingSource" }
+        mode: { $ref: "#/components/schemas/Mode" }
+    OrderStep:
+      type: object
+      required: [step, at, reported_by, note, photos, source]
+      properties:
+        step: { enum: [parts_purchased, bare_board_received, assembled, tested, shipped, delivered] }
+        at: { type: string, format: date-time }
+        reported_by: { enum: [factory, host, carrier] }
+        note: { type: [string, "null"] }
+        photos: { type: array, items: { type: string, format: uri }, description: "Photos of the step, named by their hash (`urn:atomx:photo:<sha256>`)." }
+        source:
+          type: [object, "null"]
+          description: "Where the step was read: a factory's e-mail (`email`), and where its date comes from: written in the message (`message_text`) or the date of the message (`message_date`). `null` when the step was not read from a message."
+          required: [kind, at_from]
+          properties:
+            kind: { enum: [email] }
+            at_from: { enum: [message_text, message_date] }
+    TrackingSource:
+      type: object
+      required: [kind]
+      properties:
+        kind: { enum: [email], description: "Read in a factory's e-mail." }

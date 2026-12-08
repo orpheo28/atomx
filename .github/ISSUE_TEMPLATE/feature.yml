@@ -1,0 +1,31 @@
+name: Feature request
+description: Something AtomX should do, or do differently
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: What comes next is in [ROADMAP.md](https://github.com/orpheo28/atomx/blob/main/ROADMAP.md). A change to a rule of the specification is discussed here in public.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - check
+        - quote
+        - order
+        - track
+        - HTTP API
+        - Specification
+        - Factories
+        - Docs, install

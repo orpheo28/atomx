@@ -1,7 +1,7 @@
 # Report template
 
 ## Board
-File, commit or archive checked; layers; size; sides used; parts placed; unique parts; through-hole parts; BGA and QFN packages; finest pitch. Where AtomX's `check_manufacturability` reads a different value, both, with their source.
+File, commit or archive checked; layers; size; sides used; parts placed; unique parts; through-hole parts; BGA and QFN packages; finest pitch. Where AtomX's `check` reads a different value, both, with their source.
 
 ## Order context
 Quantity; delivery country, its region for Ukraine, and its status in `frame.json delivery_countries` (open, on request, or excluded: then stop); date wanted (if any); name and company for the request; whether the board is defense-controlled (if so: `frame.json controlled_boards.rule`).
@@ -22,6 +22,9 @@ Order: what blocks an order first, then what changes the price, then the rest.
 
 ## Questions for the designer
 Grouped by family, value and footprint, each with a proposed answer the designer can accept.
+
+## Price
+From `quote` only: each factory's `total`, `currency` and `lines`, and how firm it is (guaranteed, to be confirmed by the factory within 24 hours, or an estimate held by nobody). No price of your own.
 
 ## Next step
 The firm-quote request (if the person agreed to send the files to the selected factories): its id, `web_url` and `response_target`; or the edits to make first.

@@ -1,0 +1,201 @@
+{
+  "kicad": "10.0.8",
+  "kicad_happy": true,
+  "result": {
+    "status": "checked",
+    "error": null,
+    "source": {
+      "kind": "github",
+      "url": "https://github.com/matthias-bs/peripheral-load-switch/tree/d4f118042c6afdb19eea287a631771f13c4472fc",
+      "commit": "d4f118042c6afdb19eea287a631771f13c4472fc",
+      "license": null
+    },
+    "project": {
+      "name": "load_switch",
+      "kicad_major": "9",
+      "has_schematic": true
+    },
+    "board": {
+      "copper_layers": 2,
+      "width_mm": 25.4,
+      "height_mm": 13.97,
+      "thickness_mm": 1.6,
+      "components_placed": 6,
+      "bottom_side_components": 1,
+      "min_track_mm": 0.2,
+      "min_drill_mm": 0.3,
+      "copper_finish": null
+    },
+    "assembly": {
+      "sides": 1,
+      "placed_parts": 4,
+      "through_hole_parts": 0,
+      "distinct_parts": 6,
+      "solder_joints": 12,
+      "bga": [],
+      "qfn": [],
+      "finest_pitch_mm": 0.65
+    },
+    "starting_frame": {
+      "verdict": "in"
+    },
+    "drc": {
+      "ran": true,
+      "design_errors": 5,
+      "unconnected": 0,
+      "warnings": 0
+    },
+    "erc": {
+      "ran": true,
+      "errors": 1,
+      "warnings": 2
+    },
+    "fabrication_files_ok": true,
+    "bom": {
+      "lines": 6,
+      "by_status": {
+        "ok": 4,
+        "warn": 1,
+        "bad": 1,
+        "none": 0
+      },
+      "items": [
+        {
+          "status": "bad",
+          "refs": [
+            "J2"
+          ],
+          "qty": 1,
+          "value": "Conn_01x05_Socket",
+          "footprint": "Edge_HalfHole_5Pin_2.54mm",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Generic value (“Conn_01x05_Socket”): the file does not say which part to buy."
+        },
+        {
+          "status": "warn",
+          "refs": [
+            "U1"
+          ],
+          "qty": 1,
+          "value": "SiP32431DR3",
+          "footprint": "SOT-363_SC-70-6",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Part number read in the Value field (SiP32431DR3), without a manufacturer field: to confirm; stock and lead time to check."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C_IN1"
+          ],
+          "qty": 1,
+          "value": "1uF",
+          "footprint": "C_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "0805 capacitor described by its value; voltage and dielectric not given: proposed for you to approve."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "C_OUT1"
+          ],
+          "qty": 1,
+          "value": "0.1uF",
+          "footprint": "C_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "0805 capacitor described by its value; voltage and dielectric not given: proposed for you to approve."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "J1"
+          ],
+          "qty": 1,
+          "value": "Conn_01x05_Socket",
+          "footprint": "PinSocket_1x05_P2.54mm_Vertical",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "2.54 mm pin header described by its footprint: a common model from several manufacturers."
+        },
+        {
+          "status": "ok",
+          "refs": [
+            "R1"
+          ],
+          "qty": 1,
+          "value": "1M",
+          "footprint": "R_0805_2012Metric",
+          "mpn": null,
+          "manufacturer": null,
+          "reason": "Passive described by its value and package (0805): an equivalent from several manufacturers fits."
+        }
+      ]
+    },
+    "questions": [
+      {
+        "id": "ligne-1-J2",
+        "topic": "nomenclature",
+        "blocking": true,
+        "title": "Which part to buy for J2 (“Conn_01x05_Socket”, Edge_HalfHole_5Pin_2.54mm)?",
+        "proposed": "I give the manufacturer part number."
+      },
+      {
+        "id": "propositions-standard",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Accept the proposed specifications for 4 common lines (4 parts)?",
+        "proposed": "I accept these specifications"
+      },
+      {
+        "id": "propositions-pieces",
+        "topic": "nomenclature",
+        "blocking": false,
+        "title": "Are the parts named in the Value field the ones to buy (1 part, 1 line)?",
+        "proposed": "Yes, buy these parts"
+      },
+      {
+        "id": "drc-erreurs",
+        "topic": "drc",
+        "blocking": false,
+        "title": "Are the 5 errors of the design rules check (DRC) intended?",
+        "proposed": "I fix them and send the project again"
+      },
+      {
+        "id": "fab-finition",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Which copper finish?",
+        "proposed": "Lead-free HASL"
+      },
+      {
+        "id": "fab-masque",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Which solder mask colour?",
+        "proposed": "Green"
+      },
+      {
+        "id": "fab-epaisseur",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Board thickness: 1.6 mm?",
+        "proposed": "1.6 mm"
+      },
+      {
+        "id": "fab-impedance",
+        "topic": "fabrication",
+        "blocking": false,
+        "title": "Do any tracks need controlled impedance?",
+        "proposed": "No"
+      }
+    ],
+    "pre_order_checks": {
+      "ran": true,
+      "regulators_found": 0,
+      "rails": []
+    }
+  }
+}

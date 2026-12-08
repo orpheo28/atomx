@@ -1,5 +1,6 @@
 // SQLite schema of the local store (the checks made on this machine). The service's Postgres schema mirrors it
-// (in the AtomX service, not in this repository).
+// (in the AtomX service, not in this repository). The last statement is the migration 20261212000000_atomx_metrics.sql: the orders
+// recorded as pending_atomx_confirmation are awaiting_approval (the statuses of the specification).
 
 export const SQLITE_SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -31,4 +32,14 @@ CREATE TABLE IF NOT EXISTS tool_calls (
   transport TEXT NOT NULL,
   client TEXT
 );
+CREATE TABLE IF NOT EXISTS metrics (
+  at TEXT NOT NULL,
+  name TEXT NOT NULL,
+  value REAL,
+  ref TEXT,
+  dims TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS metrics_name_at ON metrics (name, at);
+CREATE UNIQUE INDEX IF NOT EXISTS requests_order_idempotency ON requests (json_extract(payload, '$.idempotency_key')) WHERE kind = 'order' AND json_extract(payload, '$.idempotency_key') IS NOT NULL;
+UPDATE requests SET status = 'awaiting_approval' WHERE kind = 'order' AND status = 'pending_atomx_confirmation';
 `;

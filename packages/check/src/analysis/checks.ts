@@ -50,7 +50,7 @@ export interface RailCheck {
   tolerance_pct: number | null;
   provenance: Provenance | null;
   level: CheckLevel | null;
-  /** How the value was obtained, in French (the page) and in English (the bring-up plan). */
+  /** How the value was obtained: `how` is the original French text, `how_en` the English one (page, MCP, bring-up plan). */
   how: string;
   how_en: string;
   name_v: number | null;
@@ -150,7 +150,7 @@ export function displayNet(net: string): string {
 
 const isUnnamed = (net: string) => /^__unnamed|^Net-\(|^unconnected-/i.test(net);
 const GROUND = /^(GND|AGND|DGND|PGND|SGND|GNDA|GNDD|GNDPWR|VSS|0V|EARTH|CHASSIS|GND_?\w*)$/i;
-/** A rail name in English (unnamed outputs are named in French in `name`). */
+/** A rail name in English (`name` keeps the original French name of an unnamed output). */
 export const railNameEn = (name: string) => name.replace(/^réseau sans nom \(sortie de (.+)\)$/, 'unnamed net (output of $1)');
 export const isGroundNet = (net: string) => GROUND.test(displayNet(net).replace(/^[-+]/, ''));
 
@@ -310,7 +310,7 @@ export function buildPreOrderChecks(input: ChecksInput): PreOrderChecks {
   const limits: string[] = [...input.tool.errors];
   const sch = input.schematic;
   if (!sch) {
-    if (!limits.length) limits.push('kicad-happy n’a pas lu le schéma : contrôles avant commande non faits.');
+    if (!limits.length) limits.push('kicad-happy did not read the schematic: pre-order checks not done.');
     return { format: 1, tool, regulators_found: 0, rails: [], i2c: [], sequencing: { issues: [] }, gate: null, programming: [], findings, limits };
   }
   const comps = components(sch);
@@ -575,9 +575,9 @@ export function buildPreOrderChecks(input: ChecksInput): PreOrderChecks {
   }));
 
   const assumed = rails.filter((r) => r.regulator && r.provenance === 'name').length;
-  if (assumed) limits.push(`${assumed} tension(s) de rail seulement supposée(s) d’après leur nom : ni kicad-happy ni la table AtomX ne lisent la référence.`);
-  limits.push('Aucune carte mesurée : les tensions sont déduites des fichiers (calcul, référence ou nom), pas relevées sur une vraie carte.');
-  limits.push('Délais entre rails et courants non déduits.');
+  if (assumed) limits.push(`${assumed} rail voltage${assumed > 1 ? 's' : ''} only assumed from the rail name: neither kicad-happy nor the AtomX table reads the part number.`);
+  limits.push('No board measured: the voltages are deduced from the files (calculation, part number or name), not read on a real board.');
+  limits.push('Delays between rails and currents are not deduced.');
 
   const order = { error: 0, warning: 1, info: 2 } as const;
   findings.sort((a, b) => order[a.severity] - order[b.severity]);
@@ -590,7 +590,7 @@ const DFM_PARAMS: Record<string, string> = {
 };
 const mm = (v: unknown) => (typeof v === 'number' ? `${String(Math.round(v * 1000) / 1000).replace('.', ',')} mm` : '?');
 
-/** kicad-happy's gate message, said in French with its figures; its own words follow in brackets. */
+/** kicad-happy's gate message, the original French text with its figures (`en` has the English one); its own words follow in brackets. */
 function gateReason(id: string, message: string, d: J): string {
   const tail = ` (kicad-happy : « ${message} »)`;
   if (id === 'component_count' && num(d.schematic_placeable) != null) return `Schéma : ${d.schematic_placeable} composants à placer ; carte : ${d.pcb_footprints} empreintes (écart ${d.difference}). La carte n’est peut-être pas à jour du schéma, ou des pièces n’existent que d’un côté (logos, trous, pièces non montées) : à vérifier avant d’envoyer les fichiers.${tail}`;

@@ -76,7 +76,7 @@
           "footprint": "SK6812-SIDE",
           "mpn": "SK6812SIDE-A",
           "manufacturer": "OPSCO Optoelectronics",
-          "reason": "Référence fabricant SK6812SIDE-A (OPSCO Optoelectronics) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number SK6812SIDE-A (OPSCO Optoelectronics): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -89,7 +89,7 @@
           "footprint": "CP_Radial_D8.0mm_P3.50mm",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Sans référence fabricant ; condensateur polarisé ou traversant : série, tension et durée de vie à choisir."
+          "reason": "No manufacturer part number; polarised or through-hole capacitor: series, voltage and lifetime to choose."
         },
         {
           "status": "warn",
@@ -101,7 +101,7 @@
           "footprint": "CP_Radial_D6.3mm_P2.50mm",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Sans référence fabricant ; condensateur polarisé ou traversant : série, tension et durée de vie à choisir."
+          "reason": "No manufacturer part number; polarised or through-hole capacitor: series, voltage and lifetime to choose."
         },
         {
           "status": "warn",
@@ -113,7 +113,7 @@
           "footprint": "D_SMB",
           "mpn": "SMBJ24A",
           "manufacturer": "Brightking",
-          "reason": "Référence fabricant SMBJ24A (Brightking) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number SMBJ24A (Brightking): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -125,7 +125,7 @@
           "footprint": "D_SMA",
           "mpn": "SS14",
           "manufacturer": "MDD (Microdiode Semiconductor)",
-          "reason": "Référence fabricant SS14 (MDD (Microdiode Semiconductor)) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number SS14 (MDD (Microdiode Semiconductor)): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -137,7 +137,7 @@
           "footprint": "D_SOD-323",
           "mpn": "BZT52C10S",
           "manufacturer": "Nanjing Semtech Electronics",
-          "reason": "Référence fabricant BZT52C10S (Nanjing Semtech Electronics) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number BZT52C10S (Nanjing Semtech Electronics): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -149,7 +149,7 @@
           "footprint": "Fuse_1812L_4532Metric",
           "mpn": "1812L075/33DR",
           "manufacturer": "Littelfuse",
-          "reason": "Référence fabricant 1812L075/33DR (Littelfuse) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number 1812L075/33DR (Littelfuse): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -161,7 +161,7 @@
           "footprint": "PhoenixContact_MSTBA_2,5_3-G-5,08_1x03_P5.08mm_Horizontal",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Référence lue dans le champ Valeur (Phoenix_MSTBA_2,5), sans champ fabricant : à confirmer, stock et délai à vérifier."
+          "reason": "Part number read in the Value field (Phoenix_MSTBA_2,5), without a manufacturer field: to confirm; stock and lead time to check."
         },
         {
           "status": "warn",
@@ -173,7 +173,7 @@
           "footprint": "JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
           "mpn": "SM06B-GHS-TB(LF)(SN)",
           "manufacturer": "JST Sales America",
-          "reason": "Référence fabricant SM06B-GHS-TB(LF)(SN) (JST Sales America) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number SM06B-GHS-TB(LF)(SN) (JST Sales America): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -185,7 +185,7 @@
           "footprint": "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
           "mpn": "SM04B-SRSS-TB(LF)(SN)",
           "manufacturer": "JST Sales America",
-          "reason": "Référence fabricant SM04B-SRSS-TB(LF)(SN) (JST Sales America) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number SM04B-SRSS-TB(LF)(SN) (JST Sales America): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -197,7 +197,7 @@
           "footprint": "L_Cenker_CKCS5040",
           "mpn": "CKCS5040-33uH/M",
           "manufacturer": "CENKER",
-          "reason": "Référence fabricant CKCS5040-33uH/M (CENKER) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number CKCS5040-33uH/M (CENKER): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -209,7 +209,7 @@
           "footprint": "L_Cenker_CKCS5040",
           "mpn": "CKCS5040-2.2uH/M",
           "manufacturer": "CENKER",
-          "reason": "Référence fabricant CKCS5040-2.2uH/M (CENKER) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number CKCS5040-2.2uH/M (CENKER): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -221,7 +221,7 @@
           "footprint": "SOT-23",
           "mpn": "AO3401A",
           "manufacturer": "Alpha & Omega Semiconductor",
-          "reason": "Référence fabricant AO3401A (Alpha & Omega Semiconductor) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number AO3401A (Alpha & Omega Semiconductor): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -233,7 +233,7 @@
           "footprint": "TO-263-5_LM2596",
           "mpn": "LM2596S-5.0/NOPB",
           "manufacturer": "Texas Instruments",
-          "reason": "Référence fabricant LM2596S-5.0/NOPB (Texas Instruments) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number LM2596S-5.0/NOPB (Texas Instruments): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "warn",
@@ -245,7 +245,7 @@
           "footprint": "SOT-583-8",
           "mpn": "TPS62933DRLR",
           "manufacturer": "Texas Instruments",
-          "reason": "Référence fabricant TPS62933DRLR (Texas Instruments) : stock et délai à vérifier (aucun distributeur interrogé)."
+          "reason": "Manufacturer part number TPS62933DRLR (Texas Instruments): stock and lead time to check (no distributor queried)."
         },
         {
           "status": "ok",
@@ -264,7 +264,7 @@
           "footprint": "C_0603_1608Metric",
           "mpn": "CC0603KRX7R9BB104",
           "manufacturer": "Yageo",
-          "reason": "Passif en 0603 avec sa référence fabricant (CC0603KRX7R9BB104) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0603 passive with its manufacturer part number (CC0603KRX7R9BB104); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -282,7 +282,7 @@
           "footprint": "C_0402_1005Metric",
           "mpn": "CL05B104KO5NNNC",
           "manufacturer": "Samsung Electro-Mechanics",
-          "reason": "Passif en 0402 avec sa référence fabricant (CL05B104KO5NNNC) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0402 passive with its manufacturer part number (CL05B104KO5NNNC); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -295,7 +295,7 @@
           "footprint": "C_0805_2012Metric",
           "mpn": "CL21A106KAYNNNE",
           "manufacturer": "Samsung Electro-Mechanics",
-          "reason": "Passif en 0805 avec sa référence fabricant (CL21A106KAYNNNE) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0805 passive with its manufacturer part number (CL21A106KAYNNNE); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -308,7 +308,7 @@
           "footprint": "R_0603_1608Metric",
           "mpn": "0603WAF1003T5E",
           "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
-          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF1003T5E) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0603 passive with its manufacturer part number (0603WAF1003T5E); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -321,7 +321,7 @@
           "footprint": "R_0603_1608Metric",
           "mpn": "0603WAF4701T5E",
           "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
-          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF4701T5E) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0603 passive with its manufacturer part number (0603WAF4701T5E); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -333,7 +333,7 @@
           "footprint": "C_0805_2012Metric",
           "mpn": "GRM21BR72A103KA01L",
           "manufacturer": "Murata Electronics",
-          "reason": "Passif en 0805 avec sa référence fabricant (GRM21BR72A103KA01L) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0805 passive with its manufacturer part number (GRM21BR72A103KA01L); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -345,7 +345,7 @@
           "footprint": "C_0805_2012Metric",
           "mpn": "CL21A226MAQNNNE",
           "manufacturer": "Samsung Electro-Mechanics",
-          "reason": "Passif en 0805 avec sa référence fabricant (CL21A226MAQNNNE) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0805 passive with its manufacturer part number (CL21A226MAQNNNE); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -357,7 +357,7 @@
           "footprint": "C_0603_1608Metric",
           "mpn": "CL10B473KB8NNNC",
           "manufacturer": "Samsung Electro-Mechanics",
-          "reason": "Passif en 0603 avec sa référence fabricant (CL10B473KB8NNNC) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0603 passive with its manufacturer part number (CL10B473KB8NNNC); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -369,7 +369,7 @@
           "footprint": "PinHeader_1x05_P2.54mm_Vertical",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette au pas de 2,54 mm décrite par son empreinte : modèle courant de plusieurs fabricants."
+          "reason": "2.54 mm pin header described by its footprint: a common model from several manufacturers."
         },
         {
           "status": "ok",
@@ -381,7 +381,7 @@
           "footprint": "PinSocket_1x15_P2.54mm_Vertical",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette au pas de 2,54 mm décrite par son empreinte : modèle courant de plusieurs fabricants."
+          "reason": "2.54 mm pin header described by its footprint: a common model from several manufacturers."
         },
         {
           "status": "ok",
@@ -393,7 +393,7 @@
           "footprint": "PinSocket_1x15_P2.54mm_Vertical",
           "mpn": null,
           "manufacturer": null,
-          "reason": "Barrette au pas de 2,54 mm décrite par son empreinte : modèle courant de plusieurs fabricants."
+          "reason": "2.54 mm pin header described by its footprint: a common model from several manufacturers."
         },
         {
           "status": "ok",
@@ -405,7 +405,7 @@
           "footprint": "R_0603_1608Metric",
           "mpn": "0603WAF3092T5E",
           "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
-          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF3092T5E) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0603 passive with its manufacturer part number (0603WAF3092T5E); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -417,7 +417,7 @@
           "footprint": "R_0603_1608Metric",
           "mpn": "0603WAF1001T5E",
           "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
-          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF1001T5E) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0603 passive with its manufacturer part number (0603WAF1001T5E); an equivalent of the same value and package also fits."
         },
         {
           "status": "ok",
@@ -429,7 +429,7 @@
           "footprint": "R_0603_1608Metric",
           "mpn": "0603WAF1002T5E",
           "manufacturer": "UNI-ROYAL (Uniroyal Elec)",
-          "reason": "Passif en 0603 avec sa référence fabricant (0603WAF1002T5E) ; un équivalent de même valeur et boîtier convient aussi."
+          "reason": "0603 passive with its manufacturer part number (0603WAF1002T5E); an equivalent of the same value and package also fits."
         }
       ]
     },
@@ -438,36 +438,36 @@
         "id": "lignes-passifs",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Pouvons-nous choisir les 2 pièces sans référence ni spécification complète ?",
-        "proposed": "AtomX propose une référence pour chacune, relue par un électronicien ; vous les validez avant l’achat."
+        "title": "Which 2 parts to buy where the schematic gives neither a part number nor a full specification?",
+        "proposed": "I give the manufacturer part number for each."
       },
       {
         "id": "propositions-standard",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Accepter les spécifications proposées pour 3 lignes courantes (2 pièces) ?",
-        "proposed": "J’accepte ces spécifications"
+        "title": "Accept the proposed specifications for 3 common lines (2 parts)?",
+        "proposed": "I accept these specifications"
       },
       {
         "id": "propositions-modeles",
         "topic": "nomenclature",
         "blocking": false,
-        "title": "Les modèles lus dans les empreintes sont-ils ceux à acheter (1 modèle, 1 ligne) ?",
-        "proposed": "Oui, acheter ces modèles"
+        "title": "Are the models read in the footprints the ones to buy (1 model, 1 line)?",
+        "proposed": "Yes, buy these models"
       },
       {
         "id": "fab-epaisseur",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Épaisseur de la carte : 1,6 mm ?",
-        "proposed": "1,6 mm"
+        "title": "Board thickness: 1.6 mm?",
+        "proposed": "1.6 mm"
       },
       {
         "id": "fab-impedance",
         "topic": "fabrication",
         "blocking": false,
-        "title": "Des pistes demandent-elles une impédance contrôlée ?",
-        "proposed": "Oui, je précise les pistes et les valeurs"
+        "title": "Do any tracks need controlled impedance?",
+        "proposed": "Yes, I give the tracks and the values"
       }
     ],
     "pre_order_checks": {
