@@ -2,7 +2,7 @@
 
 AtomX connects electronics factories to AI agents. Your agent calls four verbs: `check`, `quote`, `order` and `track`. Install the MCP server in one line, then ask your agent: "Check `hardware/` with AtomX and quote 10 boards delivered to Paris".
 
-The local server (`atomx-mcp` on npm) runs on your machine and reads your KiCad project where it is. **The `npx` lines below work once `atomx-mcp` is published on npm; it is not published yet.** Until then, use the hosted server, `https://mcp.getatomx.com/mcp`, which reads public GitHub projects only.
+The local server (`atomx-mcp` on npm) runs on your machine and reads your KiCad project where it is. Nothing to install: the hosted server, `https://mcp.getatomx.com/mcp`, reads public GitHub projects only.
 
 ## First: the hosted server with a sandbox key
 

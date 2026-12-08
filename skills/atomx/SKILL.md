@@ -27,8 +27,8 @@ without the person's explicit yes.
 ## Setup
 
 Uses the AtomX MCP server (`atomx-mcp`, MIT). Install it once, with Node.js 22.13+ and KiCad 8, 9 or 10:
-`claude mcp add atomx -- npx -y atomx-mcp` (once `atomx-mcp` is published on npm; until then, the
-hosted server: `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp`), or the entry for another client in
+`claude mcp add atomx -- npx -y atomx-mcp` (or the hosted server, for public GitHub projects:
+`claude mcp add --transport http atomx https://mcp.getatomx.com/mcp`), or the entry for another client in
 https://github.com/orpheo28/atomx#install. It runs on the person's machine: a check reads the project
 there and sends nothing. Without the server, the skill still writes the report from the person's own
 files and gives the quote page's link (`https://app.getatomx.com/?github=<encoded GitHub URL>&ref=<source>`).

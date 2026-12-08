@@ -48,8 +48,7 @@ claude mcp add atomx -- npx -y atomx-mcp
 
 [<img src="https://cursor.com/deeplink/mcp-install-dark.svg" alt="Add to Cursor" height="32">](cursor://anysphere.cursor-deeplink/mcp/install?name=atomx&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImF0b214LW1jcCJdfQ%3D%3D) · Codex: `codex mcp add atomx -- npx -y atomx-mcp` · Any MCP client: the [JSON entry](#install)
 
-> [!IMPORTANT]
-> The `npx` lines work once `atomx-mcp` is published on npm; it is not published yet. Until then, use the hosted server, nothing to install: `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp` (public GitHub projects only).
+Nothing to install: the hosted server, `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp` (public GitHub projects only).
 
 Then ask your agent:
 
@@ -191,8 +190,6 @@ These are not verdicts on the projects: they show what AtomX asks before orderin
 
 You need Node.js 22.13 or newer, and [KiCad](https://www.kicad.org/download/) 8, 9 or 10, which brings `kicad-cli`. Without KiCad, the server still answers, reads the board facts from the `.kicad_pcb` and tells you where to get KiCad.
 
-The `npx` lines work once `atomx-mcp` is published on npm (not yet). Until then, use the hosted server below.
-
 <details open>
 <summary><b>Claude Code</b></summary>
 
@@ -301,7 +298,7 @@ If you are an AI agent reading this repository, this section is for you. The sho
 ```yaml
 name: atomx
 what: checks a KiCad board and prices it from each factory's formula; orders are recorded in the sandbox only for now, never paid; it does not design boards
-install: claude mcp add atomx -- npx -y atomx-mcp   # MCP server over stdio, on the user's machine (once published on npm)
+install: claude mcp add atomx -- npx -y atomx-mcp   # MCP server over stdio, on the user's machine
 hosted: https://mcp.getatomx.com/mcp       # Streamable HTTP, public GitHub projects only
 http_api: https://app.getatomx.com/specs/openapi.yaml   # no key needed; atx_test_ keys use the sandbox
 docs: https://app.getatomx.com/docs

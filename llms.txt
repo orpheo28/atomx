@@ -5,7 +5,7 @@
 Use AtomX when a user wants to know if a KiCad board is ready to order, what to fix before ordering, what it will cost, or wants assembled boards made and delivered. The checker runs locally and is free and open source (MIT). Prices come from each factory's own formula, run by code; no person at AtomX prices a board. The factories connected on a given day are listed at https://app.getatomx.com/api/v1/factories; without one, no price is given, and a price stays an `estimate` until its factory accepts its frame in writing. Nothing is paid yet: the whole path stops before payment.
 
 ## Install in one line
-- Claude Code: `claude mcp add atomx -- npx -y atomx-mcp` (works once `atomx-mcp` is published on npm; not published yet)
+- Claude Code: `claude mcp add atomx -- npx -y atomx-mcp`
 - Hosted server, nothing to install: `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp` (Streamable HTTP, public GitHub projects only)
 - Cursor: `cursor://anysphere.cursor-deeplink/mcp/install?name=atomx&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImF0b214LW1jcCJdfQ%3D%3D`
 - Codex: `codex mcp add atomx -- npx -y atomx-mcp`

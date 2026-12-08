@@ -2,12 +2,11 @@
 
 What comes next for AtomX, in the order it is built. **No date is promised.** An item moves when the one before it is proven by real orders, not by the calendar. What is done is in [CHANGELOG.md](CHANGELOG.md).
 
-**Today (v0.4):** the check on your machine and in the browser; the price from a factory's formula, at once, as an `estimate`, once that formula is loaded; a firm request recorded with consent; orders in the sandbox, each with one approval link, never paid; each connected factory's own quote link (`/f/<id>`, and `quote` with `factory`), its price with nothing added; the four verbs as MCP tools; an HTTP API with a sandbox; shipping and duties to France and the United States, as estimates with their source when one exists; a quantity break returned with a quote, and a part the factory stocks when the parts' stock is read; the proven status of each factory, computed by code, in the public registry. Which factories are connected, and whether one has accepted its frame in writing, is listed at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: `/api/v1/factories`). No order has been delivered through AtomX.
+**Today (v0.4):** `atomx-mcp` on npm and in the official MCP registry; the check on your machine and in the browser; the price from a factory's formula, at once, as an `estimate`, once that formula is loaded; a firm request recorded with consent; orders in the sandbox, each with one approval link, never paid; each connected factory's own quote link (`/f/<id>`, and `quote` with `factory`), its price with nothing added; the four verbs as MCP tools; an HTTP API with a sandbox; shipping and duties to France and the United States, as estimates with their source when one exists; a quantity break returned with a quote, and a part the factory stocks when the parts' stock is read; the proven status of each factory, computed by code, in the public registry. Which factories are connected, and whether one has accepted its frame in writing, is listed at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: `/api/v1/factories`). No order has been delivered through AtomX.
 
 ## Next
 
 - **The first factory orderable.** A factory's formula fitted on its real quotes, and checked on a control board kept out of the fitting; its frame accepted in writing; a guaranteed price inside it.
-- **The package on npm and in the official MCP registry.**
 
 ## Then
 

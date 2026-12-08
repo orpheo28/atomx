@@ -4,7 +4,7 @@ All notable changes to this repository are written here. The format follows [Kee
 
 **Two numbers.** This file follows the package `atomx-mcp` (0.4.0). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-08
 
 The first public release. No earlier version was published on npm.
 
