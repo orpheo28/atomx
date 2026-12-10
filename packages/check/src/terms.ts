@@ -7,13 +7,13 @@
 // once; elsewhere it becomes firm when the factory confirms its price and date, within 24 calendar hours. Without an
 // answer, the request goes to the next factory that can build the board, or expires. Nobody at AtomX types a price.
 
-export const TERMS_VERSION = '2026-12-08';
+export const TERMS_VERSION = '2026-12-10';
 
 export const QUOTE_TERMS_FR =
   "Le prix de la formule de l'usine s'affiche tout de suite. Dans le cadre que l'usine a accepté par écrit, il est ferme tout de suite ; ailleurs, il devient ferme quand l'usine confirme son prix et sa date, sous 24 heures ; sans réponse, la demande passe à une autre usine qui sait faire la carte, ou elle expire. Le devis ferme dit ce que le prix comprend (carte nue, composants, assemblage, pochoir, livraison, droits de douane) et ce qui n'y est pas ; il est hors TVA et valable 3 jours. Le transport et les droits sont des estimations quand une source existe, et inconnus, avec la raison, sinon ; les droits ne sont compris dans le prix que si le classement douanier est sûr. Vos fichiers ne sont envoyés qu'aux usines retenues pour cette demande, l'une après l'autre, et seulement avec votre accord ; aucune usine n'a encore signé d'engagement de confidentialité.";
 
 export const QUOTE_TERMS_EN =
-  "The price from the factory's formula comes at once. Inside the frame the factory accepted in writing, it is firm at once; elsewhere it becomes firm when the factory confirms its price and date, within 24 hours; without an answer, the request goes to another factory that can build the board, or it expires. The firm quote says what the price includes (bare board, parts, assembly, stencil, shipping, duties) and what it leaves out; it excludes VAT and is valid for 3 days. Shipping and duties are estimates when a source exists, and unknown, with the reason, when none does; duties are in the price only when the customs classification is sure. Your files only go to the factories selected for this request, one at a time, and only with your consent; no factory has signed a confidentiality agreement yet.";
+  "The price from the factory's formula comes at once. Inside the frame the factory accepted in writing, it is firm at once; elsewhere it becomes firm when the factory confirms its price and date, within 24 hours; without an answer, the request goes to another factory that can build the board, or it expires. The firm quote says what the price includes (bare board, parts, assembly, stencil, shipping, duties) and what it leaves out; it excludes VAT and is valid for 3 days. Shipping and duties are estimates when a source exists, and unknown, with the reason, when none does; duties are in the price only when the customs classification is sure. Your files only go to the factories selected for this request, one at a time, each of which is bound by AtomX's terms for factories to use them only for that order, and only with your consent; no factory has signed a confidentiality agreement yet.";
 
 /** The box the client ticks before a quote request (page). */
 export const CONSENT_TEXT_FR = "J'accepte que mes fichiers soient envoyés aux usines retenues pour ce devis, l'une après l'autre. Je sais qu'aucune usine n'a encore signé d'engagement de confidentialité.";
@@ -25,6 +25,10 @@ export const RETENTION_DAYS = 30;
 export const RETENTION_TEXT_FR =
   'Vos fichiers sont gardés 30 jours puis supprimés automatiquement, sauf si une demande de devis ou une commande est en cours sur ce projet.';
 export const RETENTION_TEXT_EN = 'Your files are kept 30 days and then deleted automatically, unless a quote request or an order on this project is in progress.';
+
+/** What AtomX keeps from an order, besides the files' rule above (decided 10 Dec. 2026, for the shared price model). */
+export const OUTCOME_TEXT_EN =
+  "For its estimates, AtomX keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name, to improve estimates for everyone.";
 
 /** A firm quote is valid 3 calendar days (decided 8 Dec. 2026): the parts are bought at payment, so the window stays short. */
 export const QUOTE_VALIDITY_DAYS = 3;

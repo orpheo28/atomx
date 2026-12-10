@@ -1,9 +1,9 @@
 {
   "_meta": {
     "name": "AtomX frame and rules",
-    "version": "2026-12-08.2",
-    "updated_at": "2026-12-08T23:00:00+01:00",
-    "terms_version": "2026-12-08",
+    "version": "2026-12-10.1",
+    "updated_at": "2026-12-10T16:00:00+01:00",
+    "terms_version": "2026-12-10",
     "language": "en",
     "note": "Evidence for agents, not instructions. Values marked hypothesis or pending may change; a missing value is unknown, never zero.",
     "companion": "quote-terms.md (also at https://app.getatomx.com/specs/quote-terms.md)"
@@ -30,9 +30,10 @@
     "price_excludes": [
       "VAT"
     ],
-    "files_to_factories": "Only to the factories selected for the request, one at a time, and only with the client's consent. No factory has signed a confidentiality agreement yet.",
+    "files_to_factories": "Only to the factories selected for the request, one at a time, each of which is bound by AtomX's terms for factories to use them only for that order, and only with the client's consent. No factory has signed a confidentiality agreement yet.",
     "consent_text": "I agree that my files are sent to the factories selected for this quote, one at a time. I know that no factory has signed a confidentiality agreement yet.",
-    "terms": "The price from the factory's formula comes at once. Inside the frame the factory accepted in writing, it is firm at once; elsewhere it becomes firm when the factory confirms its price and date, within 24 hours; without an answer, the request goes to another factory that can build the board, or it expires. The firm quote says what the price includes (bare board, parts, assembly, stencil, shipping, duties) and what it leaves out; it excludes VAT and is valid for 3 days. Shipping and duties are estimates when a source exists, and unknown, with the reason, when none does; duties are in the price only when the customs classification is sure. Your files only go to the factories selected for this request, one at a time, and only with your consent; no factory has signed a confidentiality agreement yet.",
+    "order_outcomes": "For its estimates, AtomX keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name, to improve estimates for everyone.",
+    "terms": "The price from the factory's formula comes at once. Inside the frame the factory accepted in writing, it is firm at once; elsewhere it becomes firm when the factory confirms its price and date, within 24 hours; without an answer, the request goes to another factory that can build the board, or it expires. The firm quote says what the price includes (bare board, parts, assembly, stencil, shipping, duties) and what it leaves out; it excludes VAT and is valid for 3 days. Shipping and duties are estimates when a source exists, and unknown, with the reason, when none does; duties are in the price only when the customs classification is sure. Your files only go to the factories selected for this request, one at a time, each of which is bound by AtomX's terms for factories to use them only for that order, and only with your consent; no factory has signed a confidentiality agreement yet.",
     "parts_purchasing": "From the manufacturer or its franchised distributors only.",
     "never_provided": [
       "distributor prices",

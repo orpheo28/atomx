@@ -4,6 +4,11 @@ All notable changes to this repository are written here. The format follows [Kee
 
 **Two numbers.** This file follows the package `atomx-mcp` (0.4.1). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
 
+## [Unreleased]
+
+### Changed
+- Terms, for factories and clients ([app.getatomx.com/usines/terms](https://app.getatomx.com/usines/terms), [privacy](docs/privacy.md), [quote terms](specs/quote-terms.md), version 2026-12-10): a factory's data is used to compute its price and also, aggregated and anonymised with other factories' data, to improve the price and lead-time estimates for every factory; it is no longer used for its own price only. For its estimates, AtomX keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name. A client's files go only to the factories selected, each bound by AtomX's terms for factories to use them only for that order; the terms for factories now say that a factory uses a customer's files only to quote and make that customer's order, and deletes them on request. The skills' consent sentence no longer says "under NDA": it is the service's own consent text. Specification 0.1-draft, revision 15.
+
 ## [0.4.1] - 2026-12-10
 
 One price per quote. 0.4.0 keeps working with the service as it is (its output schemas accept the new answers, checked with the published package).

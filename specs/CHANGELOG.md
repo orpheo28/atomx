@@ -2,6 +2,12 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 15, 10 Dec. 2026
+
+**Changed:** section 2.2. The AtomX host uses a factory's formula, free weeks and stock to compute its price and also, aggregated and anonymised with other factories' data, to improve the price and lead-time estimates for every factory; it never shows one factory's formula or values to another factory or to a customer, nor its prices to another factory, and deletes the factory's own data on written request. For its estimates, it keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name. No call, object or field changes, and no shared estimate model is built yet.
+
+**Breaking:** none for a caller. The host's terms change: a factory's data is no longer used for its own price only.
+
 ## 0.1-draft, revision 14, 9 Dec. 2026
 
 **Added:** section 2.5, the status `listed`. A factory that accepted its public record, pre-filled by the host from the factory's own site, is in the registry with `proven_status.level: listed` and a `listing` object (section 2.1): what it declares, each value with where it comes from (`site` with the page, `factory`, `input`), the date of its acceptance and the version of the host's terms. Nothing is published before the factory accepts; it can correct or remove its record at any time. `quote` never prices a listed factory: `channels` is empty, `quote_url` is `null`, the frame is not accepted. `region` can be `null` for a listed factory (listed in `unknown`). `connected` and the four proven levels are unchanged.

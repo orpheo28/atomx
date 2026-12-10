@@ -1,6 +1,6 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 14, 9 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 15, 10 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -46,6 +46,8 @@ One record per factory. The public part is published in the registry; the privat
 ### 2.2 Private part
 
 Never returned by any call, never shown to another factory, deleted on the factory's written request.
+
+On the AtomX host, for the formula, the free weeks and the stock: AtomX uses them to compute the factory's price. It also uses them, aggregated and anonymised with other factories' data, to improve the price and lead-time estimates for every factory. It never shows one factory's formula or values to another factory or to a customer, nor its prices to another factory, and deletes the factory's own data on written request. For its estimates, AtomX keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name, to improve estimates for everyone. No shared estimate model is built yet.
 
 | Field | Meaning |
 | --- | --- |

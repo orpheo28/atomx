@@ -20,11 +20,15 @@ The checks made on your machine stay in `~/.atomx` (or `ATOMX_DATA_DIR`). Delete
 
 ## What AtomX does with your files
 
-- They go only to the factories selected for your request, one at a time, and only with your consent, which is recorded with the request.
+- They go only to the factories selected for your request, one at a time, each of which is bound by AtomX's terms for factories to use them only for that order, and only with your consent, which is recorded with the request.
 - No factory has signed a confidentiality agreement with AtomX yet.
 - They are kept 30 days, then deleted automatically, unless a quote request or an order on this project is in progress. Ask AtomX to delete them sooner.
 - They are never used to train a model.
 - A request towards an excluded country deletes at once what was read of the project.
+
+## What AtomX keeps from an order
+
+For its estimates, AtomX keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name, to improve estimates for everyone.
 
 ## Screening
 

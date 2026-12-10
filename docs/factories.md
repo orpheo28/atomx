@@ -36,7 +36,7 @@ The price is always computed at once. Your frame decides how firm it is:
 ## Your record
 
 - **Public:** country and region; processes; bare board made or bought; capabilities (layers, sizes, smallest package, finest pitch, BGA, double side, through-hole, retooling threshold); inspection and finishes; certifications as you state them; your frame and typical lead time; the history counted by AtomX; your proven status.
-- **Private:** your formula, your free weeks and their price, your stock, your contacts, your written agreement. They are never returned by any call, never shown to another factory, and deleted on your written request.
+- **Private:** your formula, your free weeks and their price, your stock, your contacts, your written agreement. They are never returned by any call, never shown to another factory, and deleted on your written request. AtomX uses your formula, your free weeks and your stock to compute your price. It also uses them, aggregated and anonymised with other factories' data, to improve the price and lead-time estimates for every factory. It never shows one factory's formula or values to another factory or to a customer, nor its prices to another factory.
 
 The formula is a list of terms (per order, per stencil, per board, per placed part, per solder joint, per panel, parts markup, bare board). It runs as a pure function on the host and returns a total and its categories, never a term or a coefficient. Its format is public, in [section 3 of the specification](../specs/atomx-spec.md#3-the-price-formula), so that you can also host it yourself.
 

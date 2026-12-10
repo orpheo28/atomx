@@ -140,7 +140,8 @@ aliases, until 0.5.0; use the verbs.
   only as the server returns it; absent means unknown, never zero.
 - **Before a firm request**, ask the person for this consent, word for word, and pass
   `consent_files_to_factories: true` only if they agree: "I agree that my files are sent to the
-  factories selected for this quote, under NDA." Then call `quote` with `request_firm: true`, the
+  factories selected for this quote, one at a time. I know that no factory has signed a
+  confidentiality agreement yet." Then call `quote` with `request_firm: true`, the
   `check_id`, `quantity`, `delivery_country` (and `delivery_region` for Ukraine), `contact_name`
   (required: the name of the person asking), the `answers` (question `id` -> answer; the `proposed`
   answer when the person accepts it), and if they give them `contact_email`, `company`,
