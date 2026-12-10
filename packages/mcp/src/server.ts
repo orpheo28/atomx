@@ -479,6 +479,11 @@ const factoryEstimate = z.object({
     .optional()
     .describe('Shipping and duties to the delivery country, both estimates: from the factory\'s grid, duties from an official cited rate; a null amount is unknown, with its reason'),
   suggested_changes: z.array(suggestedChange).optional().describe('Changes the user may apply before a new quote (use_stocked_part, quantity_break): proposals for the user to validate, never equivalences'),
+  parts_in_stock: z
+    .object({ amount: z.number(), currency: z.string(), lines_priced: z.number(), lines_blocking: z.number(), blocking: z.array(z.string()) })
+    .nullable()
+    .optional()
+    .describe('Beside the price, never in it nor in a firm quote: what the BOM lines in stock come to, and the lines that keep the parts out of the price'),
 });
 
 const partsCheck = z

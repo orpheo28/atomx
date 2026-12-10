@@ -49,6 +49,16 @@ test('feeder positions: one per BOM line to buy and per side of its SMD parts; t
   assert.equal(assemblyFacts({ board, bom: null } as unknown as Parameters<typeof assemblyFacts>[0]).feeder_positions, null);
 });
 
+test('a mounting hole is not a through-hole part, even without exclude_from_bom (moteus-c1, 10 Dec. 2026)', () => {
+  const tht = (name: string, ref: string, pads: number) => `(footprint "${name}" (layer "F.Cu") (attr through_hole) (property "Reference" "${ref}") ${Array.from({ length: pads }, (_, i) => pad(String(i + 1), i * 2.54, 0, 1.7, 1.7, 'circle', 'thru_hole', '"*.Cu" "*.Mask"')).join(' ')})`;
+  const a = readKicadPcb(`(kicad_pcb (version 20221018) (layers (0 "F.Cu" signal) (31 "B.Cu" signal))
+  ${tht('moteus:M2.5_MOUNT', 'MOUNT1', 1)} ${tht('MountingHole:MountingHole_3.2mm_M3_Pad', 'H1', 1)}
+  ${tht('moteus:AMASS_XT30PW-M', 'J1', 4)} ${tht('Connector_Wire:SolderWire-0.5sqmm_1x01', 'W1', 1)}
+)`).assembly;
+  // The two holes (one plated pad, a mounting name) are neither placed nor soldered; the connector and the wire pad are.
+  assert.deepEqual([a.mounted, a.tht, a.tht_joints], [2, 2, 5]);
+});
+
 test('KiCad 5 boards: through-hole parts without attr, references in fp_text', () => {
   const a = readKicadPcb(`(kicad_pcb (version 20171130) (layers (0 F.Cu signal) (31 B.Cu signal))
   (module Header (layer F.Cu) (fp_text reference J1 (at 0 0)) (pad 1 thru_hole circle (at 0 0) (size 1.7 1.7) (layers *.Cu *.Mask)) (pad 2 thru_hole circle (at 2.54 0) (size 1.7 1.7) (layers *.Cu *.Mask)))

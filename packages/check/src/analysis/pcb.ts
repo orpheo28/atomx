@@ -69,6 +69,13 @@ export interface AssemblyRead {
   smd_refs?: { top: string[]; bottom: string[] };
 }
 
+/**
+ * A mounting hole drawn as a footprint: one plated pad and a mounting name (MountingHole, M2.5_MOUNT, HOLE_, standoff).
+ * Nothing is placed or soldered there, even when the file does not exclude it from the BOM (moteus-c1, 10 Dec. 2026).
+ * Conservative: a single pad with another name (a wire pad) is still a part.
+ */
+const MOUNTING_NAME = /(MOUNT|HOLE|STANDOFF)/i;
+
 export const BGA_NAME = /(BGA|WLCSP|[_-]CSP|^CSP|UCSP|DSBGA)/i;
 export const QFN_NAME = /(QFN|DFN|(^|[_:-])[UVWX]?SON[-_\d]|MLF|MLP|LGA)/i;
 
@@ -107,13 +114,15 @@ export function readAssembly(fps: string[]): AssemblyRead {
     const isTht = /\bthrough_hole\b/.test(attr) || (!attr && pads.some((p) => p.type === 'thru_hole'));
     if (!isSmd && !isTht) continue;
     if (/\b(dnp|board_only|exclude_from_bom|virtual)\b/.test(attr) || /\(dnp(\s+yes)?\)/.test(fp)) continue;
+    const name = /^\((?:footprint|module)\s+"?([^"\s)]+)"?/.exec(fp)?.[1] ?? '';
+    const copper = pads.filter((p) => p.copper && (p.type === 'smd' || p.type === 'thru_hole'));
+    if (isTht && copper.length === 1 && copper[0].type === 'thru_hole' && MOUNTING_NAME.test(name)) continue;
     const ref = footprintRef(fp);
     r.mounted++;
     if (isSmd) r.smd++; else r.tht++;
     const side = /\(layer\s+"?([^")\s]+)"?\)/.exec(fp)?.[1] === 'B.Cu' ? 'bottom' : 'top';
     r[side]++;
     if (isSmd) r.smd_refs![side].push(ref);
-    const name = /^\((?:footprint|module)\s+"?([^"\s)]+)"?/.exec(fp)?.[1] ?? '';
     const soldered = pads.filter((p) => p.copper && (p.type === 'smd' || p.type === 'thru_hole'));
     for (const p of soldered) {
       r.solder_joints++;

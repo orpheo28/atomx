@@ -2,6 +2,14 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 19, 10 Dec. 2026
+
+**Added:** section 4, `parts_in_stock` on the AtomX host's estimate: beside the price, never in it nor in a firm quote, what the BOM lines in stock at an authorized source come to, with the number and the part numbers of the lines that keep the parts out of the price.
+
+**Changed:** a BOM line absent or out of stock at every source asked is out of stock (`in_stock: false`), no longer unknown; it stays unknown while a source does not answer (a limit, an outage, an error) or answers without a stock figure.
+
+**Breaking:** none (an optional field; a line that was unknown can now be out of stock).
+
 ## 0.1-draft, revision 18, 10 Dec. 2026
 
 **Changed:** section 1, rule 7; it replaces what revision 16 said of a factory that had not accepted the terms. The AtomX host sends such a factory the job, as a summary only (size, layers, counts, quantity, delivery country, deadline), under a reference that is not the request's id; the files open on the job's page once it accepts the terms for factories, in one click that accepts no frame, no price and no listing. It confirms a firm price only after that: before, it can only ask a question or refuse. A job and an approved order keep the versions of the terms and of the consent they got. A request no longer closes in `no_factory` for want of an acceptance. No call, field or status is added.

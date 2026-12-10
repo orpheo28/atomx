@@ -1,6 +1,6 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 18, 10 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 19, 10 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -215,6 +215,8 @@ A quote gives one price, and says whether it is whole:
 "total": null,
 "partial_total": { "amount": 613.2, "currency": "USD", "covers": ["Boards", "Assembly, stencil included", "Shipping to FR", "AtomX margin"], "excludes": ["AOI (blank in the grid)", "Parts: priced in the firm quote.", "VAT."] }
 ```
+
+While some parts lines keep the parts out of the price, the AtomX host's estimate gives beside it `parts_in_stock`: what the lines in stock at an authorized source come to, with the lines that block. It is never in `total`, `partial_total` or a firm quote. A line absent or out of stock at every source asked is out of stock (`in_stock: false`), not unknown; it stays unknown while a source does not answer (a limit, an outage) or answers without a stock figure.
 
 A host that also returns its own estimate next to the quote (the AtomX host's `estimates[]` and `price`) gives the same amount there, marked incomplete (`complete: false`, with its `missing` lines and `excludes`). On `network`, the host's margin is then one line of that estimate (`host_margin`).
 

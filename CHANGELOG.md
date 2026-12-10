@@ -7,7 +7,11 @@ All notable changes to this repository are written here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- `quote`: beside the price, never in it, the parts in stock with the lines that block them (`parts_in_stock`); a part absent or out of stock at every distributor asked is out of stock, no longer unknown; a distributor that does not answer leaves it unknown. Specification 0.1-draft, revision 19.
 - `check` reads the feeder positions of a board (`feeder_positions`: one per BOM line to buy and per side of its SMD parts) and sends them with the price variables. Specification 0.1-draft, revision 17.
+
+### Fixed
+- `check` no longer counts a mounting hole drawn as a footprint (one plated pad, a mounting name) as a through-hole part placed, even when the file does not exclude it from the BOM.
 
 ### Changed
 - A factory now gets a job before it has accepted anything, as a summary only (size, layers, counts, quantity, country, deadline), under a reference that is not the request's id. Its page takes the acceptance of the terms for factories in one click (no frame, no price, no listing), then gives the files. A factory confirms a firm price only after that; before, it can only ask a question or refuse. A job and an approved order keep the versions they got. This replaces, in the entry below on files and factories, the closing of a request as `no_factory` for want of an acceptance. Specification 0.1-draft, revision 18.

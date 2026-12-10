@@ -1304,6 +1304,16 @@ components:
           type: array
           description: "Changes the caller may apply to the design before asking a new quote: `use_stocked_part` when the stock of the parts is read (behind `ATOMX_PARTS_SOURCES`), `quantity_break` from the factory's grid. Each is a proposal to be validated by the user, never an equivalence; empty when none applies."
           items: { $ref: "#/components/schemas/SuggestedChange" }
+        parts_in_stock:
+          type: [object, "null"]
+          description: "Beside the price, never in it nor in a firm quote: what the BOM lines in stock at an authorized source come to, in the factory's currency, while other lines keep the parts out of the price (`blocking`). Absent or null: the parts are in the price, not bought by the factory, not checked, or no line is priced."
+          required: [amount, currency, lines_priced, lines_blocking, blocking]
+          properties:
+            amount: { type: number }
+            currency: { type: string }
+            lines_priced: { type: integer, minimum: 1 }
+            lines_blocking: { type: integer, minimum: 1 }
+            blocking: { type: array, items: { type: string }, description: Part numbers, or value and footprint, of the lines that block }
     SuggestedChange:
       type: object
       required: [kind, target, proposal, saves, evidence]

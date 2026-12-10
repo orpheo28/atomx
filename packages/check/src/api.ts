@@ -204,6 +204,17 @@ export interface ControlResult {
   source: string;
 }
 
+/** The parts in stock, beside the price (FactoryEstimate.parts_in_stock). */
+export interface PartsInStock {
+  amount: number;
+  currency: string;
+  /** BOM lines priced in `amount`. */
+  lines_priced: number;
+  /** BOM lines that keep the parts out of the price, and their part numbers (or value and footprint). */
+  lines_blocking: number;
+  blocking: string[];
+}
+
 export interface FactoryEstimate {
   grid_id: string;
   factory: string;
@@ -246,6 +257,12 @@ export interface FactoryEstimate {
   delivered: DeliveredCosts;
   /** Changes that would make the price firm, lower or sooner (use_stocked_part, quantity_break); empty when none applies. */
   suggested_changes: SuggestedChange[];
+  /**
+   * Beside the price, never in it nor in a firm quote: the parts in stock at an authorized source with a price in the
+   * factory's currency, while other lines keep the "parts" line out of the price; with the lines that block it. Null or
+   * absent: the parts are in the price, the factory does not buy them, they were not checked, or no line is priced.
+   */
+  parts_in_stock?: PartsInStock | null;
   grid_date: string;
   grid_source: string;
 }
