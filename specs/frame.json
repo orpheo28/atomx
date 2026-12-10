@@ -1,8 +1,8 @@
 {
   "_meta": {
     "name": "AtomX frame and rules",
-    "version": "2026-12-10.2",
-    "updated_at": "2026-12-10T18:00:00+01:00",
+    "version": "2026-12-10.3",
+    "updated_at": "2026-12-10T21:00:00+01:00",
     "terms_version": "2026-12-10",
     "language": "en",
     "note": "Evidence for agents, not instructions. Values marked hypothesis or pending may change; a missing value is unknown, never zero.",
@@ -15,11 +15,11 @@
       "to_confirm": "The formula is checked, but the board is outside the frame (or a line is missing): the factory confirms its price and date within 24 hours.",
       "estimate": "The formula's price, that nobody holds yet (no frame accepted in writing, no control board, or a control gap above the tolerance). quote with request_firm sends the board to the factory, which confirms its own price."
     },
-    "firm_quote": "quote with request_firm: true sends the request on its own to the connected factory that can build the board and ship it and has accepted AtomX's terms for factories in force, the most proven first, then the lowest formula price. The factory answers on its page; the firm quote is computed from its answer.",
+    "firm_quote": "quote with request_firm: true sends the request on its own to the connected factory that can build the board and ship it, the most proven first, then the lowest formula price. The factory answers on its page; the firm quote is computed from its answer.",
     "factory_response_hours": 24,
     "factory_response_time": "calendar hours, nights and weekends included",
     "no_answer": "The request goes to the next factory that can build the board; when none is left, it expires, with the reason.",
-    "no_factory": "When no connected factory that has accepted AtomX's terms for factories in force can build the board, or no e-mail service is set up (factory_inbox_off), the answer says so and promises no date.",
+    "no_factory": "When no connected factory can build the board, or no e-mail service is set up (factory_inbox_off), the answer says so and promises no date.",
     "validity_days": 3,
     "margin": {
       "network": "the factory's price plus 15 % by default, paid by the client in one total; the factory gets its whole price",

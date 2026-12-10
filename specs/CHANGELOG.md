@@ -2,6 +2,12 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 18, 10 Dec. 2026
+
+**Changed:** section 1, rule 7; it replaces what revision 16 said of a factory that had not accepted the terms. The AtomX host sends such a factory the job, as a summary only (size, layers, counts, quantity, delivery country, deadline), under a reference that is not the request's id; the files open on the job's page once it accepts the terms for factories, in one click that accepts no frame, no price and no listing. It confirms a firm price only after that: before, it can only ask a question or refuse. A job and an approved order keep the versions of the terms and of the consent they got. A request no longer closes in `no_factory` for want of an acceptance. No call, field or status is added.
+
+**Breaking:** none for a caller.
+
 ## 0.1-draft, revision 17, 10 Dec. 2026
 
 **Added:** section 3.1, the optional price variable `feeder_positions`: one feeder position per BOM line to buy and per side where its SMD parts are placed (a line placed on both sides counts two). A factory may price its setup per feeder position; without the variable, that line of its price is listed as missing.

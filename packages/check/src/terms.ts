@@ -52,12 +52,17 @@ export function consentIsCurrent(payload: Record<string, unknown>): boolean {
   return c?.accepted === true && c.terms_version === TERMS_VERSION;
 }
 
-/** The statuses of a quote request in which its files can still reach a factory: there, an earlier consent is renewed. */
-const FILES_CAN_GO = new Set(['received', 'factory_inbox_off', 'waiting_factory', 'quoted', 'to_verify', 'in_review']);
+/** The statuses of a quote request that has still to be sent to a factory: there, an earlier consent is renewed. */
+const TO_BE_SENT = new Set(['received', 'factory_inbox_off', 'to_verify', 'in_review']);
 
-/** A quote request whose files wait for the client's consent under the quote terms in force. */
+/** A quote request whose files wait for the client's consent under the quote terms in force: never sent, or to be sent
+ * again. A request already with a factory keeps the consent it was sent under (payload.factory_requests). */
 export function needsConsentRenewal(row: { kind: string; status: string; payload: Record<string, unknown>; response?: Record<string, unknown> | null }): boolean {
-  return row.kind === 'quote' && FILES_CAN_GO.has(row.status) && row.response?.sandbox !== true && !consentIsCurrent(row.payload);
+  if (row.kind !== 'quote' || row.response?.sandbox === true || consentIsCurrent(row.payload)) return false;
+  if (TO_BE_SENT.has(row.status)) return true;
+  const jobs = Array.isArray(row.payload.factory_requests) ? (row.payload.factory_requests as { consent_terms_version?: unknown }[]) : [];
+  // With a factory, sent before consents were noted on the job: renewed too.
+  return row.status === 'waiting_factory' && !jobs.at(-1)?.consent_terms_version;
 }
 
 /** What is said of such a request, on its page and to the client's agent. */

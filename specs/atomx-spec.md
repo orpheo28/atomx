@@ -1,6 +1,6 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 17, 10 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 18, 10 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -16,7 +16,7 @@ Machine-readable: [`schemas/`](schemas) (JSON Schema 2020-12; the quote and orde
 4. **An order names its expected total.** It is refused if the total has changed. The same idempotency key never creates two orders.
 5. **The user approves every order.** An agent can prepare an order; it cannot approve one.
 6. **Unknown is not zero.** A value the host does not know is `null`, and the object lists it in `unknown` with the reason (section 6). The caller treats it as unknown, never as zero.
-7. **Files move only with consent.** `check` runs on the caller's machine. A price needs numbers, not files. Files go to a factory only after the person agrees. On the AtomX host, they go only to a factory that has accepted the host's terms for factories in force, and only under a consent given on the quote terms in force. A firm request whose consent was given under earlier terms waits (`factory_inbox_off`) until the person gives it again on the request page (`web_url`); when no factory that can build the board has accepted the terms, the request closes (`no_factory`) and nothing is sent.
+7. **Files move only with consent.** `check` runs on the caller's machine. A price needs numbers, not files. Files go to a factory only after the person agrees. On the AtomX host, a factory is sent a job as a summary only (size, layers, counts, quantity, delivery country, deadline), under a reference that is not the request's id; the files, the board's name and its renders open on the job's page once the factory has accepted the host's terms for factories, in one click that accepts no frame, no price and no listing. It confirms a firm price only after that; before, it can only ask the person a question or refuse, and nothing it writes by e-mail confirms a price. A new job asks for the versions in force, of those terms and of the quote terms the person consented under; a job already open and an approved order keep the versions they got. A firm request not yet sent, whose consent was given under earlier quote terms, waits (`factory_inbox_off`) until the person gives it again on the request page (`web_url`).
 
 ## 2. The factory
 
