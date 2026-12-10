@@ -4,9 +4,9 @@ All notable changes to this repository are written here. The format follows [Kee
 
 **Two numbers.** This file follows the package `atomx-mcp` (0.4.1). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
 
-## [0.4.1] - unreleased
+## [0.4.1] - 2026-12-10
 
-One price per quote. Not published on npm yet; 0.4.0 keeps working with the service as it is (its output schemas accept the new answers, checked with the published package).
+One price per quote. 0.4.0 keeps working with the service as it is (its output schemas accept the new answers, checked with the published package).
 
 ### Added
 - Listed factories: a factory can accept, on a private link, a public record AtomX pre-filled from its own site. It is then in the registry ([app.getatomx.com/usines](https://app.getatomx.com/usines), `GET /api/v1/factories`) with `proven_status.level: listed` and `listing` (what it declares, each value with its source); nothing is published before it accepts. On the hosted server, `quote` names them in `listed_factories` (id, name, country, region) and prices none of them. Specification, revision 14.
