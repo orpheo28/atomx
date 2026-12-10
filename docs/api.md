@@ -27,7 +27,7 @@ This is the service's current API. The [specification](../specs/atomx-spec.md) n
 | `check` | `POST /api/v1/checks` | Reads a KiCad project: a public GitHub link (JSON) or a `.zip` (multipart, part `project`). Answers `202` with `check_id` and `Location` ([Check, over HTTP](check.md#over-http)) |
 | | `GET /api/v1/checks/{id}` | The result, the same as the MCP `check` tool: `queued` or `analyzing` (with `Retry-After`), then `checked` or `failed` |
 | `quote` | `POST /api/v1/estimate` | The price from each factory's formula, at once. Numbers only; stores nothing |
-| `quote` | `POST /api/v1/quotes` | A firm quote request; files only with the person's consent |
+| `quote` | `POST /api/v1/quotes` | A firm quote request; files only with the person's consent. Also the answer to the factory's question on one (`quote_request_id` and `factory_question_answer`) |
 | `order` | `POST /api/v1/orders` | An order on a quote, at the total the user saw. It returns the order's one link (`approval_url`), where the user approves. Executes nothing, charges nothing |
 | | `POST /api/commande/{token}` | The approval, called by the page of `approval_url`. The user approves; an agent cannot |
 | `track` | `GET /api/v1/requests/{id}` | The status and history of a check, a quote request or an order ([Track](track.md)) |
@@ -134,11 +134,15 @@ Every error has the same shape:
 | `invalid_request` | 400 | The body is unreadable, or a field is missing or invalid; the message names it |
 | `invalid_api_key` | 401 | An Authorization header that is not a known, active key (unknown, revoked or expired) |
 | `country_excluded` | 403 | The delivery country or the party is refused; nothing is recorded |
+| `not_requester` | 403 | The answer to a factory's question comes from another API key than the request's; nothing is recorded |
 | `unknown_quote` | 404 | No quote request has this id, in this mode |
 | `unknown_request` | 404 | No request has this id, in this mode |
 | `unknown_order` | 404 | No order has this id, or the order's link is wrong |
 | `quote_declined` | 409 | The quote request was declined |
 | `total_changed` | 409 | `expected_total` is not the quote's total; nothing is recorded |
+| `no_open_question` | 409 | No question from the factory waits on this request |
+| `question_already_answered` | 409 | The factory's question was already answered; an answer cannot be changed |
+| `no_proposed_answer` | 409 | `use_proposed_answer: true` on a question without a `proposed_answer` |
 | `quote_expired` | 410 | The quote, or the order's link, is no longer valid |
 | `payload_too_large` | 413 | The project is over 50 MB |
 | `consent_missing` | 422 | Files would go to a factory without the person's consent |
@@ -147,4 +151,4 @@ Every error has the same shape:
 | `rate_limited` | 429 | Too many calls (or keys); wait `Retry-After` seconds |
 | `internal_error` | 500 | An error at AtomX; nothing was recorded twice |
 
-`unknown_check` and `check_not_finished` come from the hosted MCP server; `unknown_factory` comes from `POST /api/v1/estimate` and `POST /api/v1/quotes` with an unknown `factory` ([the factory link](factory-link.md)); `design_changed` is a code of the specification that no route returns yet. `outside_frame` is not an error: the quote comes back `to_confirm`. The codes are the same as in section 6 of the [specification](../specs/atomx-spec.md).
+`unknown_check` and `check_not_finished` come from the hosted MCP server; `unknown_factory` comes from `POST /api/v1/estimate` and `POST /api/v1/quotes` with an unknown `factory` ([the factory link](factory-link.md)); `design_changed` is a code of the specification that no route returns yet. `not_requester`, `no_open_question`, `question_already_answered` and `no_proposed_answer` come from `POST /api/v1/quotes` when it answers a factory's question ([track](track.md#answering-the-factorys-question)). `outside_frame` is not an error: the quote comes back `to_confirm`. The codes are the same as in section 6 of the [specification](../specs/atomx-spec.md).

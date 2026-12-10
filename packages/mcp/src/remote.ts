@@ -1,11 +1,11 @@
 // The local server's link to the AtomX service (ATOMX_API_URL, default https://app.getatomx.com). Only three verbs call
 // it: quote (price variables and BOM lines, no file; with request_firm, the project's files, only with the user's
-// explicit consent), order and track, and their deprecated aliases of 0.3. check never does: it reads the project on
+// explicit consent; with quote_request_id, the user's answer to a factory's question), order and track, and their deprecated aliases of 0.3. check never does: it reads the project on
 // the user's machine with the user's own KiCad.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { zipSync } from 'fflate';
-import { LIMITS, type EstimateAnswer, type FirmQuoteAnswer, type FirmQuoteFields, type LegacyOrderAnswer, type LegacyOrderFields, type OrderAnswer, type OrderFields, type PriceBomLine, type PriceVariables, type StatusAnswer } from '@atomx/check';
+import { LIMITS, type EstimateAnswer, type FactoryAnswerFields, type FactoryAnswerResult, type FirmQuoteAnswer, type FirmQuoteFields, type LegacyOrderAnswer, type LegacyOrderFields, type OrderAnswer, type OrderFields, type PriceBomLine, type PriceVariables, type StatusAnswer } from '@atomx/check';
 
 export const DEFAULT_API_URL = 'https://app.getatomx.com';
 
@@ -51,6 +51,8 @@ export interface AtomxService {
    * the time to the first price. */
   estimate(body: { variables: PriceVariables; bom: PriceBomLine[]; quantity: number; delivery_country: string | null; design_checked_at?: string | null; factory?: string | null }, client?: string | null): Promise<EstimateAnswer>;
   quote(fields: FirmQuoteFields, project?: { name: string; zip: Uint8Array } | null, client?: string | null): Promise<FirmQuoteAnswer>;
+  /** quote, answering the factory's question on a firm request (the same route, POST /api/v1/quotes). */
+  answer(fields: FactoryAnswerFields, client?: string | null): Promise<FactoryAnswerResult>;
   order(fields: OrderFields, client?: string | null): Promise<OrderAnswer>;
   /** The deprecated alias place_order of 0.3 (until 0.5.0). */
   orderLegacy(fields: LegacyOrderFields, client?: string | null): Promise<LegacyOrderAnswer>;
@@ -91,6 +93,7 @@ export function httpService(url = apiUrl(), version = '0', key = apiKey()): Atom
       form.set('project', new Blob([project.zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), project.name);
       return call('/api/v1/quotes', { method: 'POST', body: form, client, timeoutMs: 200_000 });
     },
+    answer: (fields, client) => call('/api/v1/quotes', { ...json(fields), client }),
     order: (fields, client) => call('/api/v1/orders', { ...json(fields), client }),
     orderLegacy: (fields, client) => call('/api/v1/orders', { ...json(fields), client }),
     status: (id, client) => call(`/api/v1/requests/${encodeURIComponent(id)}`, { method: 'GET', client }),

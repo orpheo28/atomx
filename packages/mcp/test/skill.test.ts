@@ -19,12 +19,15 @@ const SKILLS = ['skills/atomx', 'skills/text-to-cad/atomx'];
 
 /** Every key and every enum or literal value of a JSON schema, or of a JSON value. */
 function collect(node: unknown, keys: Set<string>, values: Set<string>): void {
-  if (Array.isArray(node)) return node.forEach((n) => collect(n, keys, values));
+  if (Array.isArray(node)) {
+    for (const n of node) collect(n, keys, values);
+    return;
+  }
   if (typeof node === 'string') return void values.add(node);
   if (!node || typeof node !== 'object') return;
   for (const [k, v] of Object.entries(node)) {
     keys.add(k);
-    if (k === 'enum' && Array.isArray(v)) v.forEach((x) => values.add(String(x)));
+    if (k === 'enum' && Array.isArray(v)) for (const x of v) values.add(String(x));
     if (k === 'const') values.add(String(v));
     collect(v, keys, values);
   }

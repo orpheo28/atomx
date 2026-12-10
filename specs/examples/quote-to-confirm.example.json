@@ -12,6 +12,21 @@
   "region": "europe",
   "status": "to_confirm",
   "total": null,
+  "partial_total": {
+    "amount": 4230,
+    "currency": "EUR",
+    "covers": [
+      "Boards",
+      "Assembly",
+      "Stencil",
+      "Shipping to US"
+    ],
+    "excludes": [
+      "Parts: two BOM lines have no part number.",
+      "Duties: paid by the receiver on delivery, amount unknown.",
+      "VAT."
+    ]
+  },
   "breakdown": {
     "boards": {
       "amount": 1400,
@@ -91,7 +106,7 @@
     },
     {
       "field": "total",
-      "reason": "The parts are unknown."
+      "reason": "The parts are unknown: partial_total gives the price of the rest."
     },
     {
       "field": "delivery_date",

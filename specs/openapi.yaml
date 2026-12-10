@@ -13,7 +13,8 @@ info:
     - `check` is `POST /api/v1/checks` (a public GitHub repository, or the project as a `.zip`) and
       `GET /api/v1/checks/{id}` (its result, the same as the MCP `check` tool's). With `npx atomx-mcp`, `check` runs on
       the caller's machine instead, and no file is sent.
-    - `quote` is `POST /api/v1/estimate` (the formula's price at once) and `POST /api/v1/quotes` (a firm request).
+    - `quote` is `POST /api/v1/estimate` (the formula's price at once) and `POST /api/v1/quotes` (a firm request, or
+      the user's answer to the factory's question on one).
     - `order` is `POST /api/v1/orders` with `quote_id`, `expected_total` and `idempotency_key`: the order of the
       specification, with its one link (`approval_url`). The user approves it there (`POST /api/commande/{token}`);
       an agent cannot. With `quote_request_id` instead, the same route is the 0.3 alias `place_order`, kept until
@@ -267,7 +268,7 @@ paths:
     post:
       operationId: requestFirmQuote
       tags: [quote]
-      summary: A firm quote request
+      summary: A firm quote request, or the answer to the factory's question on one
       description: |
         Records a firm quote request. The project is named in one of three ways: a public GitHub repository
         (`github_url`, read by the service), a link to an archive (`archive_url`), or a `.zip` sent as the `project`
@@ -283,12 +284,30 @@ paths:
         With `factory` (the id of a factory's quote link), the request goes to this factory only, and its firm quote is
         the factory's price with no AtomX margin (`factory_link`); if the factory does not answer within 24 hours, no
         other factory is asked and the request expires. An unknown id: `unknown_factory` (404).
+
+        **The answer to the factory's question.** While a factory's question waits on a firm request (`factory_question`
+        in `GET /api/v1/requests/{id}`, `answer: null`), no price is firm. The user's agent answers it here with
+        `quote_request_id` and `factory_question_answer`, or `use_proposed_answer: true` to send `proposed_answer` as it
+        is, and nothing else (`FactoryAnswerRequest`). The effect is the request page's: `answer` and `answered_at` are
+        filled, the factory has 24 calendar hours again (`response_target`), and the answer goes to the factory by
+        e-mail and on its page. Nothing else is recorded, and the answer is `200`, not `201`. Only the requester
+        answers: a request made with a key takes the same key (`not_requester` otherwise); one made without a key is
+        answered by whoever holds its id, as on its page. Refused, with nothing recorded: `unknown_request`,
+        `not_requester`, `no_open_question`, `question_already_answered`, `no_proposed_answer`, and `invalid_request` for
+        an empty answer, one over 4,000 characters, or other fields in the call.
+
+        **The sandbox's factory question.** With an `atx_test_` key, `sandbox_factory_question: true` on a firm request
+        makes the sandbox factory ask a fixed demonstration question first (its text says so; `status:
+        waiting_factory`). Once it is answered here, the sandbox factory quotes at once (`status: quoted`). Outside the
+        sandbox the field is refused (`invalid_request`).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FirmQuoteRequest"
+              oneOf:
+                - $ref: "#/components/schemas/FirmQuoteRequest"
+                - $ref: "#/components/schemas/FactoryAnswerRequest"
           multipart/form-data:
             schema:
               type: object
@@ -307,6 +326,15 @@ paths:
               project:
                 contentType: application/zip
       responses:
+        "200":
+          description: The factory's question is answered (`FactoryAnswerRequest`).
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FactoryAnswerResult"
         "201":
           description: The quote request is recorded.
           headers:
@@ -318,8 +346,21 @@ paths:
                 $ref: "#/components/schemas/FirmQuoteAnswer"
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/InvalidApiKey" }
-        "403": { $ref: "#/components/responses/CountryExcluded" }
-        "404": { $ref: "#/components/responses/UnknownFactory" }
+        "403":
+          description: "`country_excluded`: the delivery country, or the party, is refused; nothing is recorded, and the files of the project are deleted. `not_requester`: the answer to a factory's question comes from another key than the request's; nothing is recorded."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`unknown_factory`: no connected factory has this quote link (`factory`). `unknown_request`: no firm request has this `quote_request_id` (in this mode). Nothing is recorded."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "Answering a factory's question: `no_open_question` (none waits on this request), `question_already_answered` (an answer cannot be changed), `no_proposed_answer` (`use_proposed_answer` on a question without `proposed_answer`). Nothing is recorded."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "422": { $ref: "#/components/responses/ConsentMissing" }
         "429": { $ref: "#/components/responses/RateLimited" }
@@ -339,7 +380,7 @@ paths:
 
         Outside the sandbox, only a firm quote can be ordered: a `guaranteed` quote, or a firm quote request once the
         factory confirmed it (`quoted`); anything else is refused with `quote_not_firm`. In the sandbox (an `atx_test_`
-        key) any recorded quote can be ordered, at `_meta.orderable_total` (or `quote.price` for a firm request), to
+        key) any recorded quote can be ordered, at its `total`, else its `partial_total` (or `quote.price` for a firm request), to
         try the path; a sandbox quote cannot be ordered outside it.
 
         With `quote_request_id` instead of `quote_id`, the route is the 0.3 alias `place_order`, kept until 0.5.0: on
@@ -426,11 +467,15 @@ paths:
     get:
       operationId: factories
       tags: [service]
-      summary: The public registry of the connected factories
+      summary: The public registry of the connected and the listed factories
       description: |
         One public record per connected factory, built from its formula by code: never the formula itself, a price, a
         contact or the stock. A factory is named only with its written agreement; otherwise its region only. Its
         proven status is computed by AtomX from the control board and the delivered orders.
+
+        Then one record per listed factory (`proven_status.level` `listed`): a factory that accepted, on a private
+        link, the record AtomX pre-filled from its own site (`listing`). What it declares, nothing proven, no price.
+        A record its factory has not accepted is never returned.
       responses:
         "200":
           description: The registry.
@@ -503,6 +548,38 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
+  /api/commande/{token}/rendu/{face}:
+    get:
+      operationId: orderBoardRender
+      tags: [order]
+      summary: A render of the ordered board, on the order's link
+      description: |
+        The page of `approval_url` shows the board the user approves with this route: the render of the check the quote
+        was made from (`dessus`: top, `dessous`: bottom). The token is the order's link, as for the approval; a check made
+        with an `atx_test_` key is read from the sandbox. Not found when the quote has no checked project, when its files
+        were deleted, or when the board has no render of that side.
+      security:
+        - {}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+        - name: face
+          in: path
+          required: true
+          schema: { type: string, enum: [dessus, dessous] }
+      responses:
+        "200":
+          description: The render, a PNG.
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        "404":
+          description: No render for this link and side.
+          content:
+            text/plain:
+              schema: { type: string }
   /api/v1/requests/{id}:
     get:
       operationId: track
@@ -616,6 +693,7 @@ components:
         | `invalid_request` | 400 |
         | `invalid_api_key` | 401 |
         | `country_excluded` | 403 |
+        | `not_requester` | 403 |
         | `unknown_check` | 404 |
         | `unknown_quote` | 404 |
         | `unknown_request` | 404 |
@@ -626,6 +704,9 @@ components:
         | `total_changed` | 409 |
         | `idempotency_conflict` | 409 |
         | `design_changed` | 409 |
+        | `no_open_question` | 409 |
+        | `question_already_answered` | 409 |
+        | `no_proposed_answer` | 409 |
         | `quote_expired` | 410 |
         | `payload_too_large` | 413 |
         | `consent_missing` | 422 |
@@ -636,11 +717,14 @@ components:
 
         `unknown_check` and `check_not_finished` are returned by the hosted MCP server, not by these routes.
         `unknown_factory` is returned by `POST /api/v1/estimate` and `POST /api/v1/quotes` for an unknown `factory`.
-        `design_changed` is a code of the specification that no route returns yet.
+        `design_changed` is a code of the specification that no route returns yet. `not_requester`, `no_open_question`,
+        `question_already_answered` and `no_proposed_answer` are returned by `POST /api/v1/quotes` when it answers a
+        factory's question.
       enum:
         - invalid_request
         - invalid_api_key
         - country_excluded
+        - not_requester
         - unknown_check
         - unknown_quote
         - unknown_request
@@ -651,6 +735,9 @@ components:
         - total_changed
         - idempotency_conflict
         - design_changed
+        - no_open_question
+        - question_already_answered
+        - no_proposed_answer
         - quote_expired
         - payload_too_large
         - consent_missing
@@ -817,7 +904,7 @@ components:
                   count: { type: number }
         pre_order_checks:
           type: [ object, "null" ]
-          description: "Pre-order checks on the schematic (kicad-happy, MIT, run as a separate program, plus AtomX rules): rail voltages, rails without a measuring point, I²C addresses and pull-ups, power-up order, the fab release gate. Nothing has been measured on a real board."
+          description: "Pre-order checks on the schematic (kicad-happy, MIT, run as a separate program, plus AtomX rules): rail voltages, rails without a measuring point, I²C addresses and pull-ups, power-up order, the fab release gate; and assembly checks read in the board and the BOM (topic assembly, warnings only, with or without kicad-happy). Nothing has been measured on a real board."
           required: [ tool, regulators_found, rails, i2c, findings, limits ]
           additionalProperties: false
           properties:
@@ -1171,7 +1258,7 @@ components:
           type: array
           description: "While the factory has not agreed in writing to be named, the categories of the specification only (`boards`, `assembly`, `parts`, `shipping`, `duties`; the stencil counted in `assembly`, since alone its amount would be the factory's coefficient; a category none of whose rows is priced is left out), each amount rounded to three significant digits: never a row of the factory's formula. Once named, the rows of its formula, shipping and duties. In both cases, one `parts` line when the factory buys the parts and every line to buy is priced: the cheapest authorized distributor with stock, line by line, at the price of the quantity to order, plus the factory's parts markup. No detail per BOM line."
           items: { $ref: "#/components/schemas/EstimateLine" }
-        total: { type: [number, "null"], description: "Sum of `lines` (of the rounded categories while the factory is not named); `null` when the factory cannot build the board" }
+        total: { type: [number, "null"], description: "Sum of `lines` (of the rounded categories while the factory is not named), AtomX's margin included on `network` (the `host_margin` line): the price the client pays, the same amount as its quote's `total`, or `partial_total` while `complete` is `false`. `null` when the factory cannot build the board" }
         missing:
           type: array
           description: Lines the formula leaves blank and the board needs. The total does not cover them.
@@ -1180,7 +1267,7 @@ components:
             required: [id, label, reason]
             properties: { id: { type: string }, label: { type: string }, reason: { type: string } }
         excludes: { type: array, items: { type: string }, description: "What the total does not cover: VAT, and the parts unless a `parts` line is in `lines`" }
-        complete: { type: boolean }
+        complete: { type: boolean, description: "`false`: `total` is a partial price, which leaves out the `missing` lines and what `excludes` lists" }
         delivery_date: { type: [string, "null"] }
         delivery_reason: { type: string }
         frame:
@@ -1197,7 +1284,7 @@ components:
             conditions: { type: array, items: { type: string } }
         mode:
           enum: [guaranteed, to_confirm, estimate]
-          description: "How firm the price is. `guaranteed`: the frame is accepted in writing by the factory, the board is inside it, every line is known, the control board is within the tolerance and every part is in stock beyond the quantity needed at an authorized distributor (checked when the price is computed); held until `valid_until` (3 days). `to_confirm`: the factory's formula is checked, but this board is outside its frame, a line is missing or a part's stock is not confirmed; the factory confirms within 24 calendar hours. `estimate`: the formula's price, held by nobody yet (no frame accepted in writing, no control board, or a control gap above the tolerance); it cannot be ordered."
+          description: "How firm the price is. `guaranteed`: the frame is accepted in writing by the factory, the board is inside it, every line is known, the control board is within the tolerance and every part is in stock beyond the quantity needed at an authorized distributor (checked when the price is computed; a third-party seller on a distributor's marketplace, such as DigiKey's Marketplace, is not one unless it is the manufacturer itself); held until `valid_until` (3 days). `to_confirm`: the factory's formula is checked, but this board is outside its frame, a line is missing or a part's stock is not confirmed at an authorized source (including a part in stock only through a third-party seller); the factory confirms within 24 calendar hours. `estimate`: the formula's price, held by nobody yet (no frame accepted in writing, no control board, or a control gap above the tolerance); it cannot be ordered."
         mode_text: { type: string }
         valid_until: { type: [string, "null"], description: "For a `guaranteed` price only" }
         control:
@@ -1240,7 +1327,7 @@ components:
       required: [checked_at, all_in_stock, lines]
       properties:
         checked_at: { type: string, description: ISO date-time of the check }
-        all_in_stock: { type: boolean, description: "Every line to buy is in stock at one authorized distributor at least: a condition of a `guaranteed` price" }
+        all_in_stock: { type: boolean, description: "Every line to buy is in stock at one authorized distributor at least (a line in stock only through a third-party marketplace seller does not count): a condition of a `guaranteed` price" }
         lines:
           type: array
           items:
@@ -1250,8 +1337,8 @@ components:
               mpn: { type: [string, "null"], description: "`null`: the line has no part number, so its stock cannot be checked" }
               line: { type: string, description: The part number, or the value and footprint of a line without one }
               needed: { type: number, description: "Quantity per board × number of boards (the factory's attrition is not known, so not added)" }
-              in_stock: { type: [boolean, "null"], description: "`null`: unknown (no distributor connected or able to answer)" }
-              reason: { type: [string, "null"], description: "Why the stock is not confirmed; `null` when in stock" }
+              in_stock: { type: [boolean, "null"], description: "`false`: every distributor asked answered that it has fewer than the quantity needed, or does not hold or sell the part. `null`: unknown (no distributor connected or able to answer, or a generic code without a manufacturer, such as `MF-RES-0402-100`, which is not asked)" }
+              reason: { type: [string, "null"], description: "Why the stock is not confirmed at an authorized source; `null` when it is. A line in stock only through a third-party marketplace seller has `in_stock: true` and the reason `stock not confirmed at an authorized source: in stock only through a third-party seller`" }
     ControlResult:
       type: object
       required: [board, quantity, currency, formula_price, quoted_price, gap_pct, tolerance_pct, within_tolerance, quoted_at, source]
@@ -1273,7 +1360,7 @@ components:
         status: { enum: [estimated, estimate_unavailable] }
         estimates: { type: array, items: { $ref: "#/components/schemas/FactoryEstimate" } }
         reason: { type: string }
-        price: { type: [number, "null"], description: The total when exactly one factory answers; `null` otherwise (read `estimates`) }
+        price: { type: [number, "null"], description: "The estimate's `total` when exactly one factory answers (partial when its `complete` is `false`; `reason` then says what it leaves out); the same amount as `quotes[0].total`, else `quotes[0].partial_total`. `null` otherwise (read `estimates`)" }
         currency: { type: [string, "null"] }
         firm_quote: { type: string, description: The terms of a firm quote, as the service states them at the time of the answer }
         next_tool: { const: quote, description: "`quote` again, with `request_firm: true`, for a firm price" }
@@ -1322,12 +1409,58 @@ components:
           type: [string, "null"]
           maxLength: 40
           description: "The id of a factory's quote link: the request goes to this factory only, at its price with no AtomX margin (`factory_link`)."
+        sandbox_factory_question:
+          type: boolean
+          description: "Sandbox only (an `atx_test_` key): the sandbox factory asks a fixed demonstration question before it quotes, to try the answer through `quote`. Refused outside the sandbox (`invalid_request`)."
       example:
         github_url: https://github.com/OLIMEX/UEXT-CH390
         quantity: 10
         delivery_country: FR
         contact_name: Ada Lovelace
         consent_files_to_factories: true
+    FactoryAnswerRequest:
+      type: object
+      required: [quote_request_id]
+      additionalProperties: false
+      description: "The user's answer to the factory's question on a firm request: `factory_question_answer`, or `use_proposed_answer: true`, not both. No other field."
+      properties:
+        quote_request_id: { type: string, description: "The firm request (`AQ-…`), as `quote` returned it" }
+        factory_question_answer: { type: string, minLength: 1, maxLength: 4000, description: "The user's answer, passed on to the factory as written" }
+        use_proposed_answer: { type: boolean, description: "`true`: send `factory_question.proposed_answer` as it is, once the user agreed to it" }
+      examples:
+        - quote_request_id: AQ-20261209-ABCDEFGHJK
+          factory_question_answer: Keep the lead-free HASL finish of the board file.
+        - quote_request_id: AQ-20261209-ABCDEFGHJK
+          use_proposed_answer: true
+    FactoryAnswerResult:
+      type: object
+      required: [quote_request_id, status, factory_question, response_target, quote, message, next_tool, mode]
+      properties:
+        quote_request_id: { type: string }
+        status: { type: string, description: "`waiting_factory`: the factory has 24 hours again to confirm its price. `quoted`: in the sandbox, where the sandbox factory confirms at once" }
+        factory_question: { $ref: "#/components/schemas/FactoryQuestion" }
+        response_target: { type: [string, "null"], format: date-time, description: "By when the factory answers again: 24 calendar hours after the answer; `null` once quoted" }
+        quote:
+          description: "The firm quote once quoted (in the sandbox, at once, marked `sandbox`); `null` until the factory confirms."
+          $ref: "#/components/schemas/FirmQuote"
+        message: { type: string }
+        next_tool: { const: track }
+        mode: { $ref: "#/components/schemas/Mode" }
+      examples:
+        - quote_request_id: AQ-20261209-ABCDEFGHJK
+          status: waiting_factory
+          factory_question:
+            asked_at: "2026-12-09T10:12:00Z"
+            text: "Can we use ENIG instead of HASL?"
+            topics: [finish]
+            proposed_answer: "The board file specifies the lead-free HASL finish."
+            answer: "The board file specifies the lead-free HASL finish."
+            answered_at: "2026-12-09T10:40:00Z"
+          response_target: "2026-12-10T10:40:00Z"
+          quote: null
+          message: "The answer is recorded and passed on to the factory as written, by e-mail and on its page. The factory has 24 hours again, until 2026-12-10 10:40 UTC, to confirm its price: no price is firm before it. Follow the request with track."
+          next_tool: track
+          mode: live
     FirmQuoteAnswer:
       type: object
       required: [quote_request_id, status, delivery_status, response_target, factory_region, reason, terms, consent_recorded, project, web_url, bringup_plan_url, quote, message, next_tool, mode]
@@ -1382,7 +1515,9 @@ components:
       description: The proven status with what it rests on, computed by AtomX, never declared by the factory.
       required: [level, evidence, held_back_reason, computed_at]
       properties:
-        level: { enum: [on_time_proven, order_proven, price_proven, connected, held_back] }
+        level:
+          enum: [on_time_proven, order_proven, price_proven, connected, held_back, listed]
+          description: "`listed`: the factory accepted its public record, with what it declares; no formula, no price, nothing proven (registry only, never in a quote)."
         evidence:
           type: object
           required: [control_gap_pct, control_checked_at, orders_delivered, orders_on_time, on_time_share, period]
@@ -1425,7 +1560,7 @@ components:
     SpecQuote:
       type: object
       description: "A quote of the specification (section 4; `schemas/quote.schema.json`), recorded by the estimate so that `order` can name it. What the specification does not have is in `_meta`."
-      required: [id, design_fingerprint, quantity, delivery_country, channel, factory_id, region, status, total, breakdown, host_margin, delivery_date, created_at, valid_until, answer_by, superseded_by, drivers, suggested_changes, outside_frame, factory_snapshot, unknown, spec_version, _meta]
+      required: [id, design_fingerprint, quantity, delivery_country, channel, factory_id, region, status, total, partial_total, breakdown, host_margin, delivery_date, created_at, valid_until, answer_by, superseded_by, drivers, suggested_changes, outside_frame, factory_snapshot, unknown, spec_version, _meta]
       properties:
         id: { type: string, description: "`AQ-…`: what `order` takes as `quote_id`" }
         design_fingerprint: { type: string }
@@ -1436,10 +1571,22 @@ components:
         region: { enum: [europe, asia, north_america, null] }
         status: { enum: [guaranteed, to_confirm, estimate] }
         total:
-          description: "`null` while a line is unknown (see `unknown`)"
+          description: "`null` while a line is unknown (see `unknown`): `partial_total` then gives the price"
           oneOf:
             - type: "null"
             - $ref: "#/components/schemas/Money"
+        partial_total:
+          description: "While `total` is `null`, the one price of the quote (specification, section 4, One price): the factory's known lines, AtomX's margin on them on `network`, shipping and duties when they are in the price; `covers` and `excludes` say what is in it and what is not. The same amount as `estimates[].total` and, with one factory, `price`. `null` when `total` is known. Never a total: outside the sandbox only a quote with a `total` can be ordered."
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [amount, currency, covers, excludes]
+              additionalProperties: false
+              properties:
+                amount: { type: number }
+                currency: { type: string }
+                covers: { type: array, items: { type: string } }
+                excludes: { type: array, items: { type: string } }
         breakdown:
           type: object
           required: [boards, parts, assembly, stencil, shipping, duties]
@@ -1475,24 +1622,13 @@ components:
         spec_version: { type: string }
         _meta:
           type: object
-          required: [sandbox, factory_label, estimates, priced_subtotal, orderable_total, mode_text]
+          required: [sandbox, factory_label, estimates, orderable_total, mode_text]
           properties:
             sandbox: { const: true, description: The whole path stops before payment }
             factory_label: { type: string, description: "The factory's name when it may be shown, else \"Pilot factory\" or \"Factory in <region>\"" }
             estimates: { type: array, items: { type: string }, description: "The fields that are estimates whatever the firmness: shipping and duties" }
-            priced_subtotal:
-              description: "When `total` is `null`: the sum of the amounts known, with the margin, and what it covers. Never a total."
-              oneOf:
-                - type: "null"
-                - type: object
-                  required: [amount, currency, covers, host_margin]
-                  properties:
-                    amount: { type: number }
-                    currency: { type: string }
-                    covers: { type: array, items: { type: string } }
-                    host_margin: { type: number }
             orderable_total:
-              description: "The amount `order` checks `expected_total` against: `total`, else `priced_subtotal` (sandbox only)"
+              description: "Kept for the clients of atomx-mcp 0.4.0: `total`, else `partial_total` as `{ amount, currency }` (what `order` checks `expected_total` against; the partial price in the sandbox only). Read `total` and `partial_total`."
               oneOf:
                 - type: "null"
                 - $ref: "#/components/schemas/Money"
@@ -1685,10 +1821,13 @@ components:
             properties: { name: { type: string }, stated_at: { type: [string, "null"] } }
         frame:
           type: object
-          required: [accepted_in_writing, accepted_at, tolerance_pct, technology, copper_layers, max_boards, max_unique_parts, max_placed_parts, double_sided, excluded_packages, parts_in_stock_at, price_validity_days]
+          required: [accepted_in_writing, accepted_at, accepted_via, tolerance_pct, technology, copper_layers, max_boards, max_unique_parts, max_placed_parts, double_sided, excluded_packages, parts_in_stock_at, price_validity_days]
           properties:
             accepted_in_writing: { type: boolean }
             accepted_at: { type: [string, "null"] }
+            accepted_via:
+              enum: [link, file, null]
+              description: "How the frame was accepted: `link`, the factory clicked on its private page (recorded with the fingerprint of the frame it saw); `file`, a date recorded by the host by hand before that page existed; `null`, not accepted. A frame changed since its acceptance is not accepted."
             tolerance_pct: { type: [number, "null"] }
             technology: { enum: [smd_only, smd_and_tht, null] }
             copper_layers:
@@ -1706,6 +1845,27 @@ components:
         typical_lead_time_days: { type: [integer, "null"] }
         proven_status: { $ref: "#/components/schemas/ProvenRecord" }
         quote_url: { type: [string, "null"] }
+        listing:
+          type: object
+          description: "Only for a listed factory (`proven_status.level` `listed`): the record AtomX pre-filled from the factory's own public site and the factory accepted on its private link. Declared, nothing proven; `quote` gives no price for this factory."
+          required: [accepted_at, terms_version, website, city, declared]
+          properties:
+            accepted_at: { type: string }
+            terms_version: { type: string }
+            website: { type: string }
+            city: { type: [string, "null"] }
+            declared:
+              type: array
+              items:
+                type: object
+                required: [field, label, value, origin, source_url, read_at]
+                properties:
+                  field: { type: string }
+                  label: { type: string }
+                  value: { type: [string, number, boolean, array], items: { type: string } }
+                  origin: { enum: [site, factory, input], description: "`site`: read on the factory's site (`source_url`); `factory`: stated by the factory on its page; `input`: known before the reading (name, country)" }
+                  source_url: { type: [string, "null"] }
+                  read_at: { type: string }
         endpoint: { type: string }
         unknown: { type: array, items: { $ref: "#/components/schemas/UnknownField" } }
         spec_version: { type: string }
@@ -1731,14 +1891,10 @@ components:
         response_target: { type: [string, "null"], description: "For a quote request waiting for a factory: by when it answers (24 calendar hours)" }
         terms: { type: [string, "null"] }
         factory_question:
-          type: [object, "null"]
-          description: A question of the factory for the client, passed on as it is, without the factory's name; answered on the request's page
-          required: [asked_at, text, answer, answered_at]
-          properties:
-            asked_at: { type: string }
-            text: { type: string }
-            answer: { type: [string, "null"] }
-            answered_at: { type: [string, "null"] }
+          description: "A question of the factory for the client, passed on as it is, without the factory's name; `null` when none. Asked on the factory's page, or read in its e-mail by the factory agent (with an offer too: the offer then waits for the answer). While `answer` is `null`, the factory waits and no price is firm: the user answers through `quote` (`POST /api/v1/quotes` with `quote_request_id` and `factory_question_answer`) or on the request's page."
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/FactoryQuestion"
         check:
           type: [object, "null"]
           properties:
@@ -1782,6 +1938,27 @@ components:
             label: { type: string, examples: ["delay announced", "delay announced, date unknown"] }
             source: { $ref: "#/components/schemas/TrackingSource" }
         mode: { $ref: "#/components/schemas/Mode" }
+    FactoryQuestion:
+      type: object
+      description: "A question of the factory for the client, passed on as it is, without the factory's name; answered through `quote` or on the request's page. Asked on the factory's page, or read in its e-mail by the factory agent (with an offer too: the offer then waits for the answer). While `answer` is `null`, the factory waits and no price is firm."
+      required: [asked_at, text, topics, proposed_answer, answer, answered_at]
+      properties:
+        asked_at: { type: string }
+        text: { type: string, description: "The factory's own words, without its name" }
+        topics:
+          type: array
+          description: "What it is about; empty for a question typed on the factory's page"
+          items: { enum: [finish, part_substitution, files, design, quantity, date, other] }
+        proposed_answer: { type: [string, "null"], description: "An answer proposed by the host's code from the request's own facts (the finish written in the board file, the quantity, the wanted date); `null` when they do not hold it. The user sends it or not." }
+        answer: { type: [string, "null"] }
+        answered_at: { type: [string, "null"] }
+      examples:
+        - asked_at: "2026-12-09T10:12:00Z"
+          text: "Can we use ENIG instead of HASL?"
+          topics: [finish]
+          proposed_answer: "The board file specifies the lead-free HASL finish."
+          answer: null
+          answered_at: null
     OrderStep:
       type: object
       required: [step, at, reported_by, note, photos, source]

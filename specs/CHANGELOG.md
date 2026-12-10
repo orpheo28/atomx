@@ -2,6 +2,44 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 14, 9 Dec. 2026
+
+**Added:** section 2.5, the status `listed`. A factory that accepted its public record, pre-filled by the host from the factory's own site, is in the registry with `proven_status.level: listed` and a `listing` object (section 2.1): what it declares, each value with where it comes from (`site` with the page, `factory`, `input`), the date of its acceptance and the version of the host's terms. Nothing is published before the factory accepts; it can correct or remove its record at any time. `quote` never prices a listed factory: `channels` is empty, `quote_url` is `null`, the frame is not accepted. `region` can be `null` for a listed factory (listed in `unknown`). `connected` and the four proven levels are unchanged.
+
+**Breaking:** none (a level and an optional field added to the factory record; a caller that reads the registry sees records with `level: listed`, which it must not take for priced factories).
+
+## 0.1-draft, revision 13, 9 Dec. 2026
+
+**Added:** section 2.3, the acceptance of the frame is for one fingerprint of the frame. The factory accepts in one click on a private page, and can withdraw there; a frame changed since its acceptance is not accepted, and every quote of the factory is an `estimate` again until it accepts the new frame. The factory record has `frame.accepted_via` (`link`, `file` or `null`): on the AtomX host, `link` is a click on the factory's private page, `file` a date recorded by hand before that page existed. Section 2.2: the agreement keeps each acceptance with its fingerprint, date and withdrawal.
+
+**Breaking:** none (a field added to the factory record; a factory whose frame changes after its acceptance gives estimates until it accepts again).
+
+## 0.1-draft, revision 12, 9 Dec. 2026
+
+**Added:** section 6, Questions from the factory. The user's agent answers the factory's question through `quote`: on the AtomX host, `POST /api/v1/quotes` (or the MCP tool `quote`) with `quote_request_id` and `factory_question_answer`, or `use_proposed_answer: true` to send `proposed_answer` as it is. The effect is the request page's: `answer` and `answered_at` filled, the factory's 24 hours restarted from the answer, the answer e-mailed to the factory. Only the requester answers (the same API key; without a key, whoever holds the id, as on the page). Four error codes: `not_requester` (403), `no_open_question`, `question_already_answered`, `no_proposed_answer` (409). In the sandbox, `sandbox_factory_question: true` on a firm request makes the sandbox factory ask a fixed demonstration question before it quotes; refused outside the sandbox.
+
+**Breaking:** none (a variant of an existing call, four codes and an optional field added).
+
+## 0.1-draft, revision 11, 9 Dec. 2026
+
+**Changed:** section 2.3 and Firmness, section 4. "In stock" for a `guaranteed` price means at an authorized source: a third-party seller on a distributor's marketplace (DigiKey's Marketplace) is not one, unless it is the manufacturer itself; when the API cannot tell, it is a third party. Its offer still counts as in stock, and its price can enter the estimate. On the AtomX host, such a line in `parts_check` keeps `in_stock: true` with a `reason`, and `all_in_stock` is `false`.
+
+**Breaking:** none (a quote that was `guaranteed` only through a marketplace seller is now `to_confirm`).
+
+## 0.1-draft, revision 10, 9 Dec. 2026
+
+**Added:** section 6, Questions from the factory. On the AtomX host, `factory_question` (in `track` of a firm quote request) has `topics` (`finish`, `part_substitution`, `files`, `design`, `quantity`, `date`, `other`; empty for a question typed on the factory's page) and `proposed_answer` (made by the host's code from the request's own facts, or `null`). A question the factory writes in its e-mail, with an offer too, reaches the user in the factory's own words; while it is unanswered, no price is firm and the factory cannot confirm one. A question for the host (payment, terms) never reaches the user.
+
+**Breaking:** none (two fields added to an object of the host's answer).
+
+## 0.1-draft, revision 9, 9 Dec. 2026
+
+**Added:** section 4, One price. A quote has `partial_total` (`amount`, `currency`, `covers`, `excludes`): while `total` is `null`, the price of what is known, with what it covers and what it leaves out; `null` once `total` is known. It replaces the host's `_meta.priced_subtotal`. On the AtomX host, the estimate returned next to the quotes (`estimates[].total`, and `price` when one factory answers) is the same amount: on `network`, the host's margin is one of its lines (`host_margin`), and an estimate with a line unknown says so (`complete: false`, `missing`, `excludes`). In the sandbox, an order takes `total`, or `partial_total` while `total` is `null`.
+
+**Changed:** `_meta.orderable_total` is kept, equal to `total` or to `partial_total`, for the clients of server 0.4.0. `_meta.priced_subtotal` is removed.
+
+**Breaking:** for a caller that read `_meta.priced_subtotal` (read `partial_total`); for a caller that compared the AtomX host's `price` with the factory's price on `network` (it now includes the margin, as the order does).
+
 ## 0.1-draft, revision 8, 8 Dec. 2026
 
 **Added, on the host:** the factory's quote link. `factory.quote_url` is `https://app.getatomx.com/f/<id>`, with an opaque and stable id, and `factory.channels` lists `factory_link` and `network`. `quote` (`POST /api/v1/estimate`, `POST /api/v1/quotes`, the MCP tool) takes `factory`, the link's id: only this factory answers, the quotes are on `factory_link` with `host_margin` zero, and a firm request goes to this factory alone (no other factory is asked if it does not answer). The answer of `estimate` gives `channel` and `factory_link`. An order keeps the `channel` of its quote. `unknown_factory` (404) is now returned, for an unknown `factory`.

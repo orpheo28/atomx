@@ -14,6 +14,8 @@ const API = join(import.meta.dirname, '../../../apps/web/src/app/api');
 const ROUTES = join(API, 'v1');
 /** The documented routes outside /api/v1: the approval on the order's link, called by its page. */
 const OTHER_ROUTES = ['commande'];
+/** Internal routes under /api/v1, never documented: the e-mails pushed by the service's own e-mail worker. */
+const INTERNAL_ROUTES = ['/api/v1/inbound-email'];
 
 function yaml(): string {
   assert.ok(SPECS, 'specs/openapi.yaml introuvable');
@@ -51,6 +53,7 @@ test('openapi.yaml lists exactly the routes of the service, with their methods',
   };
   walk(ROUTES);
   for (const r of OTHER_ROUTES) walk(join(API, r));
+  for (const r of INTERNAL_ROUTES) assert.ok(served.delete(r), `${r}: internal route served`);
   const doc = documented(yaml());
   assert.deepEqual([...doc.keys()].sort(), [...served.keys()].sort(), 'same routes');
   for (const [path, methods] of served) assert.deepEqual(doc.get(path)!.sort(), methods, `${path}: same methods`);

@@ -30,6 +30,12 @@ const CASES: Case[] = [
   { refs: ['Y1'], value: '8MHz', fp: 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm', status: 'bad', cause: 'generic_value', from: 'synthétique' },
   { refs: ['U5'], value: 'MCU', fp: 'Package_QFP:LQFP-48', mpn: 'STM32F103C8T6', status: 'warn', cause: 'mpn', from: 'synthétique' },
   { refs: ['R9'], value: '10k', fp: 'Resistor_SMD:R_0402_1005Metric', dnp: true, status: 'none', cause: 'not_mounted', from: 'synthétique' },
+  // A Tag-Connect footprint is pads for a programming cable: nothing to buy, even with a value that reads like a part.
+  { refs: ['J1'], value: 'Cortex_SWD_10P', fp: 'Connector:Tag-Connect_TC2050-IDC-NL_2x05_P1.27mm_Vertical', status: 'none', cause: 'not_purchased', from: 'neilpate/Drone v2' },
+  { refs: ['J3'], value: 'TC2030', fp: 'Connector:Tag-Connect_TC2030-IDC-FP_2x03_P1.27mm_Vertical', mpn: 'TC2030-IDC', status: 'none', cause: 'not_purchased', from: 'synthétique : la référence du câble' },
+  { refs: ['J4'], value: 'SWD', fp: 'lib:TC2050-IDC-NL', status: 'none', cause: 'not_purchased', from: 'synthétique : empreinte maison' },
+  // Another part number on such a footprint is kept: the author says to buy it.
+  { refs: ['J5'], value: 'Conn', fp: 'Connector:Tag-Connect_TC2050-IDC-NL_2x05_P1.27mm_Vertical', mpn: 'FTSH-105-01-F-DV-K', status: 'warn', cause: 'mpn', from: 'synthétique : ambigu, gardé' },
 ];
 
 for (const c of CASES) {

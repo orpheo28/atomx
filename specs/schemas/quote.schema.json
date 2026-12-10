@@ -11,6 +11,7 @@
     "channel",
     "status",
     "total",
+    "partial_total",
     "breakdown",
     "host_margin",
     "delivery_date",
@@ -77,7 +78,18 @@
           "type": "null"
         }
       ],
-      "description": "What the customer pays, VAT excluded: the categories counted in it plus host_margin. Duties paid by the receiver are not in it."
+      "description": "What the customer pays, VAT excluded: the categories counted in it plus host_margin. Duties paid by the receiver are not in it. Null while a category it counts is unknown: partial_total then gives the price."
+    },
+    "partial_total": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/partial_total"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "While total is null, the price of what is known: the factory's known lines, the host's margin on them on network, shipping and duties when they are in the price; covers and excludes say, in words, what is in it and what is not. Null when total is known. Never a total: outside the sandbox only a quote with a total can be ordered."
     },
     "breakdown": {
       "type": "object",
@@ -245,6 +257,40 @@
         "currency": {
           "type": "string",
           "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "partial_total": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency",
+        "covers",
+        "excludes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What the amount covers, in words"
+        },
+        "excludes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What it leaves out, in words: blank lines of the formula, parts, duties paid by the receiver, VAT"
         }
       }
     },

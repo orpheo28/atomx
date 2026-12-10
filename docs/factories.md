@@ -48,6 +48,7 @@ Each factory has a public status, computed from what really happened, never decl
 
 | Status | What proves it |
 | --- | --- |
+| `listed` | Nothing yet: you accepted your public record, with what you declare. No formula, no price |
 | `connected` | A record and a formula, no proof yet |
 | `price_proven` | The formula found your real price, within your tolerance, on a control board it had not seen |
 | `order_proven` | At least one paid order, accepted and delivered |
@@ -58,7 +59,7 @@ At a comparable price, `on_time_proven` factories come first. A status without p
 
 ## What you receive for an order
 
-One link to a dossier ready to build: Gerber and drill files, the BOM with the part numbers, the placement file with corrected rotations, the bring-up plan, and the request. On that page you accept, ask a question, or refuse. Your question goes to the customer as it is. The files reach you only with the customer's consent. No confidentiality agreement is signed with a factory yet: what you may do with the files is part of the terms on your data that you accept in writing (step 4 of the setup).
+One link to a dossier ready to build: Gerber and drill files, the BOM with the part numbers, the placement file with corrected rotations, the bring-up plan, and the request. On that page you accept, ask a question, or refuse. Your question goes to the customer as it is. A question for AtomX itself (payment, invoicing, terms) never goes to the customer: the reply links to [AtomX's terms for factories](https://app.getatomx.com/usines/terms), and a question they do not answer reaches the AtomX team. The files reach you only with the customer's consent. No confidentiality agreement is signed with a factory yet: what you may do with the files is part of the terms on your data that you accept in writing (step 4 of the setup).
 
 ## The rules that are public
 

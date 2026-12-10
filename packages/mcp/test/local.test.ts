@@ -29,6 +29,10 @@ function fakeService(fail: ServiceError | null = null): AtomxService & { calls: 
       const approval_url = 'https://atomx.test/commande/AO-20261210-ABCDEFGHJK.secret';
       return { order: { id: 'AO-20261210-ABCDEFGHJK', quote_id: fields.quote_id, channel: 'network', expected_total: fields.expected_total, idempotency_key: fields.idempotency_key, status: 'awaiting_approval', approval: { by: null, at: null, method: null }, approval_url, consent_files_to_factory: null, purchase_order_ref: null, steps: [], promised_delivery_date: null, actual_delivery_date: null, unknown: [], spec_version: '0.1-draft', _meta: { sandbox: true, executed: false, charged: false, factory_label: 'Pilot factory', quote_status: 'estimate', waiting_for: 'user' } }, approval_url, replayed: false, sandbox: true, executed: false, charged: false, message: 'ok' };
     },
+    async answer(fields) {
+      calls.push({ tool: 'answer', body: fields }); guard();
+      return { quote_request_id: fields.quote_request_id, status: 'waiting_factory', factory_question: { asked_at: '2026-12-09T10:12:00.000Z', text: 'Can we use ENIG instead of HASL?', topics: ['finish'], proposed_answer: null, answer: fields.factory_question_answer ?? null, answered_at: '2026-12-09T11:00:00.000Z' }, response_target: '2026-12-10T11:00:00.000Z', quote: null, message: 'The answer is recorded and passed on to the factory as written.', next_tool: 'track', mode: 'live' } as never;
+    },
     async orderLegacy(fields) { calls.push({ tool: 'place_order', body: fields }); guard(); return { order_intent_id: 'AO-20261203-ABCDEFGHJK', status: 'awaiting_approval', approval_url: 'https://atomx.test/commande/AO-20261203-ABCDEFGHJK.secret', executed: false, charged: false, quote_status: 'quoted', quote: null, delivery_status: 'open', message: 'ok' }; },
     async status(id) { calls.push({ tool: 'status', body: id }); guard(); return { id, kind: 'quote', status: 'received', status_meaning: '', created_at: '', updated_at: '', parent_id: null, web_url: null, quote: null, response_target: null, factory_question: null, terms: null, check: null, linked: [], history: [], steps: null, expected_delivery: null, delay: null }; },
   };
@@ -150,6 +154,31 @@ test('quote: the price sends no file; with request_firm and consent, the same fi
   assert.match(JSON.stringify(ru.content), /Nothing was sent to AtomX/);
   assert.equal(s.calls.length, 4, 'an excluded destination: no price asked, nothing sent');
   await close();
+});
+
+test('quote answers the factory\'s question: the answer only goes to AtomX, nothing else; mixed calls are refused', async () => {
+  const service = fakeService();
+  const t = await connect(service);
+  try {
+    const r = await t.call('quote', { quote_request_id: 'AQ-20261203-ABCDEFGHJK', factory_question_answer: 'Keep lead-free HASL.' });
+    assert.equal(r.isError, undefined, JSON.stringify(r.content));
+    const out = r.structuredContent as { estimate: unknown; firm_request: unknown; factory_answer: { status: string; factory_question: { answer: string }; next_tool: string } };
+    assert.deepEqual([out.estimate, out.firm_request], [null, null], 'no price is computed and no request recorded');
+    assert.equal(out.factory_answer.status, 'waiting_factory');
+    assert.equal(out.factory_answer.factory_question.answer, 'Keep lead-free HASL.');
+    assert.deepEqual(service.calls, [{ tool: 'answer', body: { quote_request_id: 'AQ-20261203-ABCDEFGHJK', factory_question_answer: 'Keep lead-free HASL.' } }], 'only the id and the answer leave the machine');
+    // With a price or a firm request in the same call: refused, nothing sent.
+    const mixed = await t.call('quote', { quote_request_id: 'AQ-20261203-ABCDEFGHJK', factory_question_answer: 'x', quantity: 10 });
+    assert.equal(mixed.isError, true);
+    assert.match(JSON.stringify(mixed.content), /quantity is not part of it/);
+    assert.equal(service.calls.length, 1);
+    // Without a quantity and without an answer: quote says what it needs.
+    const none = await t.call('quote', { check_id: t.checkId });
+    assert.equal(none.isError, true);
+    assert.match(JSON.stringify(none.content), /quantity is required/);
+  } finally {
+    await t.close();
+  }
 });
 
 test('a GitHub project is not uploaded: AtomX reads the same commit', async () => {

@@ -5,6 +5,11 @@
   <img src="assets/banner-light.svg" alt="AtomX. Electronics factories, orderable by AI agents. Four calls: check, quote, order, track." width="100%">
 </picture>
 
+## Let AI agents order hardware.
+
+Your agent sends the board. It gets a firm price from the factory's own formula, and orders when you approve. The boards arrive on the date.<br>
+**Pilot: one factory. Prices are estimates until it accepts its frame in writing.**
+
 ### AtomX connects electronics factories to AI agents.<br>Your team gets a firm price and its boards delivered; the factory gets a complete, paid order.
 
 Works from Claude Code, Codex, Cursor, Gemini CLI, VS Code and any MCP client, on KiCad projects drawn by anyone:<br>
@@ -156,7 +161,7 @@ These three tools call the AtomX service at `https://app.getatomx.com` (set `ATO
 
 ## Real results
 
-Four public projects, each pinned to a commit, checked with KiCad 10.0.8 on 3 Dec. 2026 (the load switch on 8 Dec.). [`examples/`](examples/) holds the recorded result of each; `npm run examples` checks them again on your machine and compares.
+Five public projects, each pinned to a commit, checked with KiCad 10.0.8 on 3 Dec. 2026 (the load switch on 8 Dec., the drone flight controller on 9 Dec.). [`examples/`](examples/) holds the recorded result of each; `npm run examples` checks them again on your machine and compares.
 
 | Project | BOM lines | 🟢 standard | 🟠 to check | 🔴 to specify | ⚪ nothing to buy | DRC errors | ERC errors | Questions |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -164,6 +169,7 @@ Four public projects, each pinned to a commit, checked with KiCad 10.0.8 on 3 De
 | [open-ambient-sensor](examples/open-ambient-sensor/expected-check.json) | 29 | 14 | 15 | 0 | 0 | 0 | 0 | 5 |
 | [MLAB DRV10987V01](examples/mlab-drv10987v01/expected-check.json) (BLDC motor driver) | 20 | 8 | 10 | 0 | 2 | 18 | 4 | 10 |
 | [Peripheral load switch](examples/peripheral-load-switch/expected-check.json) (all SMD, in the starting frame) | 6 | 4 | 1 | 1 | 0 | 5 | 1 | 8 (1 blocking) |
+| [Drone flight controller v2](examples/drone-fc-nrf5340/expected-check.json) (all SMD, 4 layers, part numbers on all 19 lines to buy) | 20 | 10 | 9 | 0 | 1 | 0 | 0 | 4 |
 
 These are not verdicts on the projects: they show what AtomX asks before ordering each board as published.
 
@@ -391,7 +397,7 @@ What comes next, in order and without dates: [ROADMAP.md](ROADMAP.md). What chan
 │                    pre-order checks, bring-up plan, files per factory with verified rotations
 ├── skills/          the AtomX skill, and its version for text-to-cad
 ├── specs/           specification 0.1 (draft), JSON Schemas, openapi.yaml, the public frame and quote terms
-├── examples/        four public projects and their recorded check
+├── examples/        five public projects and their recorded check
 ├── docs/            get started, check, quote, order, HTTP API, factories, privacy
 ├── assets/          the pictures of this README
 ├── llms.txt         this repository, summarised for language models

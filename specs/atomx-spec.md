@@ -1,6 +1,6 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 8, 8 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 14, 9 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -38,6 +38,7 @@ One record per factory. The public part is published in the registry; the privat
 | `typical_lead_time_days` | Working days from complete order to shipment, inside the frame |
 | `proven_status` | What real quotes and orders have proven about the factory (section 2.5). Computed by the host, never declared by the factory |
 | `quote_url` | The factory's instant quote link, for its own customers |
+| `listing` | Only for a `listed` factory (section 2.5): what the factory declares, each value with where it comes from (`site`, with the page; `factory`; `input`), the date it accepted its record and the version of the host's terms |
 | `endpoint` | Where the four calls are answered: the AtomX host, or the factory's own |
 | `unknown` | The fields of this record the host does not know, with the reason (section 6) |
 | `spec_version`, `updated_at` | Version of this specification, date of the record |
@@ -51,7 +52,7 @@ Never returned by any call, never shown to another factory, deleted on the facto
 | `formula` | The price formula and its coefficients (section 3) |
 | `free_weeks` | Weeks with free capacity, and the price change the factory accepts on those weeks |
 | `stock` | Parts the factory holds and accepts to use or sell |
-| `contacts`, `agreement` | Who answers, and the written agreement on the frame |
+| `contacts`, `agreement` | Who answers, and the written agreement on the frame: each acceptance with the fingerprint of the frame accepted, its date and time, and its withdrawal (section 2.3) |
 
 ### 2.3 The frame
 
@@ -61,7 +62,9 @@ The frame says where the factory holds its price and date without engineering re
 - **Outside it**, the quote is `to_confirm`: the same computed price at once, then a firm price once the factory has confirmed the slot and the date and the parts have been priced. The factory answers within 24 calendar hours; if it does not, the host proposes another factory that accepts the board, or the quote expires.
 - **While the factory has not accepted any frame in writing**, or when the formula missed the factory's price on a control board by more than the tolerance it accepted, every quote is an `estimate`.
 
-Starting frame, from [`frame.json`](frame.json) (`guaranteed_price_frame`, a hypothesis of 3 Dec. 2026): SMD only, 2 to 4 copper layers, up to 100 boards, at most 60 different parts, every part in stock beyond the quantity asked. Each factory states its own limits and the tolerance it accepts on a control board (`tolerance_pct`); a factory's frame can be narrower or wider. No guaranteed price is given outside a frame the factory accepted in writing.
+Starting frame, from [`frame.json`](frame.json) (`guaranteed_price_frame`, a hypothesis of 3 Dec. 2026): SMD only, 2 to 4 copper layers, up to 100 boards, at most 60 different parts, every part in stock beyond the quantity asked at an authorized source. A third-party seller on a distributor's marketplace (DigiKey's Marketplace) is not an authorized source, unless the seller is the manufacturer itself or the API cannot tell (then it is a third party): its offer counts as in stock and its price can enter the estimate, but it never makes a price `guaranteed`. Each factory states its own limits and the tolerance it accepts on a control board (`tolerance_pct`); a factory's frame can be narrower or wider. No guaranteed price is given outside a frame the factory accepted in writing.
+
+**The acceptance is for one fingerprint of the frame.** The host computes the fingerprint of the frame it shows the factory (on the AtomX host: SHA-256 of the canonical JSON of the frame, keys sorted, blank values left out, without the acceptance's date) and records the acceptance with it, with the frame and the text shown, the date and time, and who accepted. The factory accepts in one click on a private page, and can withdraw on the same page; nothing is negotiated and no account is needed. The frame counts as accepted while the latest acceptance is not withdrawn and its fingerprint is the frame's today: when a value of the frame changes (layers, limits, packages excluded, tolerance, validity), the acceptance no longer holds, every quote of the factory is an `estimate` again, and the factory is asked again. No acceptance is deleted. In the public record, `frame.accepted_via` says how the frame was accepted: `link` (the factory's private page), `file` (a date the host recorded by hand before that page existed, read only while no acceptance is recorded for the factory) or `null`.
 
 ### 2.4 Two channels
 
@@ -83,6 +86,7 @@ The host computes the status of each factory from what really happened, never fr
 
 | `level` | What proves it |
 | --- | --- |
+| `listed` | Nothing: the factory accepted its public record, with what it declares. No formula, no frame, no price |
 | `connected` | A public record and a formula, no proof yet |
 | `price_proven` | The formula found the factory's real price, within the tolerance, on a control board it had not seen |
 | `order_proven` | At least one paid order, accepted by the factory and delivered |
@@ -90,6 +94,8 @@ The host computes the status of each factory from what really happened, never fr
 | `held_back` | An order refused after acceptance, a delivery later than the promised date, or a price gap outside the tolerance. The factory goes behind the others until the cause is fixed and a new order proves it |
 
 `evidence` holds what the level rests on: `control_gap_pct` (the gap on the control board, in percent; `null` while the factory has not agreed in writing to be named, see section 3.4) and `control_checked_at`, `orders_delivered`, `orders_on_time`, `on_time_share` (from `promised_delivery_date` and `actual_delivery_date` of delivered orders, section 5) and the `period` they cover. `held_back_reason` is `refused_after_acceptance`, `late_delivery` or `price_gap`, and `null` otherwise. Quotes return the status of their factory at the time of the quote (`factory_snapshot`); at a comparable price, `on_time_proven` factories come first.
+
+**A listed factory is declared, not proven.** A host may pre-fill a factory's record from the factory's own public site: each value keeps the page it was read on and the date, and what is not found stays unknown. The record is private until the factory accepts it; nothing is published in a factory's name before that. Once accepted, the record is in the registry with `level: listed` and `listing`; the factory can correct it or remove it at any time. `quote` never prices a listed factory and no request reaches it: `channels` is empty, `quote_url` is `null`, the frame is not accepted, and `unknown` says why. `listed` is not a step of the proven ladder: a factory becomes `connected` only with a formula.
 
 ## 3. The price formula
 
@@ -181,6 +187,7 @@ A quote is the price of one board, one quantity, one factory or region, and one 
 | `factory_id`, `region` | The factory, or the region when the factory is named after the order |
 | `status` | How firm the price is (below) |
 | `total` | Exact amount and currency: what the customer pays, VAT excluded. `null` when a category is unknown |
+| `partial_total` | While `total` is `null`: the price of what is known, `{ amount, currency, covers, excludes }` (below, One price). `null` when `total` is known |
 | `breakdown` | Six categories: `boards`, `parts`, `assembly`, `stencil`, `shipping`, `duties`. VAT excluded |
 | `host_margin` | The host's margin included in `total`. Zero on `factory_link` |
 | `delivery_date` | Date the boards arrive |
@@ -195,11 +202,25 @@ A quote is the price of one board, one quantity, one factory or region, and one 
 
 On `network`, `total` is the sum of the categories counted in it plus `host_margin`; on `factory_link`, the sum of the categories. Duties paid by the receiver are not in `total`.
 
+### One price
+
+A quote gives one price, and says whether it is whole:
+
+- `total` is the whole price. It is `null` as long as one category it counts is unknown (most often the parts, before the factory's firm answer), and only a quote with a `total` can be ordered outside the sandbox.
+- `partial_total` is the price of what is known while `total` is `null`: the factory's known lines, the host's margin on them on `network`, and shipping and duties when they are in the price. `covers` lists what is in it, `excludes` what is not, in words (a blank line of the factory's formula, the parts, duties paid by the receiver, VAT). It is never presented as a total. It is `null` when `total` is known.
+
+```json
+"total": null,
+"partial_total": { "amount": 613.2, "currency": "USD", "covers": ["Boards", "Assembly, stencil included", "Shipping to FR", "AtomX margin"], "excludes": ["AOI (blank in the grid)", "Parts: priced in the firm quote.", "VAT."] }
+```
+
+A host that also returns its own estimate next to the quote (the AtomX host's `estimates[]` and `price`) gives the same amount there, marked incomplete (`complete: false`, with its `missing` lines and `excludes`). On `network`, the host's margin is then one line of that estimate (`host_margin`).
+
 ### Firmness
 
 | `status` | When | What it commits |
 | --- | --- | --- |
-| `guaranteed` | Inside the frame the factory accepted in writing, every part in stock beyond the quantity, nothing unknown; or a `to_confirm` quote the factory has confirmed | The host holds the total until `valid_until`, 3 days after `created_at` |
+| `guaranteed` | Inside the frame the factory accepted in writing, every part in stock beyond the quantity at an authorized source (a third-party marketplace seller does not count), nothing unknown; or a `to_confirm` quote the factory has confirmed | The host holds the total until `valid_until`, 3 days after `created_at` |
 | `to_confirm` | Outside the frame, including any quantity above the factory's ceiling | The formula's price at once. The factory confirms within 24 calendar hours (`answer_by`); otherwise the host proposes another factory that accepts the board, or the quote expires |
 | `estimate` | The factory has not accepted a frame in writing, or its formula missed a control board by more than the tolerance | The formula's price, that nobody holds yet. It cannot be ordered |
 
@@ -270,7 +291,7 @@ The calls are defined here as HTTP requests. In MCP they are tools with the same
 | Call | Request | Answer |
 | --- | --- | --- |
 | `check` | A design on the caller's machine, and optionally a factory or region | Ready or not; the exact list of what blocks, per factory; the price variables and BOM lines |
-| `quote` — `POST /v1/quotes` | Price variables, BOM lines, quantity, delivery country, channel, factory or region | One quote per factory or region, each with its firmness |
+| `quote` — `POST /v1/quotes` | Price variables, BOM lines, quantity, delivery country, channel, factory or region; or the answer to a factory's question on a firm request (below) | One quote per factory or region, each with its firmness; or the question once answered |
 | `order` — `POST /v1/orders` | `quote_id`, `expected_total`, `idempotency_key`, contact, consent | An order in `awaiting_approval`, with `approval_url` |
 | `track` — `GET /v1/orders/{id}` | The order id, or nothing for the caller's orders | The order, its status and its steps |
 
@@ -287,6 +308,42 @@ When the host does not know a value, it does not guess. It asks whoever knows (t
 ```
 
 `field` is the path of the value in the object, with dots. A quote whose `unknown` list names a category of `breakdown` or `total` is `to_confirm` or `estimate`, never `guaranteed`.
+
+### Questions from the factory
+
+A factory may need a choice only the customer can make before it holds a price: the finish, a part to substitute, a missing file, the design, the quantity, a date. On the AtomX host, `track` of a firm quote request (`GET /api/v1/requests/{id}`) gives it in `factory_question`, whether the factory typed it on its page or wrote it in its e-mail (read by the host's agent, with an offer too):
+
+```json
+"factory_question": {
+  "asked_at": "2026-12-09T10:12:00Z",
+  "text": "Can we use ENIG instead of HASL?",
+  "topics": ["finish"],
+  "proposed_answer": "The board file specifies the lead-free HASL finish.",
+  "answer": null,
+  "answered_at": null
+}
+```
+
+- `text` is the factory's own words, checked in its message, without the factory's name; never a paraphrase.
+- `topics` is from a closed list: `finish`, `part_substitution`, `files`, `design`, `quantity`, `date`, `other`; empty for a question typed on the factory's page.
+- `proposed_answer` is made by the host's code from the request's own facts only (the finish written in the board file, the quantity, the wanted date), or `null`. The user sends it or not; nothing goes to the factory without the user.
+- While `answer` is `null`, the factory waits for it: no price is firm, and the factory cannot confirm one. Once the user answers, the factory has 24 hours again.
+
+The user answers through `quote`, by their agent, or on the request's page (`web_url`): the same answer, with the same effect. On the AtomX host, `POST /api/v1/quotes` (or the MCP tool `quote`) with these fields and no other:
+
+```json
+{ "quote_request_id": "AQ-20261209-ABCDEFGHJK", "factory_question_answer": "Keep the lead-free HASL finish of the board file." }
+```
+
+- `quote_request_id` is the id of the firm request, as `quote` returned it; `factory_question_answer` is the answer, passed on to the factory as written, 4,000 characters at most. `use_proposed_answer: true` instead sends `proposed_answer` as it is, once the user agreed to it.
+- The effect is the page's: `answer` and `answered_at` are filled, the factory has 24 calendar hours again from the answer (`response_target`), and the answer goes to the factory by e-mail and on its page. Nothing is computed or recorded besides.
+- Only the requester answers: a request made with an API key takes the same key; a request made without a key (the quote page, a call without a key) is answered by whoever holds its id, as its page is. The agent passes on the user's answer; it does not answer in the user's place.
+- Refused, and nothing recorded: `unknown_request` (no firm request has this id), `not_requester` (another key), `no_open_question` (no question waits), `question_already_answered` (an answer cannot be changed), `no_proposed_answer` (`use_proposed_answer` on a question without one), `invalid_request` (an empty answer, one over 4,000 characters, or other fields in the call).
+- The answer is the question, answered, with the request's `status` (`waiting_factory`), `response_target` and `quote` (`null` until the factory confirms).
+
+In the sandbox (an `atx_test_` key), a firm request with `sandbox_factory_question: true` is not quoted at once: the host's sandbox factory first asks a fixed question, whose text says it is a demonstration and not a factory's (`topics: ["finish"]`, `proposed_answer` from the board file when it writes a finish). Once the user answers it through `quote`, the sandbox factory quotes at once, as every sandbox request is quoted. Nothing is sent. Outside the sandbox the field is refused (`invalid_request`).
+
+A question for the host itself (payment, invoicing, terms) is never passed to the customer.
 
 ### Approval and payment
 
@@ -321,6 +378,7 @@ Every error is one object, `{ "error": { "code": "…", "message": "…", "detai
 | `approval_missing` | 422 | An action that needs the person's approval |
 | `consent_missing` | 422 | Files would go to a factory without recorded consent |
 | `country_excluded` | 403 | Delivery country or party refused; nothing is recorded |
+| `not_requester` | 403 | The answer to a factory's question comes from another key than the request's |
 | `unknown_factory` | 404 | No factory has this id |
 | `unknown_order` | 404 | No order has this id, or the order's link is wrong |
 | `unknown_quote` | 404 | No quote has this id |
@@ -328,6 +386,9 @@ Every error is one object, `{ "error": { "code": "…", "message": "…", "detai
 | `unknown_request` | 404 | No request (check, quote or order) has this id |
 | `check_not_finished` | 409 | The check is still running: track it, then quote |
 | `quote_declined` | 409 | The quote was declined: ask for a new quote |
+| `no_open_question` | 409 | No question from the factory waits for an answer on this request |
+| `question_already_answered` | 409 | The factory's question was already answered: an answer cannot be changed |
+| `no_proposed_answer` | 409 | `use_proposed_answer` on a question without `proposed_answer` |
 | `invalid_request` | 400 | The body is unreadable, or a field is missing or invalid; the message names it |
 | `invalid_api_key` | 401 | An Authorization header that is not a known, active key. A key is never required |
 | `payload_too_large` | 413 | The project sent is over the host's limit |
@@ -361,7 +422,7 @@ The MCP server 0.4.0 names its tools after the four calls. The five tools of 0.3
 | `order` | `order` | `place_order` | The order of a recorded quote, with `expected_total` and `idempotency_key`, in `awaiting_approval`, and its `approval_url`; the user approves on the link, then the order stays `approved` (sandbox). Errors `total_changed`, `quote_expired`, `consent_missing`, `country_excluded` | Payment, sending to the factory |
 | `track` | `track` | `order_status` | Status and history of a check, a quote request or an order; for an order, the order of this specification (`GET /api/v1/orders/{id}`), the steps read from the factory's replies (`steps[].source`), `expected_delivery` and `delay` | Listing the caller's orders |
 
-Nothing is paid: the whole path stops after approval, before payment. In the sandbox, an `estimate` can be ordered to try the path: `expected_total` is then `_meta.orderable_total`, the part of the total that is priced. The registry is live (`GET /api/v1/factories`, and the page `/usines`): it lists the factories connected on a given day, and none at all when no formula is loaded; a factory stays unnamed until it agrees in writing. Each connected factory has its quote link (`quote_url`, the page `/f/<id>`), and `quote` takes `factory`, the link's id: this factory only, on `factory_link`, with `host_margin` zero; the order of such a quote carries `channel: factory_link`.
+Nothing is paid: the whole path stops after approval, before payment. In the sandbox, an `estimate` can be ordered to try the path: `expected_total` is then its `total`, or its `partial_total` (`amount` and `currency`) while `total` is `null` (`_meta.orderable_total` gives the same amount, for the clients of server 0.4.0). The registry is live (`GET /api/v1/factories`, and the page `/usines`): it lists the factories connected on a given day, and none at all when no formula is loaded; a factory stays unnamed until it agrees in writing. After them it lists the factories that accepted their record (`listed`, section 2.5): declared capabilities with their source, no price. Each connected factory has its quote link (`quote_url`, the page `/f/<id>`), and `quote` takes `factory`, the link's id: this factory only, on `factory_link`, with `host_margin` zero; the order of such a quote carries `channel: factory_link`.
 
 ## 10. Not in this specification
 

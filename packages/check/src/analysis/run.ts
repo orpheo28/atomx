@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSyn
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { buildBom, type BomLine, type BomSummary } from './bom.ts';
 import { buildBringupPlan, bringupMarkdown, type BringupPlan } from './bringup.ts';
+import { assemblyRuleFindings } from './assembly-rules.ts';
 import { buildPreOrderChecks, type PreOrderChecks } from './checks.ts';
 import { summarizeDrc, summarizeErc, type DrcSummary, type ErcSummary } from './drc.ts';
 import { findIbom, runIbom, type IbomInstall } from './ibom.ts';
@@ -239,9 +240,10 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
   // 1. Project files.
   await set('project', { status: 'running' });
   const loc = locateProject(opts.root, opts.subpath);
-  const board = loc.pcb ? readKicadPcb(readFileSync(loc.pcb, 'utf8'), relative(opts.root, loc.pcb)) : null;
+  const pcbText = loc.pcb ? readFileSync(loc.pcb, 'utf8') : null;
+  const board = loc.pcb && pcbText ? readKicadPcb(pcbText, relative(opts.root, loc.pcb)) : null;
   const schematic: SchematicFacts | null = loc.sch && loc.sch.endsWith('.kicad_sch') ? readSchematics(loc.sch) : null;
-  const netNames = loc.pcb ? [...new Set([...readFileSync(loc.pcb, 'utf8').matchAll(/\(net\s+(?:\d+\s+)?"([^"]*)"\)/g)].map((m) => m[1]).filter(Boolean))] : [];
+  const netNames = pcbText ? [...new Set([...pcbText.matchAll(/\(net\s+(?:\d+\s+)?"([^"]*)"\)/g)].map((m) => m[1]).filter(Boolean))] : [];
   const kicadMajor = board?.kicad_major ?? (loc.pro?.endsWith('.pro') ? '5' : 'inconnue');
   await set('project', { status: 'done', detail: `${relative(opts.root, loc.pro ?? loc.pcb ?? loc.dir)}, KiCad ${kicadMajor}` });
   if (!loc.pcb) limits.push('No .kicad_pcb file: the board itself was not read.');
@@ -412,6 +414,12 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
   const erc = summarizeErc(ercReport);
   const kh = khOut as KicadHappyOutput | null;
   const checks = kh ? buildPreOrderChecks({ schematic: kh.schematic, pcb: kh.pcb, gate: kh.gate, tool: { commit: kh.commit, ran: kh.ran, ms: kh.ms, errors: kh.errors }, drcRan: drc.ran }) : null;
+  // The assembly rules (an assembler's, read in the board and the BOM): warnings only, with the other findings.
+  if (checks) {
+    const order = { error: 0, warning: 1, info: 2 } as const;
+    checks.findings.push(...assemblyRuleFindings({ pcb: pcbText, board, bom: (bom as Analysis['bom'])?.lines ?? null }));
+    checks.findings.sort((a, b) => order[a.severity] - order[b.severity]);
+  }
   const bringup = checks?.tool.ran && kh?.schematic ? buildBringupPlan(checks, { board: loc.base, source: opts.source ?? null }) : null;
   if (bringup) {
     writeFileSync(join(opts.outDir, 'bringup.json'), JSON.stringify(bringup, null, 2));

@@ -51,6 +51,7 @@
   "frame": {
     "accepted_in_writing": true,
     "accepted_at": "2026-12-01",
+    "accepted_via": "link",
     "tolerance_pct": 5,
     "technology": "smd_only",
     "copper_layers": {

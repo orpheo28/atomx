@@ -132,7 +132,9 @@ aliases, until 0.5.0; use the verbs.
   for shipping and duties) returns the price now in `estimate`: one entry per connected factory in
   `estimates` (`status: estimated`), or `status: estimate_unavailable` and no price. Show each `total`
   with its `currency`, its `lines` (each names its `source`), what is `missing` and what it
-  `excludes`, and its `mode` with `mode_text`.
+  `excludes`, and its `mode` with `mode_text`. One price: with a `delivery_country`, the recorded
+  quote (in `quotes`) has the same amount, in `total`, or in `partial_total` while `total` is `null`;
+  when `complete` is `false`, say "partial" and list what it leaves out.
 - **Two levels of firmness.** The price is always computed at once; the factory's frame decides how
   firm it is. Firm at once (`guaranteed`): inside the frame the factory accepted in writing, every
   part in stock, nothing unknown; the price is held 3 days. Firm within 24 hours (`to_confirm`):
@@ -166,8 +168,8 @@ aliases, until 0.5.0; use the verbs.
   the request is `quoted`, in `quote.price` with `currency`, `price_includes`, `delivery_date` and
   `valid_until`. Show it exactly as returned.
 - **`order`** only after the person explicitly accepts a quote, with `quote_id` (the `id` of a quote
-  in `quotes`, or a quoted `quote_request_id`), `expected_total` (the total the person saw; in
-  the sandbox `_meta.orderable_total`), a new `idempotency_key` (retry with the same key, never a new
+  in `quotes`, or a quoted `quote_request_id`), `expected_total` (the total the person saw: the
+  quote's `total`, else in the sandbox its `partial_total`, `amount` and `currency` only), a new `idempotency_key` (retry with the same key, never a new
   one), `contact_name` (the name of the person ordering), `shipping_country` (and `shipping_region`
   for Ukraine) and `consent_files_to_factory: true` only if the person agreed. It records the order in
   a sandbox (`executed: false`, `charged: false`) and returns `approval_url`: give the person that

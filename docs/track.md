@@ -32,13 +32,27 @@ These are the statuses of `quote` with `request_firm: true`. They are also `firm
 | Status | Meaning |
 | --- | --- |
 | `received` | Recorded; on its way to a factory that can build the board |
-| `waiting_factory` | A factory has the request and answers by `response_target` (24 hours); without an answer it goes to the next factory, or expires. If `factory_question` is set, the factory asked the user something |
+| `waiting_factory` | A factory has the request and answers by `response_target` (24 hours); without an answer it goes to the next factory, or expires. If `factory_question` is set and its `answer` is `null`, the factory asked the user something and waits for the answer: its words (`text`), what it is about (`topics`) and, when the request holds it, a `proposed_answer`. No price is firm before the answer. Show the question to the user, then answer it with `quote` (`quote_request_id` and `factory_question_answer`, or `use_proposed_answer: true` once the user agreed to the proposed answer), or on the request's page (`web_url`): the factory then has 24 hours again |
 | `factory_inbox_off` | Recorded, but no factory can be asked yet: the service has no e-mail set up. No date is promised |
 | `quoted` | Firm price and date in `quote`, valid until `quote.valid_until`. `order` takes this id. In the sandbox, quoted at once and marked `"sandbox": true` ([Order](order.md#try-the-whole-path-in-the-sandbox-first)) |
 | `no_factory` | No connected factory can build this board yet; see the note |
 | `declined` | Refused; see the note |
 | `expired` | No factory answered in time and none is left, or the firm quote is past its validity: request a new quote |
 | `sandbox` | A sandbox request recorded by an earlier version; no factory was asked. A sandbox request made now is `quoted` |
+
+## Answering the factory's question
+
+A factory may ask a question before it confirms its price (a finish, a part to replace, a file). `track` shows it in `factory_question`, in the factory's words, without its name. Your agent shows it to you, and answers with `quote`, with only these fields:
+
+```json
+{ "quote_request_id": "AQ-20261209-ABCDEFGHJK", "factory_question_answer": "Keep the lead-free HASL finish of the board file." }
+```
+
+or `"use_proposed_answer": true` instead of `factory_question_answer`, to send `proposed_answer` as it is once you agreed to it. The answer is passed on to the factory as written, by e-mail and on its page, as on the request's page; the factory has 24 hours again (`response_target`) to confirm its price. In HTTP it is `POST /api/v1/quotes` with the same fields ([API](api.md)).
+
+Only the requester answers: a request made with an API key takes the same key; one made without a key is answered by whoever holds its id, as on its page. An answer cannot be changed. The refusals, with nothing recorded: `unknown_request`, `not_requester`, `no_open_question`, `question_already_answered`, `no_proposed_answer`, and `invalid_request` for an empty answer or one over 4,000 characters.
+
+**In the sandbox**, `sandbox_factory_question: true` on a firm request (with an `atx_test_` key) makes the sandbox factory ask a fixed demonstration question first; its text says it is a demonstration, not a factory's. Once you answer it through `quote`, the sandbox factory confirms at once and the request is `quoted`, marked `sandbox`. Outside the sandbox the field is refused.
 
 ## Quotes of the formula
 

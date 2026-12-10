@@ -22,7 +22,7 @@ Every such quote is marked `"sandbox": true` and cannot be ordered outside the s
 After the user accepts a quote, the agent calls `order` with:
 
 - `quote_id`: the id of a quote returned by `quote` (`estimate.quotes[].id`), or of a firm request once `quoted` (`AQ-…`);
-- `expected_total`: the total the user saw (`{ amount, currency }`): the firm request's `quote.price`, or the quote's `_meta.orderable_total`;
+- `expected_total`: the total the user saw (`{ amount, currency }`): the firm request's `quote.price`, or the quote's `total` (in the sandbox, its `partial_total` while `total` is `null`: `amount` and `currency`; `_meta.orderable_total` gives the same amount, for server 0.4.0);
 - `idempotency_key`: a key the agent makes (8 characters or more); the same key returns the first order, never a second one;
 - `contact_name` (optionally `contact_email`, `company`), `shipping_country` (and `shipping_region` for Ukraine);
 - `consent_files_to_factory: true`, only after the user agreed that the project's files go to the factory that makes it;

@@ -18,6 +18,7 @@ export const API_ERROR_CODES = {
   invalid_request: 400,
   invalid_api_key: 401,
   country_excluded: 403,
+  not_requester: 403,
   unknown_check: 404,
   unknown_quote: 404,
   unknown_request: 404,
@@ -28,6 +29,9 @@ export const API_ERROR_CODES = {
   total_changed: 409,
   idempotency_conflict: 409,
   design_changed: 409,
+  no_open_question: 409,
+  question_already_answered: 409,
+  no_proposed_answer: 409,
   quote_expired: 410,
   payload_too_large: 413,
   consent_missing: 422,
@@ -258,7 +262,10 @@ export interface PartsStockLine {
   /** Quantity per board × number of boards. The factory's attrition is not known, so not added. */
   needed: number;
   in_stock: boolean | null;
-  /** Why the stock is not confirmed, e.g. "stock not confirmed at an authorized source". Null when in stock. */
+  /**
+   * Why the stock is not confirmed at an authorized source, e.g. "stock not confirmed at an authorized source". Null
+   * when it is. A line in stock only through a third-party marketplace seller is in stock, with a reason.
+   */
   reason: string | null;
 }
 
@@ -274,6 +281,12 @@ export interface PartsStockCheck {
  * A quote of the AtomX specification (section 4; schema open/specs/schemas/quote.schema.json), recorded by quote so
  * that order can name it. What the specification does not have goes in `_meta`.
  */
+/** A price that leaves something out (specification, section 4, One price): its amount, what it covers, what it leaves out. */
+export interface PartialTotal extends Money {
+  covers: string[];
+  excludes: string[];
+}
+
 export interface SpecQuote {
   id: string;
   design_fingerprint: string;
@@ -284,7 +297,14 @@ export interface SpecQuote {
   factory_id: string | null;
   region: 'europe' | 'asia' | 'north_america' | null;
   status: 'guaranteed' | 'to_confirm' | 'estimate';
+  /** The whole price, only when every category it counts is known; null otherwise, and partial_total gives the price. */
   total: Money | null;
+  /**
+   * While `total` is null: the one price there is, the sum of what is known (the factory's known lines, AtomX's margin
+   * on them on the network, shipping and duties included in the price), with what it covers and what it leaves out.
+   * Null when `total` is known. Never a total: an order in the sandbox may take it, a live order needs `total`.
+   */
+  partial_total: PartialTotal | null;
   breakdown: {
     boards: Money | null;
     parts: Money | null;
@@ -312,9 +332,7 @@ export interface SpecQuote {
     factory_label: string;
     /** The fields that are estimates whatever the firmness: shipping and duties. */
     estimates: string[];
-    /** The sum of the amounts the host knows, with its margin, when `total` is null: what they cover, never a total. */
-    priced_subtotal: (Money & { covers: string[]; host_margin: number }) | null;
-    /** The amount `order` checks expected_total against: `total`, else `priced_subtotal` (sandbox only). */
+    /** Kept for atomx-mcp 0.4.0: `total`, else `partial_total` as { amount, currency }. Read total and partial_total. */
     orderable_total: Money | null;
     mode_text: string;
   };
@@ -366,6 +384,46 @@ export interface FirmQuoteFields {
   /** The public id of a factory's quote link: the request goes to this factory only, on factory_link (its price with
    * no AtomX margin). Absent: the network. */
   factory?: string | null;
+  /** Sandbox only (an atx_test_ key): the sandbox factory asks the client a fixed demonstration question before it
+   * quotes, so that the answer through quote can be tried. Refused outside the sandbox. */
+  sandbox_factory_question?: boolean;
+}
+
+/** The longest answer to a factory's question, in characters: the same on the request's page and through quote. */
+export const MAX_FACTORY_ANSWER_CHARS = 4000;
+
+/**
+ * quote, answering the factory's question on a firm quote request (POST /api/v1/quotes with these fields, or the MCP
+ * tool quote): the answer is passed on to the factory as written, as on the request's page. Only the requester can
+ * answer: with the API key the request was made with, or, for a request made without a key, whoever holds its id.
+ */
+export interface FactoryAnswerFields {
+  quote_request_id: string;
+  /** The answer, as the factory reads it (MAX_FACTORY_ANSWER_CHARS at most). */
+  factory_question_answer?: string | null;
+  /** Send factory_question.proposed_answer as it is, instead of a written answer. */
+  use_proposed_answer?: boolean;
+}
+
+/** What quote answers once the factory's question is answered. */
+export interface FactoryAnswerResult {
+  quote_request_id: string;
+  /** The request's status after the answer: waiting_factory (the factory has 24 hours again), or quoted in the
+   * sandbox, where the sandbox factory confirms at once. */
+  status: string;
+  factory_question: FactoryQuestion;
+  /** By when the factory answers again (24 calendar hours from the answer); null once quoted. */
+  response_target: string | null;
+  /** The firm quote, once quoted (in the sandbox, at once, marked sandbox); null until then. */
+  quote: FirmQuote | null;
+  message: string;
+  next_tool: 'track';
+}
+
+/** Whether a body of POST /api/v1/quotes (or the tool quote) answers a factory's question rather than asking a price. */
+export function isFactoryAnswer(b: unknown): boolean {
+  const o = (b ?? {}) as Record<string, unknown>;
+  return typeof o === 'object' && ('quote_request_id' in o || 'factory_question_answer' in o || 'use_proposed_answer' in o);
 }
 
 export interface FirmQuoteAnswer {
@@ -528,7 +586,7 @@ export const STATUS_MEANING_EN: Record<string, string> = {
   checked: 'Automatic check done; nothing requested yet.',
   failed: 'The project could not be read; see the history.',
   received: 'Quote request recorded; being sent to a factory that can build the board.',
-  waiting_factory: 'A factory has the request and answers by response_target (24 hours); without an answer it goes to the next factory, or expires. If factory_question is set, the factory asked the user something: answer it on the request page (web_url).',
+  waiting_factory: 'A factory has the request and answers by response_target (24 hours); without an answer it goes to the next factory, or expires. If factory_question has no answer, the factory waits for the user (no firm price before it): show it to the user, then answer it with quote (quote_request_id and factory_question_answer, or use_proposed_answer: true), or on the request page (web_url).',
   factory_inbox_off: 'Quote request recorded, but no factory can be asked: the service has no e-mail set up yet. No date is promised.',
   quoted: 'Firm price and date available in "quote", computed from the factory\'s answer; valid until quote.valid_until. Call order with this id as quote_id and quote.price as expected_total; nothing is charged or made without the user\'s approval.',
   no_factory: 'No connected factory can build this board yet; see the note for the reason. No date is promised.',
@@ -679,17 +737,33 @@ export function clientEvents<T extends { actor: string; note: string | null }>(e
   return events.filter((e) => !e.actor.startsWith('usine:') && e.actor !== FACTORY_ROUTING_ACTOR && !/^(Dossier (préparé pour|de) l’usine|Dossier prepared for the factory)/.test(e.note ?? ''));
 }
 
-/** A question a factory asked about a quote request, shown to the client without review (core factory.ts). */
+/** What a factory's question for the client is about (read by the factory agent; empty for a question typed on the
+ * factory's page): a closed list. */
+export const CLIENT_QUESTION_TOPICS = ['finish', 'part_substitution', 'files', 'design', 'quantity', 'date', 'other'] as const;
+export type ClientQuestionTopic = (typeof CLIENT_QUESTION_TOPICS)[number];
+
+/**
+ * A question a factory asked about a quote request, shown to the client without review (core factory.ts, and the
+ * factory agent for a question read in its e-mail). While `answer` is null, the factory waits for it: no firm price.
+ */
 export interface FactoryQuestion {
   asked_at: string;
+  /** The factory's own words, without its name. */
   text: string;
+  /** What it is about; empty when not read (a question typed on the factory's page). */
+  topics: ClientQuestionTopic[];
+  /** An answer proposed by AtomX's code from the request's own facts (the finish written in the board file, the
+   * quantity, the wanted date), for the client to send or not; null when the request does not hold the answer. */
+  proposed_answer: string | null;
   answer: string | null;
   answered_at: string | null;
 }
 
 export function factoryQuestionOf(row: RequestRow): FactoryQuestion | null {
-  const q = row.payload.factory_question as FactoryQuestion | undefined;
-  return q && typeof q.text === 'string' ? { asked_at: q.asked_at, text: q.text, answer: q.answer ?? null, answered_at: q.answered_at ?? null } : null;
+  const q = row.payload.factory_question as Partial<FactoryQuestion> | undefined;
+  if (!q || typeof q.text !== 'string') return null;
+  const topics = Array.isArray(q.topics) ? q.topics.filter((t): t is ClientQuestionTopic => (CLIENT_QUESTION_TOPICS as readonly string[]).includes(t)) : [];
+  return { asked_at: q.asked_at as string, text: q.text, topics, proposed_answer: typeof q.proposed_answer === 'string' ? q.proposed_answer : null, answer: q.answer ?? null, answered_at: q.answered_at ?? null };
 }
 
 /**

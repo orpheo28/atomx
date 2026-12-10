@@ -23,6 +23,11 @@ export interface BomLine {
   footprint_lib: string | null;
   dnp: boolean;
   mpn: string | null;
+  /**
+   * Other manufacturer part numbers given for the line: a second part number column ("MPN2", "Alt MPN", "Second source")
+   * or a second filled part number column with another value. Absent from checks read before 9 Dec. 2026.
+   */
+  alt_mpns?: string[];
   manufacturer: string | null;
   lcsc: string | null;
   /** Distributor references found in fields or in the value, e.g. { name: 'Farnell', ref: '1281844' }. */
@@ -85,6 +90,8 @@ export function parseCsv(txt: string): string[][] {
 
 // Names found on 20 open projects (3 Dec. 2026): "Manf#", "Manuf#", "MFR. Part#" and SnapEDA's "MP" are part numbers too.
 const RE_MPN = /^(mpn|mp|(mfr|mfg|manf|manuf)\.?[ _.-]?(pn|p\/n|#|no\.?|part.*)|manufacturer[ _.-]?(part|p\/?n|pn|number).*|manufacturer_part_number|part[ _-]?(number|no\.?|#)|partnumber|pn|p\/n|mf[ _]?pn)$/i;
+/** A column for a second source: "MPN2", "MPN_alt", "Alt MPN", "Alternate part number", "Second source", "2nd source MPN". */
+const RE_ALT_MPN = /^((alt(ernat(e|ive))?|second(ary)?|2nd|backup|substitute)[ _.-]*(source|src)?[ _.-]*(mpn|mfr[ _.-]?(pn|p\/n|#)|manufacturer[ _.-]?part[ _.-]?(number|no\.?)|part[ _-]?(number|no\.?|#)|pn|p\/n)?|(mpn|mfr[ _.-]?pn|manufacturer[ _.-]?part[ _.-]?number|part[ _-]?number)[ _.-]*(2|alt|b|second|backup))$/i;
 const RE_FAB = /^(manufacturer|mfr|mfg|manf|manuf|manufacturer[ _]name|mf)$/i;
 const RE_LCSC = /(lcsc|jlc)/i;
 const RE_DISTRIB = /(digi-?key|mouser|farnell|newark|tme|arrow|rs[ _-]?(components|pro)?|octopart|supplier|distributor|vendor)/i;
@@ -104,6 +111,11 @@ const NOT_MOUNTED = /^(NA|NS|DNP|DNF|DNI|NC|NP|NM|N\/A|N\/F|NOT ?(MOUNTED|FITTED
 const NOT_PURCHASED_PREFIX = /^(FID|MH|NT|TP|LOGO|G|REF\*\*|#)/i;
 const NOT_PURCHASED_FP = /(Fiducial|MountingHole|Mounting_Hole|^:?HOLE[_-]|:HOLE[_-]|TestPoint|Test_Point|SolderJumper|Solder_Jumper|SMD[_-]?JUMPER|NetTie|Net_Tie|Logo|Symbol:|Jumper.*(Bridged|Open)|Pad_|Breakaway|Mouse_?Bites?|Wire_?Pad|SolderWire)/i;
 const NOT_PURCHASED_VALUE = /^(Fiducial|Mounting[_ ]?Hole|MountingHole|Hole[_ ]|TestPoint|Test[_ ]?Point|Opened|Closed|SolderJumper|Solder[_ ]Jumper|SMD[_-]?JUMPER|Logo|NetTie|Breakaway|Mouse[_ ]?Bites?|Wire[_ ]?Pad)/i;
+/**
+ * Tag-Connect footprints (TC2030, TC2050, TC2070, with or without legs): pads and holes for a programming cable pressed
+ * against the board. The cable is a tool of the bench, not a part of the board: nothing to buy or place.
+ */
+const TAG_CONNECT_FP = /Tag-?Connect|(^|[:_])TC20[3-7]0[-_](IDC|CTX|MCP)/i;
 const PACKAGE = /(?:^|[^0-9])(01005|0201|0402|0603|0805|1008|1206|1210|1812|2010|2512)(?:[^0-9]|$)/;
 const IC_PACKAGE = /^(SOT|SOD|SOIC|SSOP|TSSOP|MSOP|VSSOP|QFN|VQFN|WQFN|DFN|QFP|LQFP|TQFP|BGA|SMA|SMB|SMC|DO|TO|SC|USON|WSON|LGA|ESOIC|HSOIC|DPAK|D2PAK|PowerPAK|UDFN|VSON|X2SON|SON|CSP|HTSSOP|PDIP|DIP)(-?\d+([.-]\d+)*)?[A-Z]{0,2}$/i;
 /** Pitch (RM2.5) or dimensions (6.3x11mm): descriptions, not references. */
@@ -170,6 +182,11 @@ export function classifyLine(l: Draft, ctx: ClassifyContext): Pick<BomLine, 'sta
 
   // 1. Nothing to buy.
   if (l.dnp || l.excluded) return result('none', 'not_mounted', l.dnp ? 'Marked “do not populate” (DNP) in the schematic: nothing to buy for this variant.' : 'Excluded from the BOM in the schematic: nothing to buy.');
+  // A part number other than Tag-Connect's own (TC20x0…) on such a footprint is kept: the author may have put a real
+  // part there, and the BOM says to buy it.
+  if (TAG_CONNECT_FP.test(fp) && (!l.mpn || /^TC20[3-7]0/i.test(l.mpn))) {
+    return result('none', 'not_purchased', 'Tag-Connect footprint: pads for a programming cable, which stays on the bench; nothing to buy or place.');
+  }
   if (NOT_MOUNTED.test(value)) return result('none', 'not_mounted', `Value “${value}”: marked not populated by the author (convention to confirm); nothing to buy.`);
   if (NOT_PURCHASED_VALUE.test(value) || NOT_PURCHASED_FP.test(fp) || (NOT_PURCHASED_PREFIX.test(prefix) && !/[A-Z]{2,}\d/.test(value) && !l.mpn)) {
     return result('none', 'not_purchased', 'Fiducial, mounting hole, test point or solder jumper: nothing to buy.');
@@ -253,9 +270,10 @@ export function buildBom(csv: string, ctx: ClassifyContext): { lines: BomLine[];
   const fixed = new Set([iRefs, iVal, iFp, iQty, iDnp, iExcl]);
   const userCols = header.map((h, i) => ({ h: h.trim(), i })).filter(({ i }) => !fixed.has(i));
   const mpnCols = userCols.filter(({ h }) => RE_MPN.test(h) && !RE_NOT_A_REF.test(h));
+  const altCols = userCols.filter(({ h }) => RE_ALT_MPN.test(h) && !RE_MPN.test(h) && !RE_NOT_A_REF.test(h));
   const fabCols = userCols.filter(({ h }) => RE_FAB.test(h));
   const lcscCols = userCols.filter(({ h }) => RE_LCSC.test(h) && !RE_NOT_A_REF.test(h));
-  const distCols = userCols.filter(({ h }) => RE_DISTRIB.test(h) && !RE_LCSC.test(h) && !RE_NOT_A_REF.test(h) && !RE_FAB.test(h) && !RE_MPN.test(h));
+  const distCols = userCols.filter(({ h }) => RE_DISTRIB.test(h) && !RE_LCSC.test(h) && !RE_NOT_A_REF.test(h) && !RE_FAB.test(h) && !RE_MPN.test(h) && !RE_ALT_MPN.test(h));
   const first = (r: string[], cols: { i: number }[]) => cols.map(({ i }) => r[i]?.trim()).find((v) => !isEmpty(v)) ?? null;
 
   const lines: BomLine[] = rows.map((r) => {
@@ -263,6 +281,10 @@ export function buildBom(csv: string, ctx: ClassifyContext): { lines: BomLine[];
     const fpFull = (r[iFp] ?? '').trim();
     const [lib, name] = fpFull.includes(':') ? [fpFull.slice(0, fpFull.indexOf(':')), fpFull.slice(fpFull.indexOf(':') + 1)] : [null, fpFull];
     const value = (r[iVal] ?? '').trim();
+    const mpn = first(r, mpnCols);
+    // Every other part number of the line, once each (a second source to qualify, see assembly-rules.ts).
+    const others = [...mpnCols, ...altCols].map(({ i }) => r[i]?.trim() ?? '').filter((v) => !isEmpty(v) && looksLikePartNumber(v));
+    const alt_mpns = [...new Map(others.filter((v) => v.toUpperCase() !== mpn?.toUpperCase()).map((v) => [v.toUpperCase(), v])).values()];
     const draft: Draft = {
       refs,
       qty: Number(r[iQty]) || refs.length,
@@ -271,7 +293,8 @@ export function buildBom(csv: string, ctx: ClassifyContext): { lines: BomLine[];
       footprint_lib: lib,
       dnp: iDnp >= 0 && /dnp|yes|true|1/i.test(r[iDnp] ?? ''),
       excluded: iExcl >= 0 && /yes|true|1|excluded/i.test(r[iExcl] ?? ''),
-      mpn: first(r, mpnCols),
+      mpn,
+      alt_mpns,
       manufacturer: first(r, fabCols),
       lcsc: first(r, lcscCols),
       distributors: distCols.map(({ h, i }) => ({ name: distributorName(h), ref: r[i]?.trim() ?? '' })).filter((d) => !isEmpty(d.ref)),

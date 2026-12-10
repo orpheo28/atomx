@@ -15,6 +15,7 @@
     "amount": 1100,
     "currency": "EUR"
   },
+  "partial_total": null,
   "breakdown": {
     "boards": {
       "amount": 120,

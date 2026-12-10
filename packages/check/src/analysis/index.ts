@@ -13,6 +13,7 @@ export * from './kicad-queue.ts';
 export { findKicad, kicadVersion, resetKicadCache, KICAD_DOWNLOAD_URL, type KicadInstall } from './kicad-cli.ts';
 export { parseGithubUrl, fetchGithub, fetchUpload, extractZip, safeRelative, isProjectFile, SourceError, LIMITS, type FetchedSource, type GithubRef } from './source.ts';
 export * from './checks.ts';
+export { assemblyRuleFindings, ASSEMBLY_RULES, type AssemblyRulesInput } from './assembly-rules.ts';
 export * from './bringup.ts';
 export { voltageFromReference, type PartVoltage } from './part-voltage.ts';
 export { i2cAddressOf, type I2cAddress } from './i2c-addresses.ts';

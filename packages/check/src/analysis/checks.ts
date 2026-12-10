@@ -13,7 +13,7 @@ import { parseResistance } from './prefill.ts';
 
 export type CheckLevel = 'verified' | 'calculated' | 'assumed';
 export type CheckSource = 'kicad-happy' | 'kicad' | 'atomx';
-export type CheckTopic = 'rail_voltage' | 'rail_access' | 'i2c' | 'sequencing' | 'fab_gate' | 'tool';
+export type CheckTopic = 'rail_voltage' | 'rail_access' | 'i2c' | 'sequencing' | 'fab_gate' | 'tool' | 'assembly';
 export type Provenance = 'calculated' | 'reference' | 'name';
 
 export interface CheckFinding {

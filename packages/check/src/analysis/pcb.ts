@@ -66,8 +66,8 @@ export interface AssemblyRead {
   finest_pitch_ref: string | null;
 }
 
-const BGA_NAME = /(BGA|WLCSP|[_-]CSP|^CSP|UCSP|DSBGA)/i;
-const QFN_NAME = /(QFN|DFN|(^|[_:-])[UVWX]?SON[-_\d]|MLF|MLP|LGA)/i;
+export const BGA_NAME = /(BGA|WLCSP|[_-]CSP|^CSP|UCSP|DSBGA)/i;
+export const QFN_NAME = /(QFN|DFN|(^|[_:-])[UVWX]?SON[-_\d]|MLF|MLP|LGA)/i;
 
 function footprintRef(fp: string): string {
   return /\(property\s+"Reference"\s+"([^"]*)"/.exec(fp)?.[1] ?? /\(fp_text\s+reference\s+"?([^"\s)]+)"?/.exec(fp)?.[1] ?? '?';

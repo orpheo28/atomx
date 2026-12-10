@@ -55,6 +55,9 @@ export interface RequestSource {
   client?: string | null;
   /** Value of ?ref= on the quote page (badge, README link, partner). */
   ref?: string | null;
+  /** The id of the API key the request was made with (never the key itself): only the same key can answer a factory's
+   * question on it through the API or MCP. Absent without a key; never shown. */
+  key_id?: string | null;
 }
 
 export interface RequestRow {

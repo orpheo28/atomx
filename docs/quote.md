@@ -18,6 +18,16 @@ For each factory connected to AtomX, the `estimate` part of the answer gives:
 
 Without a factory formula, there is no price: AtomX never makes one up.
 
+### One price
+
+With a delivery country, `quote` also records one quote of the [specification](../specs/atomx-spec.md#one-price) per factory (`estimate.quotes[]`), and the same amount appears everywhere:
+
+- `quotes[].total` is the whole price. It stays `null` while a line is unknown, most often the parts before the factory's firm answer;
+- `quotes[].partial_total` is then the price of what is known: `amount`, `currency`, `covers` (what is in it) and `excludes` (what is not, in words: a blank line of the factory's formula, the parts, duties paid by the receiver, VAT). It is never a total;
+- `estimates[].total`, and `price` when one factory answers, are the same amount. On the network, AtomX's margin is one of the estimate's lines (`host_margin`, "AtomX margin"); on a factory's own link there is none. When `complete` is `false`, the price is partial, and `reason` says what it leaves out.
+
+Show the user that one amount, and say "partial" with the list of what it leaves out while `total` is `null`. In the sandbox an agent can order it (`expected_total` is `total`, else `partial_total`'s `amount` and `currency`); outside the sandbox only a firm quote can be ordered.
+
 ## Two levels of firmness
 
 The price is always computed at once. How firm it is depends on the frame the factory accepted in writing:
@@ -43,7 +53,7 @@ On a factory's own link, your agent passes `factory` with the link's id (the end
 
 ## A firm request: `request_firm: true`
 
-With `request_firm: true`, `quote` also sends a firm request to the factories that can build the board and deliver your country. Each one answers on its own page: it accepts the price and the date, asks a question, or refuses. The firm price is then computed by code. A question from the factory comes back to you through `track`.
+With `request_firm: true`, `quote` also sends a firm request to the factories that can build the board and deliver your country. Each one answers on its own page: it accepts the price and the date, asks a question, or refuses. The firm price is then computed by code. A question from the factory comes back to you through `track`, and your agent answers it with `quote` (`quote_request_id` and `factory_question_answer`): see [answering the factory's question](track.md#answering-the-factorys-question).
 
 Before it, your agent asks for your consent, word for word: "I agree that my files are sent to the factories selected for this quote, one at a time. I know that no factory has signed a confidentiality agreement yet." It passes `consent_files_to_factories: true` only if you agree. Without it, nothing is sent and no request is recorded.
 

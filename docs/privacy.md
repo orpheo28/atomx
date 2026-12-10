@@ -32,7 +32,7 @@ The name and company of each quote request and order are compared with the EU an
 
 ## The hosted options
 
-The quote page (https://app.getatomx.com) and the hosted MCP server (`https://mcp.getatomx.com/mcp`) read a project on AtomX's server, in Europe: a public GitHub link, or a .zip you upload on the page. The same 30-day rule applies.
+The quote page (https://app.getatomx.com) and the hosted MCP server (`https://mcp.getatomx.com/mcp`) read a project on AtomX's server, in Europe: a public GitHub link, or a .zip you upload on the page. No account is needed. A GitHub link is read at its commit (or the latest one); an uploaded file is not published. The same 30-day rule applies.
 
 ## The sandbox
 

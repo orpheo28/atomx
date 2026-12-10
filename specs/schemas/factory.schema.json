@@ -40,8 +40,10 @@
       "enum": [
         "europe",
         "asia",
-        "north_america"
-      ]
+        "north_america",
+        null
+      ],
+      "description": "Null only for a listed factory whose country is unknown or in none of the three regions; listed in unknown"
     },
     "processes": {
       "type": "array",
@@ -237,6 +239,92 @@
       ],
       "format": "uri"
     },
+    "listing": {
+      "type": "object",
+      "description": "Only for a listed factory (proven_status.level listed): the record the host pre-filled from the factory's own public site and the factory accepted on a private link. What the factory declares, each value with where it comes from. Nothing here is proven, and the host gives no price for this factory.",
+      "required": [
+        "accepted_at",
+        "terms_version",
+        "website",
+        "declared"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "accepted_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the factory accepted its record"
+        },
+        "terms_version": {
+          "type": "string",
+          "description": "The version of the host's terms for factories the factory accepted"
+        },
+        "website": {
+          "type": "string",
+          "format": "uri",
+          "description": "The factory's own site, the only source the host read"
+        },
+        "city": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "declared": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "field",
+              "label",
+              "value",
+              "origin",
+              "source_url",
+              "read_at"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "origin": {
+                "enum": [
+                  "site",
+                  "factory",
+                  "input"
+                ],
+                "description": "site: read on the factory's site, quoted word for word (source_url); factory: stated by the factory on its private page; input: known to the host before the reading (name, country)"
+              },
+              "source_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              },
+              "read_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    },
     "endpoint": {
       "type": "string",
       "format": "uri"
@@ -272,6 +360,18 @@
             "null"
           ],
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "accepted_via": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "link",
+            "file",
+            null
+          ],
+          "description": "How the acceptance was given: link, the factory clicked on its private page, recorded with the fingerprint of the frame it saw; file, a date the host recorded by hand before the page existed; null when not accepted. An acceptance is for one fingerprint of the frame: a frame changed since is not accepted."
         },
         "technology": {
           "type": [
@@ -374,6 +474,7 @@
       "properties": {
         "level": {
           "enum": [
+            "listed",
             "connected",
             "price_proven",
             "order_proven",
@@ -381,7 +482,7 @@
             "held_back",
             null
           ],
-          "description": "connected: a record and a formula, no proof yet; price_proven: the formula found the real price of a control board it had not seen, within the tolerance; order_proven: at least one paid order accepted and delivered; on_time_proven: orders delivered on the promised date; held_back: an order refused after acceptance, a late delivery or a price gap outside the tolerance. Null without a formula."
+          "description": "listed: the factory accepted its public record, with what it declares; no formula, no price, nothing proven. connected: a record and a formula, no proof yet; price_proven: the formula found the real price of a control board it had not seen, within the tolerance; order_proven: at least one paid order accepted and delivered; on_time_proven: orders delivered on the promised date; held_back: an order refused after acceptance, a late delivery or a price gap outside the tolerance. Null without a formula."
         },
         "evidence": {
           "type": "object",
