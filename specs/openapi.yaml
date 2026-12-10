@@ -1191,6 +1191,7 @@ components:
         smd_parts: { type: [number, "null"], minimum: 0 }
         through_hole_parts: { type: [number, "null"], minimum: 0 }
         distinct_parts: { type: [number, "null"], minimum: 0, description: Different parts to buy }
+        feeder_positions: { type: [number, "null"], minimum: 0, description: "Optional. Feeder positions: one per BOM line to buy and per side where its SMD parts are placed (a line on both sides counts two). Absent or null: a factory that prices per feeder position lists that line as missing" }
         smd_joints: { type: [number, "null"], minimum: 0 }
         tht_joints: { type: [number, "null"], minimum: 0 }
         bga_count: { type: integer, minimum: 0 }

@@ -22,6 +22,12 @@ export interface AssemblyFacts {
   through_hole_parts: number | null;
   /** Different parts to buy (BOM lines with something to buy). */
   distinct_parts: number | null;
+  /**
+   * Feeder positions of the pick-and-place: one per BOM line to buy and per side where its SMD parts are placed (a line
+   * placed on both sides counts two: a factory, 9 Dec. 2026, "usually yes"). Through-hole parts are placed by hand, with
+   * no feeder. Null when the board or the BOM is not read, or the analysis is older than this count.
+   */
+  feeder_positions: number | null;
   solder_joints: number | null;
   /** Joints of SMD pads and of through-hole pads (a factory prices them apart). */
   smd_joints: number | null;
@@ -55,6 +61,7 @@ export function assemblyFacts(a: Pick<Analysis, 'board' | 'bom'>): AssemblyFacts
     smd_parts: asm?.smd ?? null,
     through_hole_parts: asm?.tht ?? null,
     distinct_parts: a.bom ? a.bom.summary.purchased_lines : null,
+    feeder_positions: feederPositions(a),
     solder_joints: asm?.solder_joints ?? null,
     smd_joints: asm?.smd_joints ?? null,
     tht_joints: asm?.tht_joints ?? null,
@@ -64,6 +71,16 @@ export function assemblyFacts(a: Pick<Analysis, 'board' | 'bom'>): AssemblyFacts
     finest_pitch_ref: asm?.finest_pitch_ref ?? null,
     sources,
   };
+}
+
+function feederPositions(a: Pick<Analysis, 'board' | 'bom'>): number | null {
+  const sides = a.board?.assembly?.smd_refs;
+  if (!sides || !a.bom) return null;
+  const top = new Set(sides.top);
+  const bottom = new Set(sides.bottom);
+  return a.bom.lines
+    .filter((l) => l.status !== 'none' && !l.dnp)
+    .reduce((n, l) => n + (l.refs.some((r) => top.has(r)) ? 1 : 0) + (l.refs.some((r) => bottom.has(r)) ? 1 : 0), 0);
 }
 
 // ---------- Starting frame of the guaranteed price (hypothesis of 3 Dec. 2026) ----------

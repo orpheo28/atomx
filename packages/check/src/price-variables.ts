@@ -28,6 +28,9 @@ export interface PriceVariables {
   through_hole_parts: number | null;
   /** Different parts to buy (BOM lines with something to buy). */
   distinct_parts: number | null;
+  /** Feeder positions: one per BOM line to buy and per side where its SMD parts are placed. Optional: clients before
+   * 10 Dec. 2026 do not send it, and a price that needs it then lists it as missing. */
+  feeder_positions?: number | null;
   smd_joints: number | null;
   tht_joints: number | null;
   /** Inspection: ball grid arrays call for X-ray; bottom-terminated packages (QFN, DFN, LGA) are counted too. */
@@ -77,6 +80,7 @@ export function priceVariables(a: Pick<Analysis, 'board' | 'bom'>): PriceVariabl
     smd_parts: f.smd_parts,
     through_hole_parts: f.through_hole_parts,
     distinct_parts: f.distinct_parts,
+    feeder_positions: f.feeder_positions,
     smd_joints: f.smd_joints,
     tht_joints: f.tht_joints,
     bga_count: f.bga.length,
@@ -103,6 +107,7 @@ export function checkPriceVariables(v: unknown): string | null {
     if (!nn(o[k])) return `${k}: a number or null`;
     if (typeof o[k] === 'number' && (o[k] as number) > 1e7) return `${k}: out of range`;
   }
+  if (o.feeder_positions !== undefined && !nn(o.feeder_positions)) return 'feeder_positions: a number or null';
   for (const k of ['bga_count', 'qfn_count']) if (typeof o[k] !== 'number' || !Number.isInteger(o[k]) || (o[k] as number) < 0) return `${k}: an integer`;
   if (![1, 2, null].includes(o.sides as number | null)) return 'sides: 1, 2 or null';
   if (![null, 'HASL_LF', 'ENIG'].includes(o.finish as string | null)) return 'finish: HASL_LF, ENIG or null';

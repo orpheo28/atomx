@@ -2,6 +2,12 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 17, 10 Dec. 2026
+
+**Added:** section 3.1, the optional price variable `feeder_positions`: one feeder position per BOM line to buy and per side where its SMD parts are placed (a line placed on both sides counts two). A factory may price its setup per feeder position; without the variable, that line of its price is listed as missing.
+
+**Breaking:** none (an optional field; a client that does not send it gets a price with that line missing when the factory uses it).
+
 ## 0.1-draft, revision 16, 10 Dec. 2026
 
 **Changed:** section 1, rule 7. The AtomX host sends a client's files, and serves a job's files, only to a factory that has accepted its terms for factories in force, under a consent given on the quote terms in force. A firm request with an earlier consent waits in `factory_inbox_off` until the person gives it again on the request page; when no factory that can build the board has accepted the terms, the request closes in `no_factory`. No call, field or status is added.

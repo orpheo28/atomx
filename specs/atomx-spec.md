@@ -1,6 +1,6 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 16, 10 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 17, 10 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -112,7 +112,7 @@ The formula reads the price variables of the board (`PriceVariables` version 1 i
 | Single board or panel | The factory's choice: its formula says when it panels. The board gives its size |
 | Size | `width_mm`, `height_mm`, `copper_layers`, `thickness_mm` |
 | Solder joints | `smd_joints`, `tht_joints` |
-| Parts | `placed_parts`, `smd_parts`, `distinct_parts` |
+| Parts | `placed_parts`, `smd_parts`, `distinct_parts`, `feeder_positions` (optional: one per BOM line and per side of its SMD parts) |
 | One or two sides | `sides`, `top_parts`, `bottom_parts` |
 | Through-hole parts | `through_hole_parts` |
 | Inspection | AOI always; X-ray when `bga_count` is above zero; test when asked |

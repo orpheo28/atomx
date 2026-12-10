@@ -36,6 +36,19 @@ test('assembled parts, sides, solder joints, ball grid and QFN packages, finest 
   assert.equal(a.finest_pitch_ref, 'U1');
 });
 
+test('feeder positions: one per BOM line to buy and per side of its SMD parts; through-hole and DNP need none', () => {
+  const board = readKicadPcb(BOARD);
+  assert.deepEqual(board.assembly.smd_refs, { top: ['U1', 'U2', 'R9'], bottom: ['R1'] });
+  const line = (refs: string[], status = 'ok', dnp = false) => ({ refs, status, dnp });
+  const bom = { lines: [line(['R1', 'R9']), line(['U1']), line(['U2'], 'none'), line(['J1']), line(['R2'], 'ok', true)], summary: { purchased_lines: 4 } };
+  // R1 and R9 share a line, placed on both sides: two positions; U1 one; U2 nothing to buy; J1 by hand; R2 not placed.
+  assert.equal(assemblyFacts({ board, bom } as unknown as Parameters<typeof assemblyFacts>[0]).feeder_positions, 3);
+  // An analysis made before the count (no smd_refs), or without a BOM: unknown, never guessed.
+  const { smd_refs: _, ...old } = board.assembly;
+  assert.equal(assemblyFacts({ board: { ...board, assembly: old }, bom } as unknown as Parameters<typeof assemblyFacts>[0]).feeder_positions, null);
+  assert.equal(assemblyFacts({ board, bom: null } as unknown as Parameters<typeof assemblyFacts>[0]).feeder_positions, null);
+});
+
 test('KiCad 5 boards: through-hole parts without attr, references in fp_text', () => {
   const a = readKicadPcb(`(kicad_pcb (version 20171130) (layers (0 F.Cu signal) (31 B.Cu signal))
   (module Header (layer F.Cu) (fp_text reference J1 (at 0 0)) (pad 1 thru_hole circle (at 0 0) (size 1.7 1.7) (layers *.Cu *.Mask)) (pad 2 thru_hole circle (at 2.54 0) (size 1.7 1.7) (layers *.Cu *.Mask)))
@@ -46,7 +59,7 @@ test('KiCad 5 boards: through-hole parts without attr, references in fp_text', (
 
 const facts = (patch: Partial<AssemblyFacts> = {}): AssemblyFacts => ({
   width_mm: 50, height_mm: 30, copper_layers: 4, thickness_mm: 1.6, sides: 1, top_parts: 40, bottom_parts: 0, placed_parts: 40, smd_parts: 40,
-  through_hole_parts: 0, distinct_parts: 25, solder_joints: 200, smd_joints: 200, tht_joints: 0, bga: [], qfn: [], finest_pitch_mm: 0.65, finest_pitch_ref: 'U1', sources: [], ...patch,
+  through_hole_parts: 0, distinct_parts: 25, feeder_positions: 25, solder_joints: 200, smd_joints: 200, tht_joints: 0, bga: [], qfn: [], finest_pitch_mm: 0.65, finest_pitch_ref: 'U1', sources: [], ...patch,
 });
 
 test('starting frame: in, with HASL, AOI, panel and stencil', () => {

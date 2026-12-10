@@ -64,6 +64,9 @@ export interface AssemblyRead {
   /** Smallest centre-to-centre distance between two identical pads of one mounted footprint with 4 SMD pads or more, in mm. */
   finest_pitch_mm: number | null;
   finest_pitch_ref: string | null;
+  /** References of the mounted SMD parts, by side: what the factory's feeder positions are counted from. Absent in
+   * analyses made before 10 Dec. 2026. */
+  smd_refs?: { top: string[]; bottom: string[] };
 }
 
 export const BGA_NAME = /(BGA|WLCSP|[_-]CSP|^CSP|UCSP|DSBGA)/i;
@@ -96,7 +99,7 @@ const near = (a: number, b: number) => Math.abs(a - b) <= 0.05 * Math.max(a, b) 
 const sameSize = (a: Pad, b: Pad) => (near(a.w, b.w) && near(a.h, b.h)) || (near(a.w, b.h) && near(a.h, b.w));
 
 export function readAssembly(fps: string[]): AssemblyRead {
-  const r: AssemblyRead = { mounted: 0, top: 0, bottom: 0, smd: 0, tht: 0, solder_joints: 0, smd_joints: 0, tht_joints: 0, bga_refs: [], qfn_refs: [], finest_pitch_mm: null, finest_pitch_ref: null };
+  const r: AssemblyRead = { mounted: 0, top: 0, bottom: 0, smd: 0, tht: 0, solder_joints: 0, smd_joints: 0, tht_joints: 0, bga_refs: [], qfn_refs: [], finest_pitch_mm: null, finest_pitch_ref: null, smd_refs: { top: [], bottom: [] } };
   for (const fp of fps) {
     const attr = /\(attr\s+([^)]*)\)/.exec(fp)?.[1] ?? '';
     const pads = padsOf(fp);
@@ -107,7 +110,9 @@ export function readAssembly(fps: string[]): AssemblyRead {
     const ref = footprintRef(fp);
     r.mounted++;
     if (isSmd) r.smd++; else r.tht++;
-    if (/\(layer\s+"?([^")\s]+)"?\)/.exec(fp)?.[1] === 'B.Cu') r.bottom++; else r.top++;
+    const side = /\(layer\s+"?([^")\s]+)"?\)/.exec(fp)?.[1] === 'B.Cu' ? 'bottom' : 'top';
+    r[side]++;
+    if (isSmd) r.smd_refs![side].push(ref);
     const name = /^\((?:footprint|module)\s+"?([^"\s)]+)"?/.exec(fp)?.[1] ?? '';
     const soldered = pads.filter((p) => p.copper && (p.type === 'smd' || p.type === 'thru_hole'));
     for (const p of soldered) {
