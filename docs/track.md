@@ -33,9 +33,9 @@ These are the statuses of `quote` with `request_firm: true`. They are also `firm
 | --- | --- |
 | `received` | Recorded; on its way to a factory that can build the board |
 | `waiting_factory` | A factory has the request and answers by `response_target` (24 hours); without an answer it goes to the next factory, or expires. If `factory_question` is set and its `answer` is `null`, the factory asked the user something and waits for the answer: its words (`text`), what it is about (`topics`) and, when the request holds it, a `proposed_answer`. No price is firm before the answer. Show the question to the user, then answer it with `quote` (`quote_request_id` and `factory_question_answer`, or `use_proposed_answer: true` once the user agreed to the proposed answer), or on the request's page (`web_url`): the factory then has 24 hours again |
-| `factory_inbox_off` | Recorded, but no factory can be asked yet: the service has no e-mail set up. No date is promised |
+| `factory_inbox_off` | Recorded, not sent: the service has no e-mail set up yet, or your consent was given under earlier quote terms and must be given again on the request's page (`web_url`); `status_meaning` says which. No date is promised |
 | `quoted` | Firm price and date in `quote`, valid until `quote.valid_until`. `order` takes this id. In the sandbox, quoted at once and marked `"sandbox": true` ([Order](order.md#try-the-whole-path-in-the-sandbox-first)) |
-| `no_factory` | No connected factory can build this board yet; see the note |
+| `no_factory` | No connected factory that has accepted AtomX's terms for factories can build this board yet; see the note |
 | `declined` | Refused; see the note |
 | `expired` | No factory answered in time and none is left, or the firm quote is past its validity: request a new quote |
 | `sandbox` | A sandbox request recorded by an earlier version; no factory was asked. A sandbox request made now is `quoted` |

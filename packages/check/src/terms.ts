@@ -46,6 +46,23 @@ export interface Consent {
   terms_version: string;
 }
 
+/** Whether a recorded consent was given under the quote terms in force. Unknown version, or none: no. */
+export function consentIsCurrent(payload: Record<string, unknown>): boolean {
+  const c = payload.consent as Partial<Consent> | null | undefined;
+  return c?.accepted === true && c.terms_version === TERMS_VERSION;
+}
+
+/** The statuses of a quote request in which its files can still reach a factory: there, an earlier consent is renewed. */
+const FILES_CAN_GO = new Set(['received', 'factory_inbox_off', 'waiting_factory', 'quoted', 'to_verify', 'in_review']);
+
+/** A quote request whose files wait for the client's consent under the quote terms in force. */
+export function needsConsentRenewal(row: { kind: string; status: string; payload: Record<string, unknown>; response?: Record<string, unknown> | null }): boolean {
+  return row.kind === 'quote' && FILES_CAN_GO.has(row.status) && row.response?.sandbox !== true && !consentIsCurrent(row.payload);
+}
+
+/** What is said of such a request, on its page and to the client's agent. */
+export const CONSENT_RENEWAL_EN = `Your consent to send your files was given under earlier quote terms. Nothing goes to a factory until you give it again, under the terms in force (version ${TERMS_VERSION}), on the request page (web_url).`;
+
 /** start + n calendar hours. */
 export function addHours(start: Date | string, hours: number): Date {
   return new Date(new Date(start).getTime() + hours * 3600_000);

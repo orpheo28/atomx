@@ -4,7 +4,7 @@
 import type { RequestRow, Store } from './store/types.ts';
 import { LEGACY_AWAITING_STATUS, type FirmRequestStatus } from './store/types.ts';
 import type { CheckPayload } from './analysis/service.ts';
-import { QUOTE_TERMS_EN } from './terms.ts';
+import { CONSENT_RENEWAL_EN, needsConsentRenewal, QUOTE_TERMS_EN } from './terms.ts';
 
 /** The version of the AtomX specification the quote, order and factory objects follow (open/specs/atomx-spec.md). */
 export const SPEC_VERSION = '0.1-draft';
@@ -589,7 +589,7 @@ export const STATUS_MEANING_EN: Record<string, string> = {
   waiting_factory: 'A factory has the request and answers by response_target (24 hours); without an answer it goes to the next factory, or expires. If factory_question has no answer, the factory waits for the user (no firm price before it): show it to the user, then answer it with quote (quote_request_id and factory_question_answer, or use_proposed_answer: true), or on the request page (web_url).',
   factory_inbox_off: 'Quote request recorded, but no factory can be asked: the service has no e-mail set up yet. No date is promised.',
   quoted: 'Firm price and date available in "quote", computed from the factory\'s answer; valid until quote.valid_until. Call order with this id as quote_id and quote.price as expected_total; nothing is charged or made without the user\'s approval.',
-  no_factory: 'No connected factory can build this board yet; see the note for the reason. No date is promised.',
+  no_factory: 'No connected factory can take this board yet; see the note for the reason. No date is promised.',
   declined: 'The request is refused; see the note. A typing error can be corrected in a new request.',
   expired: 'No factory answered in time and none is left, or the firm quote is past its validity: request a new quote.',
   sandbox: 'Sandbox request (atx_test_ key) recorded by an earlier version of the service: stored apart, no factory was asked, nothing was sent or charged. A sandbox request made now is quoted at once.',
@@ -613,6 +613,7 @@ export const STATUS_MEANING_EN: Record<string, string> = {
 
 /** What a status means for this request: the sandbox has its own words for a quoted request and an approved order. */
 export function statusMeaningOf(row: RequestRow): string {
+  if (needsConsentRenewal(row)) return CONSENT_RENEWAL_EN;
   if (row.kind === 'quote' && row.status === 'quoted' && row.response?.sandbox === true) return SANDBOX_MEANING_EN.quoted;
   if (row.kind === 'order' && row.status === 'approved' && row.payload.sandbox === true) return SANDBOX_MEANING_EN.approved;
   return STATUS_MEANING_EN[row.status] ?? '';

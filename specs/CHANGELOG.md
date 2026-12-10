@@ -2,6 +2,12 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 16, 10 Dec. 2026
+
+**Changed:** section 1, rule 7. The AtomX host sends a client's files, and serves a job's files, only to a factory that has accepted its terms for factories in force, under a consent given on the quote terms in force. A firm request with an earlier consent waits in `factory_inbox_off` until the person gives it again on the request page; when no factory that can build the board has accepted the terms, the request closes in `no_factory`. No call, field or status is added.
+
+**Breaking:** none for a caller. A request that was waiting can now need the person's consent again, and a factory that has not accepted the terms is sent nothing.
+
 ## 0.1-draft, revision 15, 10 Dec. 2026
 
 **Changed:** section 2.2. The AtomX host uses a factory's formula, free weeks and stock to compute its price and also, aggregated and anonymised with other factories' data, to improve the price and lead-time estimates for every factory; it never shows one factory's formula or values to another factory or to a customer, nor its prices to another factory, and deletes the factory's own data on written request. For its estimates, it keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name. No call, object or field changes, and no shared estimate model is built yet.

@@ -59,7 +59,7 @@ At a comparable price, `on_time_proven` factories come first. A status without p
 
 ## What you receive for an order
 
-One link to a dossier ready to build: Gerber and drill files, the BOM with the part numbers, the placement file with corrected rotations, the bring-up plan, and the request. On that page you accept, ask a question, or refuse. Your question goes to the customer as it is. A question for AtomX itself (payment, invoicing, terms) never goes to the customer: the reply links to [AtomX's terms for factories](https://app.getatomx.com/usines/terms), and a question they do not answer reaches the AtomX team. The files reach you only with the customer's consent. No confidentiality agreement is signed with a factory yet: what you may do with the files is part of the terms on your data that you accept in writing (step 4 of the setup).
+One link to a dossier ready to build: Gerber and drill files, the BOM with the part numbers, the placement file with corrected rotations, the bring-up plan, and the request. On that page you accept, ask a question, or refuse. Your question goes to the customer as it is. A question for AtomX itself (payment, invoicing, terms) never goes to the customer: the reply links to [AtomX's terms for factories](https://app.getatomx.com/usines/terms), and a question they do not answer reaches the AtomX team. A job and its files reach you only once you have accepted [AtomX's terms for factories](https://app.getatomx.com/usines/terms) in force (today, with your frame, step 4 of the setup), and only with the customer's consent. No confidentiality agreement is signed with a factory yet: what you may do with the files is part of the terms on your data that you accept in writing (step 4 of the setup).
 
 ## The rules that are public
 
