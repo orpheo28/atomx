@@ -69,7 +69,7 @@ test('KiCad 5 boards: through-hole parts without attr, references in fp_text', (
 
 const facts = (patch: Partial<AssemblyFacts> = {}): AssemblyFacts => ({
   width_mm: 50, height_mm: 30, copper_layers: 4, thickness_mm: 1.6, sides: 1, top_parts: 40, bottom_parts: 0, placed_parts: 40, smd_parts: 40,
-  through_hole_parts: 0, distinct_parts: 25, feeder_positions: 25, solder_joints: 200, smd_joints: 200, tht_joints: 0, bga: [], qfn: [], finest_pitch_mm: 0.65, finest_pitch_ref: 'U1', sources: [], ...patch,
+  through_hole_parts: 0, distinct_parts: 25, feeder_positions: 25, large_parts: 0, large_refs: [], solder_joints: 200, smd_joints: 200, tht_joints: 0, bga: [], qfn: [], finest_pitch_mm: 0.65, finest_pitch_ref: 'U1', sources: [], ...patch,
 });
 
 test('starting frame: in, with HASL, AOI, panel and stencil', () => {
@@ -124,4 +124,33 @@ test('a part marked do-not-populate only in its value, or only in the schematic,
   assert.deepEqual([a.mounted, a.solder_joints, a.smd_refs?.top], [3, 6, ['R1', 'R5', 'R6']]);
   // R6 is DNP in the schematic only (not carried over to the board).
   assert.deepEqual(readKicadPcb(src, 'b.kicad_pcb', new Set(['R6'])).assembly.smd_refs?.top, ['R1', 'R5']);
+});
+
+test('bare board: copper of each layer from the stackup, copper bare under the mask, large parts by hand (11 Dec. 2026)', () => {
+  const layer = (name: string, t: number | null) => `(layer "${name}" (type "copper")${t == null ? '' : ` (thickness ${t})`})`;
+  const stack = (cu: string, extra = '') => `(setup (stackup (layer "F.Mask" (type "Top Solder Mask") (thickness 0.01)) ${cu} (copper_finish "ENIG")) ${extra})`;
+  const four = [layer('F.Cu', 0.035), '(layer "dielectric 1" (type "prepreg") (thickness 0.2))', layer('In1.Cu', 0.0152), layer('In2.Cu', 0.0152), layer('B.Cu', 0.035)].join(' ');
+  const courtyard = (w: number, h: number) => `(fp_rect (start ${-w / 2} ${-h / 2}) (end ${w / 2} ${h / 2}) (layer "F.CrtYd"))`;
+  const board = (setup: string) => `(kicad_pcb (version 20260206) (generator "pcbnew")
+  (layers (0 "F.Cu" signal) (4 "In1.Cu" signal) (6 "In2.Cu" signal) (2 "B.Cu" signal))
+  ${setup}
+  (footprint "Resistor_SMD:R_1206" (layer "F.Cu") (attr smd) (property "Reference" "R1") ${courtyard(4, 2)} ${pad('1', -1.5, 0, 2, 1, 'rect')} ${pad('2', 1.5, 0, 2, 1, 'rect')})
+  (footprint "Module:PoE" (layer "B.Cu") (at 20 10 90) (attr smd) (property "Reference" "IC9") ${courtyard(50, 34)} ${pad('1', 0, 0, 2, 2, 'rect', 'smd', '"B.Cu" "B.Paste" "B.Mask"')})
+  (footprint "Module:CM" (layer "F.Cu") (attr smd) (property "Reference" "M1") ${courtyard(40, 21)} ${pad('1', 0, 0, 1, 1, 'rect', 'smd', '"F.Cu" "F.Paste"')})
+  (footprint "Connector:Pin" (layer "F.Cu") (attr through_hole) (property "Reference" "J1") ${pad('1', 0, 0, 2, 2, 'circle', 'thru_hole', '"*.Cu" "*.Mask"')})
+  (via (at 5 5) (size 2) (drill 1) (layers "F.Cu" "B.Cu"))
+)`;
+  const b = readKicadPcb(board(stack(four)));
+  assert.deepEqual(b.fab.copper_thickness_mm, [0.035, 0.0152, 0.0152, 0.035]);
+  // R1: two pads of 2 mm² on top; IC9: 4 mm² on the bottom; M1: no mask opening (covered); J1: a disc of 2 mm on both
+  // sides (no drill given here). The via is tented. In mm², rounded to the mm².
+  const pads = 2 + 2 + 4 + 2 * Math.PI;
+  assert.equal(b.exposed_copper_cm2, Math.round(pads) / 100);
+  // Vias not tented: their rings (2 mm, hole of 1 mm) count on both sides.
+  assert.equal(readKicadPcb(board(stack(four, '(tenting (front no) (back no))'))).exposed_copper_cm2, Math.round(pads + 2 * ((Math.PI * (4 - 1)) / 4)) / 100);
+  // IC9 covers 17 cm² (rotated or not), M1 8.4 cm²: only IC9 is a large part.
+  assert.deepEqual(b.assembly.large_refs, ['IC9']);
+  // No stackup, or a copper layer without its thickness: not declared.
+  assert.equal(readKicadPcb(board('(setup)')).fab.copper_thickness_mm, null);
+  assert.equal(readKicadPcb(board(stack(four.replace('(thickness 0.0152)', '')))).fab.copper_thickness_mm, null);
 });

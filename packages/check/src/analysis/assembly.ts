@@ -28,6 +28,10 @@ export interface AssemblyFacts {
    * no feeder. Null when the board or the BOM is not read, or the analysis is older than this count.
    */
   feeder_positions: number | null;
+  /** Large parts placed and soldered by hand (courtyard of LARGE_PART_CM2 or more, pcb.ts). Null when the analysis is
+   * older than this count. */
+  large_parts: number | null;
+  large_refs: string[];
   solder_joints: number | null;
   /** Joints of SMD pads and of through-hole pads (a factory prices them apart). */
   smd_joints: number | null;
@@ -62,6 +66,8 @@ export function assemblyFacts(a: Pick<Analysis, 'board' | 'bom'>): AssemblyFacts
     through_hole_parts: asm?.tht ?? null,
     distinct_parts: a.bom ? a.bom.summary.purchased_lines : null,
     feeder_positions: feederPositions(a),
+    large_parts: asm?.large_refs ? asm.large_refs.length : null,
+    large_refs: asm?.large_refs ?? [],
     solder_joints: asm?.solder_joints ?? null,
     smd_joints: asm?.smd_joints ?? null,
     tht_joints: asm?.tht_joints ?? null,

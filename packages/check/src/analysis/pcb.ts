@@ -2,6 +2,7 @@
 // footprints, outline, thickness, and what the file says (or does not say) about fabrication.
 // Works where kicad-cli is absent (hosted MCP server).
 import { NOT_MOUNTED } from './bom.ts';
+import { readBoardGeometry, type BoardPad } from './board-geometry.ts';
 import { blockEnd, findBlock, topLevelChildren } from './sexpr.ts';
 
 export interface FabNotes {
@@ -15,6 +16,9 @@ export interface FabNotes {
   impedance_controlled: boolean;
   castellated_pads: boolean;
   edge_plating: boolean;
+  /** Thickness of each copper layer in the stackup, outer top first, in mm; null when the stackup does not give one for
+   * every copper layer. Absent in analyses made before 11 Dec. 2026. */
+  copper_thickness_mm?: number[] | null;
 }
 
 export interface BoardFacts {
@@ -39,6 +43,9 @@ export interface BoardFacts {
   /** KiCad 10 design variants declared in the board. */
   variants: string[];
   fab: FabNotes;
+  /** Copper left bare by the solder mask on the outer layers, both sides, in cm²: what an ENIG finish plates with gold
+   * (exposedCopperCm2). Absent in analyses made before 11 Dec. 2026. */
+  exposed_copper_cm2?: number;
   /** What the factory's assembly price depends on, read from the footprints and their pads. */
   assembly: AssemblyRead;
 }
@@ -68,6 +75,34 @@ export interface AssemblyRead {
   /** References of the mounted SMD parts, by side: what the factory's feeder positions are counted from. Absent in
    * analyses made before 10 Dec. 2026. */
   smd_refs?: { top: string[]; bottom: string[] };
+  /** References of the mounted parts whose courtyard covers LARGE_PART_CM2 or more: a module a factory places and
+   * solders by hand (a factory, 11 Dec. 2026: "a large component"). A part without a courtyard is not counted. Absent in
+   * analyses made before 11 Dec. 2026. */
+  large_refs?: string[];
+}
+
+/** The courtyard area from which a part counts as large, in cm². AtomX's threshold, to be confirmed by the factories:
+ * on the boards read on 11 Dec. 2026, the PoE module a factory places by hand covers 16.9 cm², the largest
+ * machine-placed part 8.6 cm². */
+export const LARGE_PART_CM2 = 10;
+
+/** The area of the bounding box of a footprint's courtyard, in its own frame (before rotation), in mm²; null without one. */
+function courtyardMm2(fp: string): number | null {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const g of topLevelChildren(fp)) {
+    if (!/^\(fp_(line|rect|poly|circle|arc)\b/.test(g) || !/\(layer\s+"?[FB]\.CrtYd"?\)/.test(g)) continue;
+    const c = /\(center\s+(-?[\d.]+)\s+(-?[\d.]+)/.exec(g);
+    const e = /\(end\s+(-?[\d.]+)\s+(-?[\d.]+)/.exec(g);
+    if (g.startsWith('(fp_circle') && c && e) {
+      const r = Math.hypot(+e[1] - +c[1], +e[2] - +c[2]);
+      xs.push(+c[1] - r, +c[1] + r);
+      ys.push(+c[2] - r, +c[2] + r);
+      continue;
+    }
+    for (const m of g.matchAll(/\((?:start|end|mid|xy)\s+(-?[\d.]+)\s+(-?[\d.]+)\)/g)) { xs.push(+m[1]); ys.push(+m[2]); }
+  }
+  return xs.length ? (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) : null;
 }
 
 /**
@@ -113,7 +148,7 @@ function footprintValue(fp: string): string {
 /** `notMounted`: references the schematic marks "do not populate", not carried over to the board. A footprint whose
  * value says so itself (DNP, DNF, NC…, as the BOM reads it) is not placed either. */
 export function readAssembly(fps: string[], notMounted: ReadonlySet<string> = new Set()): AssemblyRead {
-  const r: AssemblyRead = { mounted: 0, top: 0, bottom: 0, smd: 0, tht: 0, solder_joints: 0, smd_joints: 0, tht_joints: 0, bga_refs: [], qfn_refs: [], finest_pitch_mm: null, finest_pitch_ref: null, smd_refs: { top: [], bottom: [] } };
+  const r: AssemblyRead = { mounted: 0, top: 0, bottom: 0, smd: 0, tht: 0, solder_joints: 0, smd_joints: 0, tht_joints: 0, bga_refs: [], qfn_refs: [], finest_pitch_mm: null, finest_pitch_ref: null, smd_refs: { top: [], bottom: [] }, large_refs: [] };
   for (const fp of fps) {
     const attr = /\(attr\s+([^)]*)\)/.exec(fp)?.[1] ?? '';
     const pads = padsOf(fp);
@@ -131,6 +166,7 @@ export function readAssembly(fps: string[], notMounted: ReadonlySet<string> = ne
     const side = /\(layer\s+"?([^")\s]+)"?\)/.exec(fp)?.[1] === 'B.Cu' ? 'bottom' : 'top';
     r[side]++;
     if (isSmd) r.smd_refs![side].push(ref);
+    if ((courtyardMm2(fp) ?? 0) >= LARGE_PART_CM2 * 100) r.large_refs!.push(ref);
     const soldered = pads.filter((p) => p.copper && (p.type === 'smd' || p.type === 'thru_hole'));
     for (const p of soldered) {
       r.solder_joints++;
@@ -185,6 +221,9 @@ export function readFabNotes(src: string): FabNotes {
     return unquote(/\(color "?([^")]+)"?\)/.exec(layerBlk)?.[1]);
   };
   const finish = unquote(/\(copper_finish "?([^")]+)"?\)/.exec(blk)?.[1]);
+  // The copper layers of the stackup, in its order (top to bottom), each with its thickness.
+  const copper = stackup ? topLevelChildren(blk).filter((l) => /^\(layer\s+"?[^"\s)]+\.Cu"?/.test(l) && /\(type\s+"?copper"?\)/.test(l)) : [];
+  const thickness = copper.map((l) => numberIn(l, 'thickness'));
   return {
     stackup_declared: stackup !== null,
     copper_finish: finish && finish !== 'None' ? finish : null,
@@ -193,7 +232,40 @@ export function readFabNotes(src: string): FabNotes {
     impedance_controlled: /\(impedance_controlled yes\)/.test(blk),
     castellated_pads: /\(castellated_pads yes\)/.test(blk),
     edge_plating: /\(edge_plating yes\)/.test(blk),
+    copper_thickness_mm: thickness.length && thickness.every((t) => t != null) ? (thickness as number[]) : null,
   };
+}
+
+const numberIn = (blk: string, key: string): number | null => {
+  const m = new RegExp(`\\(${key}\\s+([\\d.]+)\\)`).exec(blk);
+  return m ? Number(m[1]) : null;
+};
+
+/** The copper area of a pad, holes taken out, in mm². A rounded rectangle, a trapezoid and a custom pad are counted as
+ * their rectangle (a little more than the copper). */
+function padMm2(p: BoardPad): number {
+  const area = p.shape === 'circle' ? (Math.PI * p.w * p.w) / 4
+    : p.shape === 'oval' ? (Math.PI * Math.min(p.w, p.h) ** 2) / 4 + Math.min(p.w, p.h) * Math.abs(p.w - p.h)
+      : p.w * p.h;
+  return Math.max(0, area - (Math.PI * p.drill * p.drill) / 4);
+}
+
+/**
+ * Copper left bare by the solder mask on the two outer layers, in cm² (both sides added): what an ENIG finish plates with
+ * gold (a factory, 11 Dec. 2026: "more gold plating area"). Counted: the copper pads of every footprint open in the mask
+ * on their side, and the vias' rings when the board says its vias are not tented (KiCad 9 and later: "tenting"; before:
+ * "viasonmask"). Not counted: mask openings drawn as graphics over copper zones, and a via tented or not one by one.
+ */
+export function exposedCopperCm2(src: string): number {
+  const g = readBoardGeometry(src);
+  const mask = (p: BoardPad, side: 'F' | 'B') => p.layers.includes(`${side}.Mask`) || p.layers.includes('*.Mask');
+  let mm2 = 0;
+  for (const fp of g.footprints) for (const p of fp.pads) mm2 += padMm2(p) * ((p.top && mask(p, 'F') ? 1 : 0) + (p.bottom && mask(p, 'B') ? 1 : 0));
+  const setup = findBlock(src, 'setup') ?? '';
+  const tenting = /\(tenting\s+\(front\s+(yes|no)\)\s+\(back\s+(yes|no)\)\)/.exec(setup);
+  const bare = tenting ? [tenting[1] === 'no', tenting[2] === 'no'] : /\(viasonmask\s+true\)/.test(setup) ? [true, true] : [false, false];
+  for (const v of g.vias) mm2 += ((Math.PI * (v.size ** 2 - v.drill ** 2)) / 4) * ((bare[0] ? 1 : 0) + (bare[1] ? 1 : 0));
+  return Math.round(mm2) / 100;
 }
 
 export function readKicadPcb(src: string, file = 'board.kicad_pcb', notMounted?: ReadonlySet<string>): BoardFacts {
@@ -268,6 +340,7 @@ export function readKicadPcb(src: string, file = 'board.kicad_pcb', notMounted?:
     thickness_mm: t === undefined ? null : Number.parseFloat(t),
     variants: [...new Set(variants)],
     fab: readFabNotes(src),
+    exposed_copper_cm2: exposedCopperCm2(src),
     assembly: readAssembly(fps, notMounted),
   };
 }

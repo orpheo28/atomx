@@ -2,6 +2,12 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 23, 11 Dec. 2026
+
+**Added:** section 3.1, three optional price variables read by `check`: `copper_oz` (the copper of each layer from the board's stackup, in ounces, null when the board does not declare it), `exposed_copper_cm2` (the copper left bare by the solder mask, both sides: what ENIG plates with gold) and `large_parts` (parts whose courtyard covers 10 cm² or more, which a factory places and solders by hand). A factory may price its bare board by its copper and its gold area, and a large module apart; without the variable, that line of its price is listed as missing.
+
+**Breaking:** none.
+
 ## 0.1-draft, revision 22, 11 Dec. 2026
 
 **Added:** `frame.area_cm2` (`min`, `max`, in cm²) in [`factory.schema.json`](schemas/factory.schema.json), the factory example and the registry: the board area a frame takes, which a third party could not say before. The host's starting frame is 15 to 90 cm² ([`frame.json`](frame.json), `guaranteed_price_frame.area_cm2`), and `check` now applies it like `quote`. On the AtomX host, `frame.price_validity_days` is 3 on every connected factory; the prices computed are limited per UTC day (per address, per API key, per factory: `429 rate_limited`).

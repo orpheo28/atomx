@@ -2,7 +2,16 @@
 
 All notable changes to this repository are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the npm package `atomx-mcp` follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); before 1.0.0, a minor version can break things, and says so here.
 
-**Two numbers.** This file follows the package `atomx-mcp` (0.4.2). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
+**Two numbers.** This file follows the package `atomx-mcp` (0.4.3). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
+
+## [0.4.3] - 2026-12-11
+
+### Added
+- `check` reads the copper of each layer from the board's stackup (`copper_oz`), the copper left bare by the solder mask (`exposed_copper_cm2`, what ENIG plates with gold) and the large parts a factory places and solders by hand (`large_parts`, courtyard of 10 cm² or more), and sends them with the price variables. Specification 0.1-draft, revision 23.
+
+### Changed
+- The server's instructions and the `mode` field say what the live service does, without a key or with an `atx_live_` key: prices come from the factories' own formulas; a firm request reaches a factory only once AtomX's factory inbox is open (until then `quote` says `factory_inbox_off` and nothing leaves AtomX); nothing is made or paid yet. They no longer say that a firm request goes to real factories. In the registry, a factory with a formula and no frame accepted in writing reads "Formula on file, frame not accepted".
+- The package's README no longer calls the whole service a sandbox: the sandbox is what an `atx_test_` key gives.
 
 ## [0.4.2] - 2026-12-11
 

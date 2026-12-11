@@ -31,6 +31,9 @@ export interface PriceVariables {
   /** Feeder positions: one per BOM line to buy and per side where its SMD parts are placed. Optional: clients before
    * 10 Dec. 2026 do not send it, and a price that needs it then lists it as missing. */
   feeder_positions?: number | null;
+  /** Large parts a factory places and solders by hand (courtyard of 10 cm² or more). Optional: clients before 11 Dec.
+   * 2026 do not send it. */
+  large_parts?: number | null;
   smd_joints: number | null;
   tht_joints: number | null;
   /** Inspection: ball grid arrays call for X-ray; bottom-terminated packages (QFN, DFN, LGA) are counted too. */
@@ -42,7 +45,17 @@ export interface PriceVariables {
   finish_source: 'file' | 'atomx_rule' | null;
   /** Stencils: one per assembled side. */
   stencils: number | null;
+  /** Copper of each layer, outer top first, in ounces (rounded to the nearest half ounce, 1 oz = 0.035 mm), as the
+   * board's stackup gives it; null when the board does not declare it. Optional: clients before 11 Dec. 2026 do not
+   * send it. */
+  copper_oz?: number[] | null;
+  /** Copper left bare by the solder mask, both sides, in cm²: what an ENIG finish plates with gold. Optional: clients
+   * before 11 Dec. 2026 do not send it. */
+  exposed_copper_cm2?: number | null;
 }
+
+/** Ounces of copper from a thickness in mm, to the nearest half ounce (half an ounce at least). */
+const copperOz = (mm: number) => Math.max(0.5, Math.round((mm / 0.035) * 2) / 2);
 
 /** One BOM line as sent for a price: no reference designator, no project name. */
 export interface PriceBomLine {
@@ -89,6 +102,10 @@ export function priceVariables(a: Pick<Analysis, 'board' | 'bom'>): PriceVariabl
     finish,
     finish_source: source,
     stencils: f.sides,
+    // Absent from analyses made before 11 Dec. 2026: left out, never guessed (a price that needs them lists them missing).
+    ...(f.large_parts == null ? {} : { large_parts: f.large_parts }),
+    ...(a.board?.fab.copper_thickness_mm === undefined ? {} : { copper_oz: a.board.fab.copper_thickness_mm?.map(copperOz) ?? null }),
+    ...(a.board?.exposed_copper_cm2 === undefined ? {} : { exposed_copper_cm2: a.board.exposed_copper_cm2 }),
   };
 }
 
@@ -107,7 +124,11 @@ export function checkPriceVariables(v: unknown): string | null {
     if (!nn(o[k])) return `${k}: a number or null`;
     if (typeof o[k] === 'number' && (o[k] as number) > 1e7) return `${k}: out of range`;
   }
-  if (o.feeder_positions !== undefined && !nn(o.feeder_positions)) return 'feeder_positions: a number or null';
+  for (const k of ['feeder_positions', 'large_parts', 'exposed_copper_cm2']) {
+    if (o[k] !== undefined && !nn(o[k])) return `${k}: a number or null`;
+    if (typeof o[k] === 'number' && (o[k] as number) > 1e7) return `${k}: out of range`;
+  }
+  if (o.copper_oz != null && (!Array.isArray(o.copper_oz) || o.copper_oz.length > 64 || !o.copper_oz.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0 && x <= 20))) return 'copper_oz: ounces per copper layer, or null';
   for (const k of ['bga_count', 'qfn_count']) if (typeof o[k] !== 'number' || !Number.isInteger(o[k]) || (o[k] as number) < 0) return `${k}: an integer`;
   if (![1, 2, null].includes(o.sides as number | null)) return 'sides: 1, 2 or null';
   if (![null, 'HASL_LF', 'ENIG'].includes(o.finish as string | null)) return 'finish: HASL_LF, ENIG or null';

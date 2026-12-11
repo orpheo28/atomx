@@ -1400,6 +1400,9 @@ components:
         finish: { enum: [HASL_LF, ENIG, null] }
         finish_source: { enum: [file, atomx_rule, null] }
         stencils: { type: [number, "null"], minimum: 0, description: One per assembled side }
+        copper_oz: { type: [array, "null"], items: { type: number, exclusiveMinimum: 0, maximum: 20 }, maxItems: 64, description: "Optional. The copper of each layer, outer top first, in ounces (to the nearest half ounce, 1 oz = 0.035 mm), from the board's stackup. Null: the board does not declare it (the factory's standard stack). Absent: a factory that prices copper above its standard lists that line as missing" }
+        exposed_copper_cm2: { type: [number, "null"], minimum: 0, description: "Optional. Copper left bare by the solder mask, both sides, in cm²: what an ENIG finish plates with gold. Absent or null: a factory that prices ENIG by gold area lists that line as missing" }
+        large_parts: { type: [number, "null"], minimum: 0, description: "Optional. Parts whose courtyard covers 10 cm² or more, which a factory places and solders by hand. Absent or null: a factory that prices them apart lists that line as missing" }
     PriceBomLine:
       type: object
       description: One BOM line as sent for a price, with no reference designator and no project name.

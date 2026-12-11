@@ -30,7 +30,7 @@ test('reads a KiCad 10 board: layers, footprints, sides, outline, variants, fabr
   assert.deepEqual(b.outline_mm, { width: 50, height: 30 });
   assert.equal(b.thickness_mm, 1.6);
   assert.deepEqual(b.variants, ['16MB', 'IND']);
-  assert.deepEqual(b.fab, { stackup_declared: true, copper_finish: 'ENIG', mask_color: 'Black', silkscreen_color: null, impedance_controlled: true, castellated_pads: false, edge_plating: false });
+  assert.deepEqual(b.fab, { stackup_declared: true, copper_finish: 'ENIG', mask_color: 'Black', silkscreen_color: null, impedance_controlled: true, castellated_pads: false, edge_plating: false, copper_thickness_mm: null });
 });
 
 test('reads a KiCad 5 board (no attr for through-hole parts)', () => {

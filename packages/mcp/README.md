@@ -44,12 +44,12 @@ Four tools, named after the four calls of the [AtomX specification](https://gith
 | --- | --- |
 | `check` | Every BOM line in red, orange, green or grey, with the reason; the questions to settle before a firm quote, each with a proposed answer; board facts; DRC and ERC with your project's rules; fabrication files; pre-order checks (rail voltages, measuring points, I²C addresses and pull-ups, power-up order) and a bring-up plan |
 | `quote` | A price per factory at once, from each factory's own formula: every amount names its source. Each price says how firm it is: `guaranteed` (inside the frame the factory accepted in writing; held 3 days), `to_confirm` (outside it: the factory confirms within 24 hours, otherwise the request goes to the next factory or the quote expires) or `estimate` (the formula's price, held by nobody yet). With `request_firm: true` and your consent, it also sends the firm request to the factories that can build the board. Without a factory formula there is no price, never a made-up one |
-| `order` | Records the order of a quoted board. You approve it, never an agent; nothing is charged or made (sandbox) |
+| `order` | Records the order of a quoted board. You approve it, never an agent; nothing is charged or made yet |
 | `track` | Where your check, request or order is, with the firm quote once the factory has confirmed it |
 
 On a factory's own quote link, the price is the factory's, with nothing added; on the AtomX network, the total includes AtomX's margin and the factory receives its full price. Each factory's proven status (`connected`, `price_proven`, `order_proven`, `on_time_proven`, `held_back`) is computed from real orders, never declared.
 
-> **Status: v0.4, a sandbox.** No person at AtomX prices, reviews or routes a request. No factory has accepted its frame in writing yet, so every price is an `estimate`; nothing is paid.
+> **Status: v0.4, early.** No person at AtomX prices, reviews or routes a request. No factory has accepted its frame in writing yet, so every price is an `estimate`. Without a key, the live service: a firm request reaches a factory only once AtomX's factory inbox is open (until then `quote` says `factory_inbox_off`), and nothing is made or paid yet. With an `atx_test_` key, the whole path runs in the sandbox, apart from the live service.
 >
 > **Renamed in 0.4.0.** The tools of 0.3 (`check_manufacturability`, `estimate_price`, `request_firm_quote`, `place_order`, `order_status`) still answer, as deprecated aliases, until 0.5.0.
 

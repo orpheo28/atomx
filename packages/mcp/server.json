@@ -3,7 +3,7 @@
   "name": "io.github.orpheo28/atomx",
   "title": "AtomX",
   "description": "Electronics factories for AI agents: check, quote, order and track a KiCad board.",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "websiteUrl": "https://app.getatomx.com/docs",
   "repository": {
     "url": "https://github.com/orpheo28/atomx",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "atomx-mcp",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "transport": {
         "type": "stdio"
       },

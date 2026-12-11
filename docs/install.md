@@ -26,7 +26,7 @@ Or, in any client that speaks Streamable HTTP:
 
 Then ask your agent: "Check https://github.com/OLIMEX/UEXT-CH390 with AtomX, quote 10 boards delivered to Paris with a firm request, and order them". Every answer carries `"mode": "sandbox"`. The firm request is quoted at once, as if the factory had accepted; without a factory grid for the board, the sandbox factory answers in XTS, the ISO code reserved for tests, which is not a price. The order's link (`approval_url`) is where you approve; the agent cannot. See [Order](order.md#try-the-whole-path-in-the-sandbox-first).
 
-Without the header, the hosted server is the real service: a firm request goes to a real factory.
+Without the header, the hosted server is the live service: prices come from the factories' own formulas, a firm request reaches a factory only once AtomX's factory inbox is open (until then the answer says `factory_inbox_off`), and nothing is made or paid yet.
 
 ## Claude Code
 
@@ -34,7 +34,7 @@ Without the header, the hosted server is the real service: a firm request goes t
 claude mcp add atomx -- npx -y atomx-mcp
 ```
 
-The hosted server, with nothing to install (the real service; add `--header "Authorization: Bearer atx_test_…"` for the sandbox):
+The hosted server, with nothing to install (the live service; add `--header "Authorization: Bearer atx_test_…"` for the sandbox):
 
 ```
 claude mcp add --transport http atomx https://mcp.getatomx.com/mcp
@@ -121,4 +121,4 @@ From a clone of the repository, `npm run vendor` fetches both at the commits Ato
 
 ## Update and remove
 
-To pin a version, write `atomx-mcp@0.4.2` in the client's entry; `atomx-mcp@latest` asks npm for the newest one each time the client starts it. To remove it, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`.
+To pin a version, write `atomx-mcp@0.4.3` in the client's entry; `atomx-mcp@latest` asks npm for the newest one each time the client starts it. To remove it, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`.

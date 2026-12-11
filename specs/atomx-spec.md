@@ -1,10 +1,10 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 22, 11 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 23, 11 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
-**Status.** This is a draft. The live service (`app.getatomx.com`, MCP server 0.4.2) answers the four calls as MCP tools. No person at AtomX prices, reviews or routes a request: the price comes from a factory's formula, and it stays an `estimate` while the factory has not accepted its frame in writing; the factory answers a firm request on its own page; nothing is paid, the whole path is a sandbox. Section 9 says what is live and what is planned. A missing value is unknown, never zero.
+**Status.** This is a draft. The live service (`app.getatomx.com`, MCP server 0.4.3) answers the four calls as MCP tools. No person at AtomX prices, reviews or routes a request: the price comes from a factory's formula, and it stays an `estimate` while the factory has not accepted its frame in writing; the factory answers a firm request on its own page; nothing is paid, the whole path is a sandbox. Section 9 says what is live and what is planned. A missing value is unknown, never zero.
 
 Machine-readable: [`schemas/`](schemas) (JSON Schema 2020-12; the quote and order schemas refer to definitions of the factory schema) and [`examples/`](examples) (fictional values, each validated against its schema: a `guaranteed` quote on the network, a `to_confirm` quote on a factory link). The public frame and delivery rules stay in [`frame.json`](frame.json) and [`quote-terms.md`](quote-terms.md).
 
@@ -110,13 +110,13 @@ The formula reads the price variables of the board (`PriceVariables` version 1 i
 | Variable | Read from |
 | --- | --- |
 | Single board or panel | The factory's choice: its formula says when it panels. The board gives its size |
-| Size | `width_mm`, `height_mm`, `copper_layers`, `thickness_mm` |
+| Size | `width_mm`, `height_mm`, `copper_layers`, `thickness_mm`, `copper_oz` (optional: the copper of each layer, in ounces, from the stackup) |
 | Solder joints | `smd_joints`, `tht_joints` |
-| Parts | `placed_parts`, `smd_parts`, `distinct_parts`, `feeder_positions` (optional: one per BOM line and per side of its SMD parts) |
+| Parts | `placed_parts`, `smd_parts`, `distinct_parts`, `feeder_positions` (optional: one per BOM line and per side of its SMD parts), `large_parts` (optional: courtyard of 10 cm² or more, placed and soldered by hand) |
 | One or two sides | `sides`, `top_parts`, `bottom_parts` |
 | Through-hole parts | `through_hole_parts` |
 | Inspection | AOI always; X-ray when `bga_count` is above zero; test when asked |
-| Finish | `finish` (`HASL_LF` or `ENIG`) |
+| Finish | `finish` (`HASL_LF` or `ENIG`), `exposed_copper_cm2` (optional: copper bare under the solder mask, both sides, what ENIG plates with gold) |
 
 The stencil is priced apart (`stencils`: one per assembled side).
 
