@@ -19,7 +19,7 @@ you, a KiCad MCP server, text-to-cad, atopile or tscircuit.
 [![MIT license](https://img.shields.io/badge/license-MIT-23408E?style=flat-square)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%C2%B7%20Streamable%20HTTP-111726?style=flat-square)](#install)
 [![KiCad 8, 9, 10](https://img.shields.io/badge/KiCad-8%20%C2%B7%209%20%C2%B7%2010-314CB0?style=flat-square)](https://www.kicad.org/download/)
-[![Node.js 22.13+](https://img.shields.io/badge/node-%E2%89%A522.13-1D6F45?style=flat-square)](https://nodejs.org/)
+[![Node.js 24+](https://img.shields.io/badge/node-%E2%89%A524-1D6F45?style=flat-square)](https://nodejs.org/)
 [![Specification 0.1 draft](https://img.shields.io/badge/spec-0.1%20draft-93530A?style=flat-square)](specs/atomx-spec.md)
 [![GitHub stars](https://img.shields.io/github/stars/orpheo28/atomx?style=flat-square&logo=github)](https://github.com/orpheo28/atomx/stargazers)
 
@@ -76,7 +76,7 @@ Four calls, the same in the MCP server, the web page and the [specification](spe
 
 | | When | What you get |
 | --- | --- | --- |
-| **Firm at once** (`guaranteed`) | Inside the frame the factory accepted in writing: SMD, 2 to 4 layers, under 60 different parts, up to the factory's ceiling (100 boards to start), every part in stock | A guaranteed price, held 3 days |
+| **Firm at once** (`guaranteed`) | Inside the frame the factory accepted in writing: SMD, 2 to 4 layers, 15 to 90 cm², at most 60 different parts, up to the factory's ceiling (100 boards to start), every part in stock | A guaranteed price, held 3 days |
 | **Firm within 24 hours** (`to_confirm`) | Outside the frame, including any quantity above the ceiling | The formula's price at once, marked as an estimate; the factory confirms within 24 calendar hours, or the request goes to the next factory that can build the board, or the quote expires |
 
 While a factory has not accepted a frame in writing, which is the case of every factory today, its price is an `estimate` that nobody holds yet. A value nobody knows is unknown, never a made-up price: without a factory formula, there is no price.
@@ -87,7 +87,7 @@ While a factory has not accepted a frame in writing, which is the case of every 
 | --- | --- | --- |
 | Who sells | The factory | AtomX |
 | The price | The factory's price, with nothing added | The factory's price plus AtomX's margin of 15 %, included in the guaranteed price and paid by the customer, in one total |
-| What AtomX takes | Nothing | The margin, from the customer. The factory receives its full price: no commission |
+| What AtomX takes | Nothing | The margin, from the customer. The factory receives its full price |
 
 **Proven status.** Each factory's status (`connected`, `price_proven`, `order_proven`, `on_time_proven`, `held_back`) is computed by code from real quotes and deliveries, never declared by the factory. The registry ([`/usines`](https://app.getatomx.com/usines)) and each quote show it. At a comparable price, factories that deliver on time come first.
 
@@ -194,7 +194,7 @@ These are not verdicts on the projects: they show what AtomX asks before orderin
 
 ## Install
 
-You need Node.js 22.13 or newer, and [KiCad](https://www.kicad.org/download/) 8, 9 or 10, which brings `kicad-cli`. Without KiCad, the server still answers, reads the board facts from the `.kicad_pcb` and tells you where to get KiCad.
+You need Node.js 24 or newer, and [KiCad](https://www.kicad.org/download/) 8, 9 or 10, which brings `kicad-cli`. Without KiCad, the server still answers, reads the board facts from the `.kicad_pcb` and tells you where to get KiCad.
 
 <details open>
 <summary><b>Claude Code</b></summary>
@@ -284,7 +284,7 @@ The pre-order checks use [kicad-happy](https://github.com/aklofas/kicad-happy) (
 
 **Skills.** [`skills/atomx/`](skills/atomx/SKILL.md) tells any agent how to read a check, report it and request a quote. [`skills/text-to-cad/atomx/`](skills/text-to-cad/atomx/SKILL.md) is the same skill for [text-to-cad](https://github.com/earthtojake/text-to-cad), with its `cad` tool.
 
-**Update and remove.** `atomx-mcp@0.4.0` pins a version; `atomx-mcp@latest` takes the newest each time the client starts it. To remove AtomX, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`. More in [docs/install.md](docs/install.md).
+**Update and remove.** `atomx-mcp@0.4.2` pins a version; `atomx-mcp@latest` takes the newest each time the client starts it. To remove AtomX, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`. More in [docs/install.md](docs/install.md).
 
 ### Settings
 
@@ -339,7 +339,7 @@ AtomX makes a factory orderable by AI agents without exposing its prices. The [s
 - **The factory keeps its price.** A quote is the factory's own formula applied to a board. AtomX compares regions, not neighbouring factories, and runs no bidding.
 - **The formula never leaves its host.** The host evaluates it and returns a price; no call returns a coefficient. The format is public, so a factory can host its own formula and answer the four calls itself.
 - **Orders arrive complete.** Ready-to-build files (Gerber and drill files, the BOM with part numbers, placement with corrected rotations, the bring-up plan) and an exact expected total. The user approves every order.
-- **Two modes.** On your own quote link, you sell: your customers pay your price with nothing added, and AtomX takes nothing. On the network, AtomX sells: the customer pays your full price plus AtomX's margin of 15 %, in one total; AtomX takes no commission from you.
+- **Two modes.** On your own quote link, you sell at your own price and AtomX takes nothing. On the network, AtomX sells: the customer pays your full price plus AtomX's margin of 15 %, in one total; you receive your full price.
 - **The proven status is computed, not declared.** `connected`, `price_proven` (your formula found your real price on a control board it had not seen), `order_proven`, `on_time_proven` or `held_back`, from the quotes and orders the host carried.
 - **Two levels of firmness.** Inside the frame you accept in writing, your price is firm at once. Outside it, you confirm the slot and the date within 24 calendar hours, on the page of the request; if you do not answer, another factory is proposed.
 
@@ -376,7 +376,7 @@ What comes next, in order and without dates: [ROADMAP.md](ROADMAP.md). What chan
 - [x] The "Check this board" button for open hardware READMEs
 - [x] Specification 0.1 (draft): three objects, four calls, the formula format, two levels of firmness, two modes, the proven status
 - [x] The MCP tools named after the four calls (0.4.0)
-- [ ] The first factory frame accepted in writing, and a guaranteed price inside it (SMD only, 2 to 4 layers, up to 100 boards, at most 60 different parts, all parts in stock)
+- [ ] The first factory frame accepted in writing, and a guaranteed price inside it (SMD only, 2 to 4 layers, 15 to 90 cm², up to 100 boards, at most 60 different parts, all parts in stock)
 - [x] Shipping and duties to France and the United States, as estimates with their source when one exists
 - [x] A quantity break returned with a quote, and a part the factory stocks when the parts' stock is read (`suggested_changes`)
 - [ ] The other changes that lower the price or the lead time (one side, fewer different parts, the finish, the panel)
@@ -462,7 +462,7 @@ Add a part, a factory rule or a skill: [CONTRIBUTING.md](CONTRIBUTING.md). Each 
 
 ```bash
 git clone https://github.com/orpheo28/atomx.git && cd atomx
-npm ci && npm test        # Node.js 24 for development; the published package runs on 22.13+
+npm ci && npm test        # Node.js 24 or newer
 ```
 
 Report a vulnerability privately: [SECURITY.md](SECURITY.md). Why we build this: [MANIFESTO.md](MANIFESTO.md).

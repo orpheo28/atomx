@@ -107,7 +107,7 @@ function distributorName(col: string): string {
 
 // ---------- Value helpers ----------
 
-const NOT_MOUNTED = /^(NA|NS|DNP|DNF|DNI|NC|NP|NM|N\/A|N\/F|NOT ?(MOUNTED|FITTED)|NO ?POP)(?=$|[(/\s_])/i;
+export const NOT_MOUNTED = /^(NA|NS|DNP|DNF|DNI|NC|NP|NM|N\/A|N\/F|NOT ?(MOUNTED|FITTED)|NO ?POP)(?=$|[(/\s_])/i;
 const NOT_PURCHASED_PREFIX = /^(FID|MH|NT|TP|LOGO|G|REF\*\*|#)/i;
 const NOT_PURCHASED_FP = /(Fiducial|MountingHole|Mounting_Hole|^:?HOLE[_-]|:HOLE[_-]|TestPoint|Test_Point|SolderJumper|Solder_Jumper|SMD[_-]?JUMPER|NetTie|Net_Tie|Logo|Symbol:|Jumper.*(Bridged|Open)|Pad_|Breakaway|Mouse_?Bites?|Wire_?Pad|SolderWire)/i;
 const NOT_PURCHASED_VALUE = /^(Fiducial|Mounting[_ ]?Hole|MountingHole|Hole[_ ]|TestPoint|Test[_ ]?Point|Opened|Closed|SolderJumper|Solder[_ ]Jumper|SMD[_-]?JUMPER|Logo|NetTie|Breakaway|Mouse[_ ]?Bites?|Wire[_ ]?Pad)/i;

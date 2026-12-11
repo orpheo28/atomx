@@ -30,7 +30,7 @@ Written for `cad==0.11.21`. Uses the `cad` tool of the pcb skill: before first u
 `cad --version`; if it fails, follow the pcb skill's setup.
 
 The AtomX MCP server reads the board the way AtomX does and requests the quote. Install it once
-(Node.js 22.13+ and KiCad 8, 9 or 10): `claude mcp add atomx -- npx -y atomx-mcp` (or the hosted server, for public GitHub projects:
+(Node.js 24+ and KiCad 8, 9 or 10): `claude mcp add atomx -- npx -y atomx-mcp` (or the hosted server, for public GitHub projects:
 `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp`),
 or the entry for another client in https://github.com/orpheo28/atomx#install. It runs on the person's
 machine and sends nothing for a check. Without it, the skill still writes the report and gives the

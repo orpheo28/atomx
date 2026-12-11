@@ -4,7 +4,7 @@ Thank you for helping. AtomX's rule applies to every contribution: **nothing is 
 
 ## Set up
 
-Node.js 24 runs the TypeScript sources directly. Node 22.13 is enough to run the published package.
+Node.js 24 or newer: it runs the TypeScript sources directly, and the published package asks for it too.
 
 ```bash
 git clone https://github.com/orpheo28/atomx.git

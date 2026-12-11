@@ -47,7 +47,7 @@ In the answer of `quote`, each factory's `mode` is one of these three values. **
 | Who sells | The factory | AtomX |
 | What you see | That factory's price | A price per region, then the factory chosen |
 | The total | The factory's price, with nothing added: AtomX takes nothing | The factory's price plus AtomX's margin of 15 %, included in the guaranteed price, in one amount you pay |
-| What the factory receives | Its price | Its full price: AtomX takes no commission from it |
+| What the factory receives | Its price | Its full price |
 
 On a factory's own link, your agent passes `factory` with the link's id (the end of `/f/<id>`): `quote` then prices with this factory only, and a firm request goes to it alone. An unknown id is refused with `unknown_factory`. See [the factory link](factory-link.md).
 
@@ -85,7 +85,7 @@ The lists are in [`specs/frame.json`](../specs/frame.json) (`delivery_countries`
 
 ## The guaranteed-price frame
 
-A board fits the starting frame when it is SMD only, 2 to 4 copper layers, up to 100 boards, at most 60 different parts, all in stock beyond the quantity, with optical inspection of every board (X-ray for BGA). Two-sided assembly and X-ray of QFN, DFN and LGA are still undecided. The frame is a hypothesis of 3 Dec. 2026 (`guaranteed_price_frame` in [`specs/frame.json`](../specs/frame.json)); each factory accepts its own frame in writing. Outside it, the quote is `to_confirm`.
+A board fits the starting frame when it is SMD only, 2 to 4 copper layers, 15 to 90 cm², up to 100 boards, at most 60 different parts, all in stock beyond the quantity, with optical inspection of every board (X-ray for BGA). Two-sided assembly and X-ray of QFN, DFN and LGA are still undecided. The frame is a hypothesis of 3 Dec. 2026 (`guaranteed_price_frame` in [`specs/frame.json`](../specs/frame.json)); each factory accepts its own frame in writing. Outside it, the quote is `to_confirm`.
 
 Full terms: [`specs/quote-terms.md`](../specs/quote-terms.md).
 

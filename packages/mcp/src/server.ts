@@ -30,7 +30,7 @@ import { ServiceError, zipProject, type AtomxService } from './remote.ts';
 
 export { webUrl, bringupUrl };
 
-export const VERSION = '0.4.1';
+export const VERSION = '0.4.2';
 
 export interface ServerOptions {
   store: Store;
@@ -71,6 +71,8 @@ export interface HostedBackend {
   placeOrderIntent(args: LegacyOrderFields, source: RequestSource, publicUrl: string | null | undefined): Promise<LegacyOrderAnswer>;
   /** The order of the specification for track (its link while it waits for approval). */
   orderOf(row: RequestRow, publicUrl: string | null | undefined): Promise<SpecOrder | null>;
+  /** What is due on an order before track reads it (a payment to read back, a simulated step); the row as it stands. */
+  settleOrder?(row: RequestRow): Promise<RequestRow>;
   /** How many connected factories can build the board of a finished check (null: not known). check's next_step
    * points to a firm request only when one can. */
   factoriesForCheck?(row: RequestRow): Promise<number | null>;
@@ -948,7 +950,8 @@ export function createAtomxServer(opts: ServerOptions): McpServer {
         const out = answer({ ...(await service.status(key, source.client)), check_result: null });
         return { content: text(out), structuredContent: out };
       }
-      const row = await settleStaleCheck(store, found);
+      const settled = await settleStaleCheck(store, found);
+      const row = hosted?.settleOrder ? await hosted.settleOrder(settled) : settled;
       const out = answer({ ...(await statusOf(store, row, pageUrl, hosted ? (r) => hosted.orderOf(r, opts.publicUrl) : null)), check_result: row.kind === 'check' ? checkView(row, pageUrl, null, await factoriesFor(row)) : null });
       return { content: text(out), structuredContent: out };
     } catch (e) {

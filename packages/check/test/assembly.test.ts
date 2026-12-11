@@ -103,3 +103,25 @@ test('starting frame: unknown without the board, and assemblyFacts on an analysi
   assert.equal(f.placed_parts, null);
   assert.equal(startingFrame(f).verdict, 'unknown');
 });
+
+test('starting frame: a board outside 15 to 90 cm² is out, as quote says it (one frame everywhere)', () => {
+  assert.equal(startingFrame(facts({ width_mm: 100, height_mm: 90 }), 10).verdict, 'in');
+  const out = startingFrame(facts({ width_mm: 100, height_mm: 100 }), 10);
+  assert.equal(out.verdict, 'out');
+  assert.match(out.headline, /Board of 100 cm²/);
+  assert.equal(startingFrame(facts({ width_mm: 30, height_mm: 40 })).verdict, 'out');
+  assert.equal(startingFrame(facts({ width_mm: 30, height_mm: 50 })).verdict, 'in');
+  assert.equal(startingFrame(facts({ width_mm: null, height_mm: null })).verdict, 'unknown');
+});
+
+test('a part marked do-not-populate only in its value, or only in the schematic, is not placed', () => {
+  const part = (ref: string, value: string) => `(footprint "Resistor_SMD:R_0603" (layer "F.Cu") (attr smd) (property "Reference" "${ref}") (property "Value" "${value}") ${pad('1', -0.8, 0)} ${pad('2', 0.8, 0)})`;
+  const src = `(kicad_pcb (version 20260206) (layers (0 "F.Cu" signal) (2 "B.Cu" signal))
+  ${part('R1', '10k')} ${part('R2', 'DNP')} ${part('R3', 'DNF 0R')} ${part('R4', 'NC')} ${part('R5', 'NC7SZ08')} ${part('R6', '4k7')}
+  (module R (layer F.Cu) (attr smd) (fp_text reference R7 (at 0 0)) (fp_text value DNP (at 0 1)) (pad 1 smd rect (at 0 0) (size 1 1) (layers F.Cu)))
+)`;
+  const a = readKicadPcb(src).assembly;
+  assert.deepEqual([a.mounted, a.solder_joints, a.smd_refs?.top], [3, 6, ['R1', 'R5', 'R6']]);
+  // R6 is DNP in the schematic only (not carried over to the board).
+  assert.deepEqual(readKicadPcb(src, 'b.kicad_pcb', new Set(['R6'])).assembly.smd_refs?.top, ['R1', 'R5']);
+});

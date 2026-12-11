@@ -2,6 +2,26 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 22, 11 Dec. 2026
+
+**Added:** `frame.area_cm2` (`min`, `max`, in cm²) in [`factory.schema.json`](schemas/factory.schema.json), the factory example and the registry: the board area a frame takes, which a third party could not say before. The host's starting frame is 15 to 90 cm² ([`frame.json`](frame.json), `guaranteed_price_frame.area_cm2`), and `check` now applies it like `quote`. On the AtomX host, `frame.price_validity_days` is 3 on every connected factory; the prices computed are limited per UTC day (per address, per API key, per factory: `429 rate_limited`).
+
+**Changed:** section 3, the table of the two modes no longer says anything about a commission on the network.
+
+**Breaking:** none.
+
+## 0.1-draft, revision 21, 11 Dec. 2026
+
+**Added:** section 5, *On `factory_link`, the factory sells*: a host may let the factory of the factory's own link take the payment itself. The order then goes to the factory once approved (the delivery address is given with the approval), the factory sends its invoice or its payment link with its conditions and, when it buys the parts, their confirmed price (step `accepted`), the user pays the factory directly, the factory confirms the payment (`paid`), and the steps follow. In `openapi.yaml`, the host's `_meta.sale` (`factory`) and `_meta.invoice` (amount, currency, parts, payment link, whether a PDF is attached, conditions, date), `_meta.payment.method` gains `factory`, `_meta.charged` stays `false` for such an order, `address` in the approval request, and two routes of the AtomX host on the order's link: the cancellation before payment (`/api/commande/{token}/annulation`) and the factory's invoice (`/api/commande/{token}/facture`). A factory silent 24 hours after the sending is reported to the user, who may cancel; the host refunds nothing, having taken nothing.
+
+**Breaking:** none (optional fields and values; the order's statuses are unchanged). Off on the AtomX host until it is opened.
+
+## 0.1-draft, revision 20, 11 Dec. 2026
+
+**Added:** section 5, on the order: `tracking` (the carrier and the tracking number the factory gave when it shipped) and `delivery_gap_days` (the actual delivery date minus the promised one, in calendar days; `null` before delivery, and in `unknown` without a promised date). The steps `accepted`, `in_production` and `issue` (a problem the factory reports in its words, the status unchanged). In `openapi.yaml`, the host's `_meta.executed` and `_meta.charged` become booleans (true once the order went to its factory, and while it is paid and not refunded), `_meta.waiting_for` gains `delivery` (shipped: the user confirms receipt), and `_meta.payment`, `_meta.simulated` and `_meta.factory_page_url` describe the host's payment and its sandbox's simulated factory. Two routes of the AtomX host, on the order's link: the payment (`/api/commande/{token}/paiement`) and the receipt (`/api/commande/{token}/reception`). An order played by a simulated factory is never a factory's evidence.
+
+**Breaking:** none (optional fields and new values; `executed` and `charged` stay `false` in the answer of `order`, which neither executes nor charges anything). Payment stays off on the AtomX host until it is opened.
+
 ## 0.1-draft, revision 19, 10 Dec. 2026
 
 **Added:** section 4, `parts_in_stock` on the AtomX host's estimate: beside the price, never in it nor in a firm quote, what the BOM lines in stock at an authorized source come to, with the number and the part numbers of the lines that keep the parts out of the price.

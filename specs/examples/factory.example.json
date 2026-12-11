@@ -61,6 +61,10 @@
     "max_boards": 100,
     "max_unique_parts": 60,
     "max_placed_parts": null,
+    "area_cm2": {
+      "min": 15,
+      "max": 90
+    },
     "double_sided": null,
     "excluded_packages": [
       "BGA"

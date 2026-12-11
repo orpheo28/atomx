@@ -26,7 +26,7 @@ without the person's explicit yes.
 
 ## Setup
 
-Uses the AtomX MCP server (`atomx-mcp`, MIT). Install it once, with Node.js 22.13+ and KiCad 8, 9 or 10:
+Uses the AtomX MCP server (`atomx-mcp`, MIT). Install it once, with Node.js 24+ and KiCad 8, 9 or 10:
 `claude mcp add atomx -- npx -y atomx-mcp` (or the hosted server, for public GitHub projects:
 `claude mcp add --transport http atomx https://mcp.getatomx.com/mcp`), or the entry for another client in
 https://github.com/orpheo28/atomx#install. It runs on the person's machine: a check reads the project

@@ -85,7 +85,7 @@ No agent? Paste a public GitHub link on https://app.getatomx.com: the same check
 
 ## What you need
 
-- **Node.js 22.13 or newer.** `npx` comes with it.
+- **Node.js 24 or newer.** `npx` comes with it.
 - **KiCad 8, 9 or 10** from https://www.kicad.org/download/. It brings `kicad-cli`, which reads the BOM, runs DRC and ERC and writes the fabrication files. AtomX looks for it in the usual places on macOS, Linux and Windows, then in your `PATH`; set `ATOMX_KICAD_CLI` if it is elsewhere. Without KiCad the server still answers with the board facts read from the `.kicad_pcb`, and says where to get KiCad.
 
 ## The four verbs
@@ -121,4 +121,4 @@ From a clone of the repository, `npm run vendor` fetches both at the commits Ato
 
 ## Update and remove
 
-To pin a version, write `atomx-mcp@0.4.0` in the client's entry; `atomx-mcp@latest` asks npm for the newest one each time the client starts it. To remove it, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`.
+To pin a version, write `atomx-mcp@0.4.2` in the client's entry; `atomx-mcp@latest` asks npm for the newest one each time the client starts it. To remove it, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`.

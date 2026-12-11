@@ -55,7 +55,7 @@ On a factory's own quote link, the price is the factory's, with nothing added; o
 
 ## Install
 
-Node.js 22.13 or newer, and [KiCad](https://www.kicad.org/download/) 8, 9 or 10 (it brings `kicad-cli`). Without KiCad the server still answers, reads the board facts from the `.kicad_pcb`, and tells you where to get KiCad.
+Node.js 24 or newer, and [KiCad](https://www.kicad.org/download/) 8, 9 or 10 (it brings `kicad-cli`). Without KiCad the server still answers, reads the board facts from the `.kicad_pcb`, and tells you where to get KiCad.
 
 **Claude Code**
 

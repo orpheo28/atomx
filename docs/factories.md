@@ -1,6 +1,6 @@
 # Connect your factory
 
-AtomX makes an electronics assembly factory orderable by AI agents. Your price formula is hosted without being shown, and agents get your price in one call. Each order is to reach you complete and paid. You install nothing: you answer on the page of each request today, and by replying to an email once the factory inbox is built.
+AtomX makes an electronics assembly factory orderable by AI agents. Your price formula is hosted without being shown, and agents get your price in one call. Each order is to reach you complete and paid. You install nothing: you answer on the page of each request; an e-mail confirms nothing.
 
 **The state of the day** is at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories)): which factories are connected, and whether one has accepted its frame in writing. Until a factory has, its prices are `estimate`. Each connected factory has its own quote link ([the factory link](factory-link.md)); while the factory has not agreed in writing to be named, the link shows "Pilot factory" and its region. Payment does not exist yet. Nothing is put online in a factory's name without its written agreement.
 
@@ -12,7 +12,7 @@ AtomX makes an electronics assembly factory orderable by AI agents. Your price f
 | What the customer sees | Your price only | A price per region, then the factory chosen |
 | Who sells | You; AtomX provides the software | AtomX |
 | The price | Your price, with nothing added | Your price plus AtomX's margin, in one total paid by the customer |
-| What you receive | Your price, on your own terms | Your full price: AtomX takes no commission from you |
+| What you receive | Your price, on your own terms | Your full price |
 | What AtomX receives | Nothing | 15 % of your price, paid by the customer inside the total |
 | Guarantee | Yours | AtomX's: the price, remake or refund, the margin given back if the date is missed |
 
@@ -22,7 +22,7 @@ On your own link, AtomX takes nothing, and your price does not rise for your cus
 
 The price is always computed at once. Your frame decides how firm it is:
 
-- **Firm at once**, inside the frame you accept in writing. The starting frame is SMD only, 2 to 4 layers, under 60 different parts, up to the quantity you accept (100 to start), and every part in stock beyond the quantity asked. The price is guaranteed for 3 days.
+- **Firm at once**, inside the frame you accept in writing. The starting frame is SMD only, 2 to 4 layers, a board of 15 to 90 cm², at most 60 different parts, up to the quantity you accept (100 to start), and every part in stock beyond the quantity asked. The price is guaranteed for 3 days.
 - **Firm within 24 hours**, outside it, including any quantity above your ceiling. The customer sees the formula's price at once, marked as an estimate. You confirm the slot and the date within 24 calendar hours. If you do not answer, another factory that accepts the board is proposed, or the quote expires.
 
 ## Setup, in one week

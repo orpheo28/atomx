@@ -90,12 +90,14 @@ export const FRAME = {
   maxLayers: 4,
   maxBoards: 100,
   maxDistinctParts: 60,
+  minAreaCm2: 15,
+  maxAreaCm2: 90,
   /** Finest pitch at or below which ENIG is proposed instead of lead-free HASL. */
   enigPitchMm: 0.5,
 } as const;
 
 export const FRAME_SUMMARY =
-  'Starting frame of the guaranteed price (hypothesis of 3 Dec. 2026, accepted by no factory yet): SMD only, 2 to 4 layers, up to 100 boards, parts in stock, at most 60 distinct parts; optical inspection (AOI) of each board, X-ray for ball grid arrays; lead-free HASL by default, ENIG when the pitch needs it; panel chosen by the factory; stencil included.';
+  'Starting frame of the guaranteed price (hypothesis of 3 Dec. 2026, accepted by no factory yet): SMD only, 2 to 4 layers, 15 to 90 cm², up to 100 boards, parts in stock, at most 60 distinct parts; optical inspection (AOI) of each board, X-ray for ball grid arrays; lead-free HASL by default, ENIG when the pitch needs it; panel chosen by the factory; stencil included.';
 
 export type FrameVerdict = 'in' | 'out' | 'pending' | 'unknown';
 
@@ -135,6 +137,12 @@ export function startingFrame(f: AssemblyFacts, quantity: number | null = null):
     ok: tht == null ? null : tht === 0,
     detail: tht == null ? 'Placed parts absent (no .kicad_pcb read).' : tht === 0 ? 'No through-hole part to solder.' : `${n(tht)} through-hole part${tht > 1 ? 's' : ''} to solder: outside the SMD frame.`,
   });
+  const cm2 = f.width_mm == null || f.height_mm == null ? null : Math.round(f.width_mm * f.height_mm) / 100;
+  items.push({
+    id: 'surface', label: `${FRAME.minAreaCm2} to ${FRAME.maxAreaCm2} cm²`,
+    ok: cm2 == null ? null : cm2 >= FRAME.minAreaCm2 && cm2 <= FRAME.maxAreaCm2,
+    detail: cm2 == null ? 'Board size absent (no .kicad_pcb read).' : `Board of ${n(cm2)} cm².`,
+  });
   const D = f.distinct_parts;
   items.push({
     id: 'references', label: `At most ${FRAME.maxDistinctParts} distinct parts`,
@@ -167,7 +175,7 @@ export function startingFrame(f: AssemblyFacts, quantity: number | null = null):
 
   const out = items.filter((i) => i.ok === false);
   const pending = items.filter((i) => i.ok === null && i.id !== 'stock' && i.id !== 'quantite');
-  const unknownFacts = items.filter((i) => i.ok === null && ['couches', 'cms', 'references'].includes(i.id));
+  const unknownFacts = items.filter((i) => i.ok === null && ['couches', 'cms', 'surface', 'references'].includes(i.id));
   let verdict: FrameVerdict;
   let headline: string;
   if (out.length) {

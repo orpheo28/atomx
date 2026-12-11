@@ -1,6 +1,7 @@
 // Facts read directly from a .kicad_pcb (KiCad 5 to 10), without KiCad: version, copper layers,
 // footprints, outline, thickness, and what the file says (or does not say) about fabrication.
 // Works where kicad-cli is absent (hosted MCP server).
+import { NOT_MOUNTED } from './bom.ts';
 import { blockEnd, findBlock, topLevelChildren } from './sexpr.ts';
 
 export interface FabNotes {
@@ -105,7 +106,13 @@ function padsOf(fp: string): Pad[] {
 const near = (a: number, b: number) => Math.abs(a - b) <= 0.05 * Math.max(a, b) + 0.005;
 const sameSize = (a: Pad, b: Pad) => (near(a.w, b.w) && near(a.h, b.h)) || (near(a.w, b.h) && near(a.h, b.w));
 
-export function readAssembly(fps: string[]): AssemblyRead {
+function footprintValue(fp: string): string {
+  return /\(property\s+"Value"\s+"([^"]*)"/.exec(fp)?.[1] ?? /\(fp_text\s+value\s+"?([^"\s)]+)"?/.exec(fp)?.[1] ?? '';
+}
+
+/** `notMounted`: references the schematic marks "do not populate", not carried over to the board. A footprint whose
+ * value says so itself (DNP, DNF, NC…, as the BOM reads it) is not placed either. */
+export function readAssembly(fps: string[], notMounted: ReadonlySet<string> = new Set()): AssemblyRead {
   const r: AssemblyRead = { mounted: 0, top: 0, bottom: 0, smd: 0, tht: 0, solder_joints: 0, smd_joints: 0, tht_joints: 0, bga_refs: [], qfn_refs: [], finest_pitch_mm: null, finest_pitch_ref: null, smd_refs: { top: [], bottom: [] } };
   for (const fp of fps) {
     const attr = /\(attr\s+([^)]*)\)/.exec(fp)?.[1] ?? '';
@@ -118,6 +125,7 @@ export function readAssembly(fps: string[]): AssemblyRead {
     const copper = pads.filter((p) => p.copper && (p.type === 'smd' || p.type === 'thru_hole'));
     if (isTht && copper.length === 1 && copper[0].type === 'thru_hole' && MOUNTING_NAME.test(name)) continue;
     const ref = footprintRef(fp);
+    if (notMounted.has(ref) || NOT_MOUNTED.test(footprintValue(fp).trim())) continue;
     r.mounted++;
     if (isSmd) r.smd++; else r.tht++;
     const side = /\(layer\s+"?([^")\s]+)"?\)/.exec(fp)?.[1] === 'B.Cu' ? 'bottom' : 'top';
@@ -188,7 +196,7 @@ export function readFabNotes(src: string): FabNotes {
   };
 }
 
-export function readKicadPcb(src: string, file = 'board.kicad_pcb'): BoardFacts {
+export function readKicadPcb(src: string, file = 'board.kicad_pcb', notMounted?: ReadonlySet<string>): BoardFacts {
   const head = src.slice(0, 400);
   const version = /\(version\s+(\d+)\)/.exec(head)?.[1] ?? null;
   const generatorVersion = /\(generator_version\s+"([^"]+)"\)/.exec(head)?.[1] ?? null;
@@ -260,6 +268,6 @@ export function readKicadPcb(src: string, file = 'board.kicad_pcb'): BoardFacts 
     thickness_mm: t === undefined ? null : Number.parseFloat(t),
     variants: [...new Set(variants)],
     fab: readFabNotes(src),
-    assembly: readAssembly(fps),
+    assembly: readAssembly(fps, notMounted),
   };
 }

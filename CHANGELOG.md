@@ -2,18 +2,24 @@
 
 All notable changes to this repository are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the npm package `atomx-mcp` follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); before 1.0.0, a minor version can break things, and says so here.
 
-**Two numbers.** This file follows the package `atomx-mcp` (0.4.1). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
+**Two numbers.** This file follows the package `atomx-mcp` (0.4.2). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
 
-## [Unreleased]
+## [0.4.2] - 2026-12-11
 
 ### Added
+- `check` applies the board area of the starting frame (15 to 90 cm²), as `quote` does; the registry gives each frame's `area_cm2` and the 3 days a quote holds. Specification 0.1-draft, revision 22.
+- Prices computed are limited per UTC day, per address, per API key and per factory (`429 rate_limited`), so that a factory's formula stays private.
 - `quote`: beside the price, never in it, the parts in stock with the lines that block them (`parts_in_stock`); a part absent or out of stock at every distributor asked is out of stock, no longer unknown; a distributor that does not answer leaves it unknown. Specification 0.1-draft, revision 19.
 - `check` reads the feeder positions of a board (`feeder_positions`: one per BOM line to buy and per side of its SMD parts) and sends them with the price variables. Specification 0.1-draft, revision 17.
+- `order` and `track` describe the whole order loop: `tracking`, `delivery_gap_days`, `_meta.payment`, `_meta.simulated`, `waiting_for: delivery`, and on the factory's own link the factory mode (`_meta.sale: factory`, `_meta.invoice`: the factory invoices and is paid directly, the host takes nothing). On the AtomX host, payment stays off and the factory mode runs in the sandbox only. Specification 0.1-draft, revisions 20 and 21.
 
 ### Fixed
+- `check` no longer counts as placed a part marked do-not-populate only in its value (DNP, DNF, NC) or only in the schematic.
 - `check` no longer counts a mounting hole drawn as a footprint (one plated pad, a mounting name) as a through-hole part placed, even when the file does not exclude it from the BOM.
 
 ### Changed
+- `atomx-mcp` asks for Node.js 24 or newer, the one version AtomX develops and tests with.
+- Terms for factories, version 2026-12-11-1: an e-mail confirms nothing, only the click does; on its own link the factory sells at its own price and AtomX takes nothing.
 - A factory now gets a job before it has accepted anything, as a summary only (size, layers, counts, quantity, country, deadline), under a reference that is not the request's id. Its page takes the acceptance of the terms for factories in one click (no frame, no price, no listing), then gives the files. A factory confirms a firm price only after that; before, it can only ask a question or refuse. A job and an approved order keep the versions they got. This replaces, in the entry below on files and factories, the closing of a request as `no_factory` for want of an acceptance. Specification 0.1-draft, revision 18.
 - A client's files reach a factory only once that factory has accepted the terms for factories in force, and only under a consent given on the quote terms in force. A request recorded under earlier terms waits until the person gives their consent again on its page; with no factory that has accepted the terms, a firm request closes as `no_factory` and nothing is sent. Specification 0.1-draft, revision 16.
 - Terms, for factories and clients ([app.getatomx.com/usines/terms](https://app.getatomx.com/usines/terms), [privacy](docs/privacy.md), [quote terms](specs/quote-terms.md), version 2026-12-10): a factory's data is used to compute its price and also, aggregated and anonymised with other factories' data, to improve the price and lead-time estimates for every factory; it is no longer used for its own price only. For its estimates, AtomX keeps the outcome of each order (price, promised and actual dates, the factory's questions, reported defects) without the customer's files and without the customer's name. A client's files go only to the factories selected, each bound by AtomX's terms for factories to use them only for that order; the terms for factories now say that a factory uses a customer's files only to quote and make that customer's order, and deletes them on request. The skills' consent sentence no longer says "under NDA": it is the service's own consent text. Specification 0.1-draft, revision 15.

@@ -236,6 +236,12 @@ export interface FactoryEstimate {
   complete: boolean;
   delivery_date: string | null;
   delivery_reason: string;
+  /**
+   * How the shipping time of delivery_date was found when the factory's grid gives none: `published`, a carrier's
+   * public page (the date is estimated), or `measured`, AtomX's real shipments on the lane. Absent: the grid's own days,
+   * or no date.
+   */
+  delivery_estimate?: { kind: 'published' | 'measured'; days: number; day_kind: 'business' | 'calendar'; source: string | null; read_at: string | null; shipments: number | null } | null;
   frame: { in_frame: boolean; items: FrameItemResult[]; conditions: string[] };
   /**
    * guaranteed: frame accepted in writing by the factory, board inside it, every line known, the control board
@@ -352,6 +358,8 @@ export interface SpecQuote {
     /** Kept for atomx-mcp 0.4.0: `total`, else `partial_total` as { amount, currency }. Read total and partial_total. */
     orderable_total: Money | null;
     mode_text: string;
+    /** delivery_date's shipping time when the grid gives none (FactoryEstimate.delivery_estimate). */
+    delivery_estimate?: FactoryEstimate['delivery_estimate'];
   };
 }
 
@@ -540,18 +548,39 @@ export interface SpecOrder {
   steps: OrderStepView[];
   promised_delivery_date: string | null;
   actual_delivery_date: string | null;
+  /** The carrier and tracking number the factory gave when it shipped; null before. */
+  tracking?: { carrier: string | null; number: string } | null;
+  /** actual_delivery_date minus promised_delivery_date, in calendar days (positive: late); null until delivered, or
+   * without a promised date (listed in unknown). */
+  delivery_gap_days?: number | null;
   unknown: UnknownField[];
   spec_version: string;
   _meta: {
-    /** True for an order made with a sandbox key (atx_test_): stored apart, sent to no factory. */
+    /** True for an order made with a sandbox key (atx_test_): stored apart, sent to no real factory. */
     sandbox: boolean;
-    executed: false;
-    charged: false;
+    /** True once the order went to its factory (in the sandbox: the simulated factory). */
+    executed: boolean;
+    /** True while the order is paid and not refunded (in the sandbox or in Stripe's test mode: no money moved). */
+    charged: boolean;
     factory_label: string | null;
     quote_status: string | null;
-    /** Who the order waits for now: the user (approval), the factory (approved, in the sandbox: payment skipped, and
-     * no factory receives it), payment (approved outside the sandbox: payment is not open yet); null once it moved on. */
-    waiting_for: 'user' | 'factory' | 'payment' | null;
+    /** Who the order waits for now: the user (approval), payment (approved, paid on the same link when the host
+     * opened payment), the factory (paid; or approved in the sandbox without payment: no factory receives it),
+     * delivery (shipped: the client confirms receipt); null once delivered or closed. */
+    waiting_for: 'user' | 'factory' | 'payment' | 'delivery' | null;
+    /** The payment, when one was opened: test is true in the sandbox and in Stripe's test mode (no money). */
+    payment?: { status: 'open' | 'paid' | 'refunded' | 'refund_failed'; method: 'stripe' | 'simulated' | 'factory'; test: boolean; paid_at: string | null; refunded_at: string | null } | null;
+    /** factory: the factory mode (ordered on the factory's own link): the factory sells, invoices and is paid directly;
+     * AtomX takes nothing. Absent: sold as before. */
+    sale?: 'factory';
+    /** How the promised date's shipping time was found when the grid gave none (FactoryEstimate.delivery_estimate). */
+    delivery_estimate?: FactoryEstimate['delivery_estimate'];
+    /** The factory mode: the factory's invoice, once sent (the client pays the factory directly). */
+    invoice?: { amount: number; currency: string; parts: number | null; payment_url: string | null; has_file: boolean; terms: string | null; at: string } | null;
+    /** True when the steps after payment are played by the sandbox's simulated factory: nothing is made. */
+    simulated?: boolean;
+    /** Sandbox only: the page of the simulated factory, to see the order from its side. */
+    factory_page_url?: string | null;
   };
 }
 
@@ -632,9 +661,25 @@ export const STATUS_MEANING_EN: Record<string, string> = {
 export function statusMeaningOf(row: RequestRow): string {
   if (needsConsentRenewal(row)) return CONSENT_RENEWAL_EN;
   if (row.kind === 'quote' && row.status === 'quoted' && row.response?.sandbox === true) return SANDBOX_MEANING_EN.quoted;
+  // Payment opened by the host (ATOMX_PAYMENTS, core payments.ts): the approved order is paid on the same link.
+  if (row.kind === 'order' && row.status === 'approved' && row.payload.payment_open === true) return PAYMENT_MEANING_EN.approved;
   if (row.kind === 'order' && row.status === 'approved' && row.payload.sandbox === true) return SANDBOX_MEANING_EN.approved;
+  if (row.kind === 'order' && row.payload.simulated === true && row.status in PAYMENT_MEANING_EN) return `Sandbox, simulated: ${PAYMENT_MEANING_EN[row.status as keyof typeof PAYMENT_MEANING_EN]} No money moved and nothing is made.`;
+  if (row.kind === 'order' && row.status in PAYMENT_MEANING_EN && row.payload.payment != null) return PAYMENT_MEANING_EN[row.status as keyof typeof PAYMENT_MEANING_EN];
   return STATUS_MEANING_EN[row.status] ?? '';
 }
+
+/** The meanings once the host opened payment (core order-loop.ts). */
+export const PAYMENT_MEANING_EN = {
+  approved: 'The user approved the order on its link; they pay it there, in full (the total approved). Nothing goes to the factory before payment.',
+  paid: 'Paid in full. The purchase order went to the factory, which accepts or declines within 24 hours; a decline, or no answer, refunds the user in full.',
+  accepted_by_factory: 'The factory accepted the paid order. Steps follow in steps[] as it reports them.',
+  in_production: 'The factory reports the boards in production.',
+  shipped: 'The factory shipped the boards: tracking holds the carrier and the number. The user confirms receipt on the order\'s link.',
+  delivered: 'Delivered: actual_delivery_date is the date of receipt, delivery_gap_days its gap with the promised date.',
+  refused: 'The order is closed: see the history for the reason (sanctions lists, or the factory declined it). A paid order was refunded in full.',
+  cancelled: 'The order is cancelled: see the history (the factory did not answer within 24 hours, or none could be reached). A paid order was refunded in full.',
+} as const;
 
 /** The sandbox's meanings (atx_test_ key): the whole path runs, nothing is sent to a factory, nothing is paid. */
 export const SANDBOX_MEANING_EN = {

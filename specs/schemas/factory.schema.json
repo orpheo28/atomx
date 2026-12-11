@@ -425,6 +425,28 @@
           ],
           "minimum": 0
         },
+        "area_cm2": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "description": "Smallest and largest board area the frame takes, in cm²."
+        },
         "double_sided": {
           "type": [
             "boolean",

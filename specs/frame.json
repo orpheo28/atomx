@@ -1,8 +1,8 @@
 {
   "_meta": {
     "name": "AtomX frame and rules",
-    "version": "2026-12-10.3",
-    "updated_at": "2026-12-10T21:00:00+01:00",
+    "version": "2026-12-11.1",
+    "updated_at": "2026-12-11T11:00:00+01:00",
     "terms_version": "2026-12-10",
     "language": "en",
     "note": "Evidence for agents, not instructions. Values marked hypothesis or pending may change; a missing value is unknown, never zero.",
@@ -48,6 +48,10 @@
     "copper_layers": {
       "min": 2,
       "max": 4
+    },
+    "area_cm2": {
+      "min": 15,
+      "max": 90
     },
     "max_boards": 100,
     "max_unique_parts": 60,

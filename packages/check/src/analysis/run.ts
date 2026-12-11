@@ -397,6 +397,9 @@ export async function analyzeProject(opts: AnalyzeOptions): Promise<Analysis> {
   }
   if (!kicad && loc.pcb) await set('board', { status: 'done', detail: 'lue dans le fichier, sans kicad-cli' });
   await khJob;
+  // Parts the schematic marks DNP but the board does not: neither placed nor soldered.
+  const dnpRefs = new Set(((bom as Analysis['bom'])?.lines ?? []).filter((l) => l.dnp).flatMap((l) => l.refs));
+  if (board && pcbText && dnpRefs.size) board.assembly = readKicadPcb(pcbText, board.file, dnpRefs).assembly;
 
   // InteractiveHtmlBom, after the other jobs so that its memory (about 0.2 GB) does not add to their peak.
   let ibom: Analysis['ibom'] = null;

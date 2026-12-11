@@ -11,7 +11,7 @@ What comes next for AtomX, in the order it is built. **No date is promised.** An
 ## Then
 
 - **Payment** in full at the order, then the order sent to the factory, complete and paid.
-- **The factory's inbox by email**: the factory receives the order, accepts, refuses or asks a question by replying, and reports its steps and photos the same way.
+- **The factory's inbox by email**: the factory receives the order by e-mail, accepts, refuses or asks a question with one click on its page, and reports its steps and photos by replying.
 - **Agents that work within coded limits**: confirming `to_confirm` quotes with the factory within 24 hours, pricing parts at authorized distributors, following the build. When they are unsure, they ask the factory or the customer, or answer unknown.
 - **Specification 0.2**: customs in the quote, the compliance report (returned by `check`), the traceability record (returned by `track`), the BOM in CycloneDX, and a `/.well-known/atomx.json` file for a factory that answers itself.
 

@@ -33,8 +33,11 @@ info:
     The routes are under `/api/v1`, not the specification's `/v1`. `estimate` records one quote per factory
     (`quotes`), whose `id` is what `order` takes.
 
-    **Nothing is paid.** No payment exists yet: every order stops before payment (`executed` and `charged` are always
-    `false`).
+    **Payment.** Off on this host today: every order stops before payment. Where the host opens it, the user pays the
+    approved total on the order's link (in the sandbox in test mode, no money), the order goes to its factory, and
+    `track` shows the factory's steps, the tracking number and the delivery (`_meta.payment`, `_meta.executed`,
+    `_meta.charged`). The `order` call itself never executes nor charges anything (`executed` and `charged` are
+    `false` in its answer).
 
     **Keys.** A key is never required. Without one, every route answers, with lower limits per address, and every
     request is real. A key goes in `Authorization: Bearer atx_live_…` (live: higher limits) or `Bearer atx_test_…`
@@ -58,6 +61,7 @@ info:
     | `POST /api/v1/checks` | 12 per hour | 120 per hour |
     | `POST /api/v1/estimate` | 120 per hour | 1,200 per hour |
     | `POST /api/v1/quotes` | 10 per hour | 100 per hour |
+    | Prices computed (`/api/v1/estimate`, `/api/v1/quotes`, the MCP `quote`), per UTC day | 60 per address | 60 per key; 300 per factory, all callers together |
     | `POST /api/v1/orders` | 30 per hour | 300 per hour |
     | `POST /api/commande/{token}` (approval) | 30 per hour | (no key) |
     | `POST /api/v1/keys` (a sandbox key) | 3 per 24 hours | (no key) |
@@ -548,6 +552,202 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
+  /api/commande/{token}/paiement:
+    post:
+      operationId: payOrder
+      tags: [order]
+      summary: The user pays an approved order on its link
+      description: |
+        Where the host opened payment (off on this host today: `invalid_request`), the page of `approval_url` calls this
+        route once the order is approved, with the delivery address (the factory ships there; it reads it once it has
+        accepted the host's terms for factories). The answer names the page to open: the payment provider's checkout,
+        for the total approved exactly, or the order's link once a simulated payment is recorded (sandbox, no money).
+        The order is marked `paid` by the provider's signed notification, or when the user comes back, never by this
+        call alone; it then goes to its factory. Limited per address like the approval.
+      security:
+        - {}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address: { type: string, minLength: 8, maxLength: 500, description: "The delivery address, as the factory ships to it" }
+      responses:
+        "200":
+          description: Where to go to pay.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, simulated, mode]
+                properties:
+                  url: { type: string, description: "The checkout page, or the order's link after a simulated payment" }
+                  simulated: { type: boolean, description: "`true` when the sandbox recorded a simulated payment: no money" }
+                  mode: { $ref: "#/components/schemas/Mode" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404":
+          description: "`unknown_order`: the link is wrong."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`invalid_request`: payment is not open on this host, the order is not approved, or it is already paid."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`invalid_request`: no delivery address."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/commande/{token}/reception:
+    post:
+      operationId: confirmReceipt
+      tags: [track]
+      summary: The user confirms the boards arrived
+      description: |
+        Once the factory shipped, the page of `approval_url` takes the date the boards arrived (today by default; never
+        in the future, never before they shipped). The order is `delivered`, with `actual_delivery_date` and
+        `delivery_gap_days`, its gap with the promised date, which the factory's proven status counts. Limited per
+        address like the approval.
+      security:
+        - {}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "The date of receipt; today when absent" }
+      responses:
+        "200":
+          description: The order once delivered.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, actual_delivery_date, delivery_gap_days, mode]
+                properties:
+                  status: { const: delivered }
+                  actual_delivery_date: { type: string }
+                  delivery_gap_days: { type: [integer, "null"] }
+                  mode: { $ref: "#/components/schemas/Mode" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404":
+          description: "`unknown_order`: the link is wrong."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`invalid_request`: the order has not shipped."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`invalid_request`: the date is not a date, in the future, or before the shipment."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/commande/{token}/annulation:
+    post:
+      operationId: cancelOrder
+      tags: [order]
+      summary: The user cancels an order sold by its factory, before paying it
+      description: |
+        The factory mode (revision 21; off on this host today: `invalid_request`): an order placed on the factory's own
+        link goes to the factory once approved, and the user pays the factory directly. Until the factory confirms it
+        received the payment, the page of `approval_url` can cancel the order: `cancelled`, the factory is told. Nothing
+        is refunded by the host, which took no money; a payment already made to the factory is settled with it. Limited
+        per address like the approval.
+      security:
+        - {}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: The order once cancelled.
+          headers:
+            X-RateLimit-Limit: { $ref: "#/components/headers/X-RateLimit-Limit" }
+            X-RateLimit-Remaining: { $ref: "#/components/headers/X-RateLimit-Remaining" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, mode]
+                properties:
+                  status: { const: cancelled }
+                  mode: { $ref: "#/components/schemas/Mode" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404":
+          description: "`unknown_order`: the link is wrong."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`invalid_request`: the order is not sold by its factory, or the factory already confirmed the payment."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/commande/{token}/facture:
+    get:
+      operationId: orderInvoice
+      tags: [order]
+      summary: The factory's invoice, on the order's link
+      description: |
+        The factory mode (revision 21): the invoice the factory attached as a PDF when it sold the order
+        (`_meta.invoice.has_file`). Only on the order's own link. Not found when the factory gave a payment link only.
+      security:
+        - {}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The invoice, a PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404":
+          description: No invoice file for this link.
+          content:
+            text/plain:
+              schema: { type: string }
   /api/commande/{token}/rendu/{face}:
     get:
       operationId: orderBoardRender
@@ -1681,7 +1881,7 @@ components:
         idempotency_key: { type: string }
         status:
           enum: [awaiting_approval, approved, paid, accepted_by_factory, in_production, shipped, delivered, cancelled, refused]
-          description: "`awaiting_approval`: the user has not approved on `approval_url` yet. `approved`: approved; payment is not open yet, so it waits for payment (in the sandbox, payment is skipped and it waits for the factory: `_meta.waiting_for`). `refused`: the screening refused the party."
+          description: "`awaiting_approval`: the user has not approved on `approval_url` yet. `approved`: approved; it waits for payment, paid on the same link where the host opened it (otherwise not open yet; in the sandbox without payment it waits for the factory: `_meta.waiting_for`). `paid`: paid in full, sent to its factory. `accepted_by_factory`, `in_production`, `shipped`, `delivered`: as the factory reports, then the user confirms receipt. `refused`: the screening refused the party, or the factory declined (refunded in full). `cancelled`: the factory did not answer within 24 hours (refunded in full). The factory mode (`_meta.sale: factory`): `approved`, the order is at the factory, which invoices (`waiting_for: factory`, then `payment` once `_meta.invoice` is there); `paid`, the factory confirmed it received the user's payment; then `in_production`, `shipped`, `delivered`; `refused`: the factory declined; `cancelled`: the user cancelled before paying. Nothing is refunded by the host, which took no money."
         approval:
           type: object
           required: [by, at, method]
@@ -1694,7 +1894,15 @@ components:
         purchase_order_ref: { type: [string, "null"] }
         steps: { type: array, items: { $ref: "#/components/schemas/OrderStep" } }
         promised_delivery_date: { type: [string, "null"] }
-        actual_delivery_date: { type: [string, "null"] }
+        actual_delivery_date: { type: [string, "null"], description: "The date the boards arrived, confirmed by the user on the order's link" }
+        tracking:
+          type: [object, "null"]
+          description: "The carrier and tracking number the factory gave when it shipped"
+          required: [carrier, number]
+          properties:
+            carrier: { type: [string, "null"] }
+            number: { type: string }
+        delivery_gap_days: { type: [integer, "null"], description: "`actual_delivery_date` minus `promised_delivery_date`, in calendar days (positive: late); `null` before delivery or without a promised date (then in `unknown`)" }
         unknown: { type: array, items: { $ref: "#/components/schemas/UnknownField" } }
         spec_version: { type: string }
         _meta:
@@ -1702,13 +1910,37 @@ components:
           required: [sandbox, executed, charged, factory_label, quote_status, waiting_for]
           properties:
             sandbox: { type: boolean, description: "`true` for an order made with an `atx_test_` key" }
-            executed: { const: false }
-            charged: { const: false }
+            executed: { type: boolean, description: "`true` once the order went to its factory (in the sandbox: the simulated factory)" }
+            charged: { type: boolean, description: "`true` while the order is paid to the host and not refunded (in the sandbox or in test mode, no money moved); always `false` in the factory mode, paid to the factory" }
             factory_label: { type: [string, "null"], description: "`Sandbox factory` for the sandbox's demonstration factory, which exists in the sandbox only" }
             quote_status: { type: [string, "null"] }
             waiting_for:
-              enum: [user, factory, payment, null]
-              description: "Who the order waits for: `user` (approval on its link), `payment` (approved, outside the sandbox: payment is not open yet), `factory` (approved in the sandbox: payment skipped; no factory receives a sandbox order). `null` once it moved on."
+              enum: [user, factory, payment, delivery, null]
+              description: "Who the order waits for: `user` (approval on its link), `payment` (approved: paid on the same link where the host opened payment, otherwise not open yet), `factory` (paid: the factory accepts and reports; or approved in the sandbox without payment: no factory receives it), `delivery` (shipped: the user confirms receipt). `null` once delivered or closed."
+            payment:
+              type: [object, "null"]
+              description: "The payment, once opened. `test`: in the sandbox or in Stripe's test mode, no money moved."
+              properties:
+                status: { enum: [open, paid, refunded, refund_failed] }
+                method: { enum: [stripe, simulated, factory], description: "`factory`: the factory mode, paid to the factory directly, confirmed by it" }
+                test: { type: boolean }
+                paid_at: { type: [string, "null"] }
+                refunded_at: { type: [string, "null"] }
+            simulated: { type: boolean, description: "`true` when the sandbox's simulated factory plays the steps after payment: nothing is made" }
+            factory_page_url: { type: [string, "null"], description: "Sandbox only: the simulated factory's page, to see the order from its side" }
+            sale: { const: factory, description: "The factory mode (revision 21): ordered on the factory's own link, the factory sells, invoices and is paid directly; the host takes nothing. Absent otherwise." }
+            invoice:
+              type: [object, "null"]
+              description: "The factory mode: the factory's invoice once sent (its acceptance); `null` before."
+              required: [amount, currency, parts, payment_url, has_file, terms, at]
+              properties:
+                amount: { type: number, description: "What the user pays the factory for the order, all in, as invoiced" }
+                currency: { type: string }
+                parts: { type: [number, "null"], description: "The parts, confirmed by the factory when it buys them, included in amount" }
+                payment_url: { type: [string, "null"], description: "The factory's own payment page" }
+                has_file: { type: boolean, description: "A PDF is attached: GET /api/commande/{token}/facture" }
+                terms: { type: [string, "null"], description: "The factory's conditions, in its words, shown before paying" }
+                at: { type: string }
         mode:
           $ref: "#/components/schemas/Mode"
           description: "Only when the order is the whole answer (`GET /api/v1/orders/{id}`)."
@@ -1758,6 +1990,7 @@ components:
         by: { type: string, minLength: 1, maxLength: 200, description: The name of the person who approves }
         consent: { const: true }
         consent_text: { type: string, description: The consent text the page showed, word for word }
+        address: { type: string, minLength: 8, maxLength: 500, description: "The delivery address. Needed when the factory sells the order (the factory mode, revision 21): it goes to the factory on approval; otherwise asked with the payment" }
     ApprovalAnswer:
       type: object
       required: [status, approval, mode]
@@ -1848,6 +2081,11 @@ components:
             max_boards: { type: [integer, "null"] }
             max_unique_parts: { type: [integer, "null"] }
             max_placed_parts: { type: [integer, "null"] }
+            area_cm2:
+              type: [object, "null"]
+              required: [min, max]
+              properties: { min: { type: number }, max: { type: number } }
+              description: "Smallest and largest board area the frame takes, in cm²."
             double_sided: { type: [boolean, "null"] }
             excluded_packages: { type: array, items: { type: string } }
             parts_in_stock_at: { type: [string, "null"] }
@@ -1974,7 +2212,7 @@ components:
       type: object
       required: [step, at, reported_by, note, photos, source]
       properties:
-        step: { enum: [parts_purchased, bare_board_received, assembled, tested, shipped, delivered] }
+        step: { enum: [accepted, in_production, parts_purchased, bare_board_received, assembled, tested, shipped, issue, delivered] }
         at: { type: string, format: date-time }
         reported_by: { enum: [factory, host, carrier] }
         note: { type: [string, "null"] }

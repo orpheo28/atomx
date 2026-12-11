@@ -123,7 +123,38 @@
         "string",
         "null"
       ],
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "The date the boards arrived, confirmed by the user on the order's link"
+    },
+    "tracking": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The carrier and tracking number the factory gave when it shipped",
+      "required": [
+        "carrier",
+        "number"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "carrier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number": {
+          "type": "string"
+        }
+      }
+    },
+    "delivery_gap_days": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "actual_delivery_date minus promised_delivery_date, in calendar days (positive: late); null before delivery or without a promised date (then listed in unknown). The factory's on-time evidence is computed from it."
     },
     "unknown": {
       "$ref": "factory.schema.json#/$defs/unknown"
@@ -162,11 +193,14 @@
       "properties": {
         "step": {
           "enum": [
+            "accepted",
+            "in_production",
             "parts_purchased",
             "bare_board_received",
             "assembled",
             "tested",
             "shipped",
+            "issue",
             "delivered"
           ]
         },
