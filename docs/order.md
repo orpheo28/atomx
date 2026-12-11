@@ -34,7 +34,7 @@ The link shows the factory (its name only when it agreed in writing to be named,
 
 After the approval the order is `approved`, and `order._meta.waiting_for` says what it waits for:
 
-- **In the sandbox:** payment is skipped, so the order waits for the factory (`waiting_for: "factory"`). No factory receives a sandbox order: it stays there.
+- **In the sandbox:** payment is skipped, so the order waits for the factory (`waiting_for: "factory"`). No real factory receives a sandbox order. On a factory's own link, the factory mode runs in the sandbox: a simulated factory sells the order, sends a simulated invoice, confirms the payment and plays the steps up to delivery (`_meta.simulated`); no real factory receives it.
 - **Outside the sandbox:** payment is not open yet, so the order waits for it (`waiting_for: "payment"`). Nothing goes to the factory before payment, and nothing is charged.
 
 Outside the sandbox, `order` takes only a firm quote:

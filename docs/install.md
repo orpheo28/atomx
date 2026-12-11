@@ -113,7 +113,7 @@ From a clone of the repository, `npm run vendor` fetches both at the commits Ato
 | Variable | Use |
 | --- | --- |
 | `ATOMX_API_URL` | The AtomX service called by `quote`, `order` and `track` (default `https://app.getatomx.com`) |
-| `ATOMX_API_KEY` | Optional. An AtomX API key: `atx_test_…` (free, `POST /api/v1/keys`) uses the sandbox, `atx_live_…` raises the limits ([HTTP API](api.md)). Without it, a firm request is real |
+| `ATOMX_API_KEY` | Optional. An AtomX API key: `atx_test_…` (free, `POST /api/v1/keys`) uses the sandbox, `atx_live_…` raises the limits ([HTTP API](api.md)). Without it, the live service: a firm request is recorded, and reaches a factory only once AtomX's factory inbox is open (`factory_inbox_off` until then) |
 | `ATOMX_DATA_DIR` | Where the checks made on this machine are kept (default `~/.atomx`) |
 | `ATOMX_KICAD_CLI` | Path to `kicad-cli` |
 | `ATOMX_KICAD_HAPPY_DIR`, `ATOMX_IBOM_DIR` | The optional tools |

@@ -53,7 +53,7 @@ On a factory's own link, your agent passes `factory` with the link's id (the end
 
 ## A firm request: `request_firm: true`
 
-With `request_firm: true`, `quote` also sends a firm request to the factories that can build the board and deliver your country. Each one answers on its own page: it accepts the price and the date, asks a question, or refuses. The firm price is then computed by code. A question from the factory comes back to you through `track`, and your agent answers it with `quote` (`quote_request_id` and `factory_question_answer`): see [answering the factory's question](track.md#answering-the-factorys-question).
+With `request_firm: true`, `quote` also records a firm request for the factories that can build the board and deliver your country. It reaches them once AtomX's factory inbox is open; until then it stays at AtomX with the status `factory_inbox_off`, and no date is promised. Each factory answers on its own page: it accepts the price and the date, asks a question, or refuses. The firm price is then computed by code. A question from the factory comes back to you through `track`, and your agent answers it with `quote` (`quote_request_id` and `factory_question_answer`): see [answering the factory's question](track.md#answering-the-factorys-question).
 
 Before it, your agent asks for your consent, word for word: "I agree that my files are sent to the factories selected for this quote, one at a time. I know that no factory has signed a confidentiality agreement yet." It passes `consent_files_to_factories: true` only if you agree. Without it, nothing is sent and no request is recorded.
 

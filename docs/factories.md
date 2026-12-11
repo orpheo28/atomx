@@ -55,7 +55,7 @@ Each factory has a public status, computed from what really happened, never decl
 | `on_time_proven` | Orders delivered on the promised date, with their share and period |
 | `held_back` | An order refused after acceptance, a late delivery, or a price gap outside the tolerance. The factory goes behind the others until a new order proves the cause is fixed |
 
-At a comparable price, `on_time_proven` factories come first. A status without proof stays empty: unknown, not zero. It is defined in [the specification](../specs/atomx-spec.md#25-proven-status); no status is published yet.
+At a comparable price, `on_time_proven` factories come first. A status without proof stays empty: unknown, not zero. It is defined in [the specification](../specs/atomx-spec.md#25-proven-status); today the only status published is `connected`: no factory has a proof yet.
 
 ## What you receive for an order
 

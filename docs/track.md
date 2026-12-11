@@ -70,7 +70,7 @@ The quotes that `quote` records for each factory (`estimate.quotes[]`):
 | Status | Meaning |
 | --- | --- |
 | `awaiting_approval` | Recorded; waiting for the user's approval on its link (`approval_url`). The agent cannot approve it |
-| `approved` | The user approved it. `order._meta.waiting_for` says what it waits for: `factory` in the sandbox (payment skipped; no factory receives a sandbox order), `payment` outside it (payment is not open yet) |
+| `approved` | The user approved it. `order._meta.waiting_for` says what it waits for: `factory` in the sandbox (payment skipped; no real factory receives a sandbox order), `payment` outside it (payment is not open yet). On a factory's own link in the sandbox, a simulated factory sells it: `factory` until its simulated invoice, then `payment` |
 | `paid` | Paid |
 | `accepted_by_factory` | The factory accepted the order |
 | `in_production`, `shipped`, `delivered` | The board is being made, has shipped, was delivered |
@@ -81,13 +81,13 @@ The quotes that `quote` records for each factory (`estimate.quotes[]`):
 
 For an order, `track` also returns `order`, the order of the [specification](../specs/atomx-spec.md#5-the-order):
 
-- its `status` and `steps` (none reported yet);
+- its `status` and `steps` (none reported by a real factory yet; in the sandbox, on a factory's own link, the simulated factory reports them);
 - its `promised_delivery_date`;
 - while it waits for approval, its `approval_url`;
-- `_meta`: `sandbox`, `executed: false`, `charged: false`, `waiting_for` (`user`, `factory`, `payment` or `null`).
+- `_meta`: `sandbox`, `executed` (`true` once the order went to its factory, a simulated one in the sandbox), `charged` (`false`: AtomX charges nothing yet), `waiting_for` (`user`, `factory`, `payment`, `delivery` or `null`).
 
 The same order is at `GET /api/v1/orders/{id}`.
 
 ## Steps
 
-Planned: the factory reports the steps of the build (`parts_purchased`, `bare_board_received`, `assembled`, `tested`, `shipped`, `delivered`) by replying to an e-mail or on its page, with photos; it installs nothing. Each delivered order counts in the factory's proven status (on time or late).
+In the sandbox, on a factory's own link, a simulated factory plays them today. Planned: a real factory reports the steps of the build (`parts_purchased`, `bare_board_received`, `assembled`, `tested`, `shipped`, `delivered`) by replying to an e-mail or on its page, with photos; it installs nothing. Each delivered order counts in the factory's proven status (on time or late).

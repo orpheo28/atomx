@@ -43,7 +43,7 @@ you, a KiCad MCP server, text-to-cad, atopile or tscircuit.
 </div>
 
 > [!NOTE]
-> **Status: v0.4, early.** Live today: the check (on your machine, or in the browser at [app.getatomx.com](https://app.getatomx.com)); the price from a factory's own formula, at once, as an `estimate`, once that formula is loaded; a firm request, recorded with your consent; orders in the sandbox, approved by link and never paid; an [HTTP API](docs/api.md) with a sandbox. **The factories connected on a given day are listed at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories))**; without one, the service returns no price. No person at AtomX prices or reviews a board: prices come from code. Not live yet: a guaranteed price (it needs a factory that accepted its frame in writing), payment, and steps entered by the factory. No order has been delivered through AtomX yet. Each section below says what is live and what is planned.
+> **Status: v0.4, early.** Live today: the check (on your machine, or in the browser at [app.getatomx.com](https://app.getatomx.com)); the price from a factory's own formula, at once, as an `estimate`, once that formula is loaded; a firm request, recorded with your consent; orders in the sandbox, approved by link and never paid; an [HTTP API](docs/api.md) with a sandbox. **The factories connected on a given day are listed at [app.getatomx.com/usines](https://app.getatomx.com/usines) (JSON: [`/api/v1/factories`](https://app.getatomx.com/api/v1/factories))**; without one, the service returns no price. No person at AtomX prices or reviews a board: prices come from code. Not live yet: sending a firm request to a factory (until AtomX's factory inbox is open, it stays at AtomX with the status `factory_inbox_off`), a guaranteed price (it needs a factory that accepted its frame in writing), payment, and steps entered by a real factory. No order has been delivered through AtomX yet. Each section below says what is live and what is planned.
 
 ## Quick start
 
@@ -68,7 +68,7 @@ Four calls, the same in the MCP server, the web page and the [specification](spe
 | | Call | What you get | Today |
 | :-: | --- | --- | --- |
 | **1** | `check` | Every BOM line in green, orange, red or grey, with the reason. The questions to settle before a firm quote, each with a proposed answer. Board facts, DRC and ERC with your project's rules, fabrication files, pre-order checks (rail voltages, measuring points, I²C addresses and pull-ups, power-up order) and a bring-up plan. | ✅ Live, on your machine |
-| **2** | `quote` | A price per factory, at once, from that factory's own formula, with each amount tied to its source, and how firm it is. With `request_firm: true` and your consent, the firm request goes to the factories that can build the board. Each firm quote says what its price includes; shipping and duties are estimates when a source exists, otherwise unknown; VAT is excluded. | ✅ The formula's price, as an `estimate`; the firm request<br>⏳ A `guaranteed` price: no factory has accepted its frame in writing yet |
+| **2** | `quote` | A price per factory, at once, from that factory's own formula, with each amount tied to its source, and how firm it is. With `request_firm: true` and your consent, the firm request is recorded for the factories that can build the board. Each firm quote says what its price includes; shipping and duties are estimates when a source exists, otherwise unknown; VAT is excluded. | ✅ The formula's price, as an `estimate`; the firm request, recorded<br>⏳ Sending it to a factory: AtomX's factory inbox is not open yet (`factory_inbox_off`)<br>⏳ A `guaranteed` price: no factory has accepted its frame in writing yet |
 | **3** | `order` | The order of a quoted board, recorded with its one approval link. The user approves it; an agent cannot. | ✅ Live, in the sandbox: approval by link, nothing is charged or made<br>⏳ Payment |
 | **4** | `track` | Where your request or order is, with the firm quote once the factory has confirmed it. | ✅ Live<br>⏳ Steps entered by the factory |
 
@@ -310,7 +310,7 @@ http_api: https://app.getatomx.com/specs/openapi.yaml   # no key needed; atx_tes
 docs: https://app.getatomx.com/docs
 tools:
   check: reads a KiCad project (local folder or GitHub link); the local server sends nothing, the hosted server reads the project on AtomX's server
-  quote: price per factory from that factory's formula, with its firmness (guaranteed at once inside the frame, to_confirm within 24 hours outside it, estimate while no frame is signed); with request_firm and the user's consent, sends the firm request
+  quote: price per factory from that factory's formula, with its firmness (guaranteed at once inside the frame, to_confirm within 24 hours outside it, estimate while no frame is signed); with request_firm and the user's consent, records the firm request (it reaches a factory once AtomX's factory inbox is open; until then factory_inbox_off)
   order: records the order of a quoted board; the user approves it on its link; never charges
   track: where a request or an order is
 deprecated_aliases: check_manufacturability, estimate_price, request_firm_quote, place_order, order_status   # until 0.5.0
@@ -347,7 +347,7 @@ Today no factory has accepted its frame in writing: every price is an `estimate`
 
 ## The specification
 
-[`specs/atomx-spec.md`](specs/atomx-spec.md), version 0.1, a draft of 8 Dec. 2026: how an electronics factory becomes orderable by an AI agent. Changes: [`specs/CHANGELOG.md`](specs/CHANGELOG.md).
+[`specs/atomx-spec.md`](specs/atomx-spec.md), version 0.1, a draft (revision 23, 11 Dec. 2026): how an electronics factory becomes orderable by an AI agent. Changes: [`specs/CHANGELOG.md`](specs/CHANGELOG.md).
 
 | Object | What it holds | Schema |
 | --- | --- | --- |
@@ -438,14 +438,14 @@ You can, and for many prototypes it is the right choice. AtomX is built for what
 <details>
 <summary><b>Can my agent order without me?</b></summary>
 
-No. An agent can prepare an order; the user approves its exact total, and nothing is charged or made before that. Today the service is a sandbox: no order is paid.
+No. An agent can prepare an order; the user approves its exact total, and nothing is charged or made before that. Today nothing is paid or made: payment is not open, and outside the sandbox only a firm quote can be ordered, which no factory has given yet. With an `atx_test_` key, the whole path runs in the sandbox.
 
 </details>
 
 <details>
 <summary><b>Where do my files go?</b></summary>
 
-Nowhere, for a check made by the local server (the hosted server and the browser read the project on AtomX's server, in Europe). For a firm quote, they go to AtomX and then only to the factories selected for your request, one at a time, and only with your consent. No factory has signed a confidentiality agreement yet. AtomX keeps them 30 days, then deletes them, unless a quote or an order on them is in progress.
+Nowhere, for a check made by the local server (the hosted server and the browser read the project on AtomX's server, in Europe). For a firm quote, they go to AtomX and then only to the factories selected for your request, one at a time, and only with your consent. No factory has signed a confidentiality agreement yet. Today they stay at AtomX: no firm request reaches a factory until AtomX's factory inbox is open. AtomX keeps them 30 days, then deletes them, unless a quote or an order on them is in progress.
 
 </details>
 

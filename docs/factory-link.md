@@ -51,7 +51,7 @@ The answer has `channel: "factory_link"` and one factory in `estimates`. An unkn
 ## A firm request and an order on the link
 
 - **Firm request** (`quote` with `request_firm: true`, or `POST /api/v1/quotes`, with `factory`): it goes to this factory only. If the factory does not answer within 24 calendar hours, no other factory is asked and the request expires. Its firm quote is the factory's price, with nothing added.
-- **Order** ([order](order.md)): the same path as on the network. The order carries `channel: "factory_link"` and the factory's price. In the sandbox (an `atx_test_` key) any recorded quote can be ordered, up to `track`; outside it, only a firm quote. Payment is not open yet: nothing is charged.
+- **Order** ([order](order.md)): the same path as on the network. The order carries `channel: "factory_link"` and the factory's price. In the sandbox (an `atx_test_` key) any recorded quote can be ordered, and the factory mode runs: a simulated factory sells the order, sends a simulated invoice, confirms the payment and plays the steps up to delivery. Outside it, only a firm quote can be ordered; payment is not open yet: nothing is charged.
 
 ## What is counted
 
@@ -59,4 +59,4 @@ For each link, the host counts the designs dropped on its page, the quotes and f
 
 ## Today
 
-The link exists for each connected factory. No factory has accepted its frame in writing yet, so every price on a link is an `estimate`, held by nobody.
+The link exists for each connected factory. No factory has accepted its frame in writing yet, so every price on a link is an `estimate`, held by nobody. No firm request reaches a factory yet: AtomX's factory inbox is not open yet (`factory_inbox_off`).

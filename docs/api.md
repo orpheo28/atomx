@@ -36,7 +36,7 @@ This is the service's current API. The [specification](../specs/atomx-spec.md) n
 | | `GET /api/v1/factories` | The public registry of the connected factories, with their proven status |
 | | `GET /api/v1/health` | Says that the address is the AtomX service |
 
-Nothing is paid: no payment exists yet, and every order stops before it.
+Nothing is paid: no payment exists yet, and every real order stops before it. In the sandbox, on a factory's own link, a simulated factory plays the invoice and the payment.
 
 ## A key is never required
 
@@ -55,7 +55,7 @@ The MCP servers take the same keys. The hosted server reads the `Authorization` 
 
 With an `atx_test_` key, requests run the same code but are stored apart from the service's: nothing reaches a factory or AtomX, and nothing is ever charged. Every answer carries `"mode": "sandbox"`; without a key, or with a live key, it carries `"mode": "live"`. A sandbox id is unknown outside the sandbox, and the other way round. The site's pages do not show sandbox requests: `web_url` is `null` there. The order's approval link does work in the sandbox.
 
-A firm request made in the sandbox is `quoted` at once, as if the factory had accepted. It is priced by the factory's formula when a connected factory's grid can price the board; otherwise by the sandbox factory, at 10 XTS per board (XTS is the ISO code reserved for tests: not a price). The quote is marked `"sandbox": true`. No factory is chosen and no e-mail is sent, during the call or after it. After the user approves, the order is `approved` and waits for the factory (`_meta.waiting_for: "factory"`): payment is skipped, and no factory receives a sandbox order.
+A firm request made in the sandbox is `quoted` at once, as if the factory had accepted. It is priced by the factory's formula when a connected factory's grid can price the board; otherwise by the sandbox factory, at 10 XTS per board (XTS is the ISO code reserved for tests: not a price). The quote is marked `"sandbox": true`. No factory is chosen and no e-mail is sent, during the call or after it. After the user approves, the order is `approved` and waits for the factory (`_meta.waiting_for: "factory"`): payment is skipped, and no real factory receives a sandbox order. On a factory's own link, the factory mode runs in the sandbox: a simulated factory sells the order, sends a simulated invoice, confirms the payment and plays the steps up to delivery (`_meta.simulated`); no real factory receives it.
 
 ## Limits
 
