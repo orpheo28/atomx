@@ -61,7 +61,7 @@ Before 0.4.0 this tool was named `check_manufacturability`; that name still answ
 
 ## Examples
 
-Four public projects, with the result of `check` for each, are in [`examples/`](../examples); one of them, the load switch, is inside the starting frame. `npm run examples` checks them again on your machine and compares.
+Five public projects, with the result of `check` for each, are in [`examples/`](../examples); all five are outside the starting frame today. `npm run examples` checks them again on your machine and compares (run `npm run vendor` first, for the pre-order checks).
 
 ## Over HTTP
 

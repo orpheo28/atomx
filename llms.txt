@@ -24,7 +24,7 @@ Use AtomX when a user wants to know if a KiCad board is ready to order, what to 
 
 ## MCP tools: four verbs
 - `check`: reads a KiCad project (local folder or GitHub link) and returns the bill of materials with a status and reason per line, the questions to settle (each with a proposed answer), the checks, factory files and a power-up plan. The local server sends nothing; the hosted server reads the project on AtomX's server
-- `quote`: the price per factory at once, from each factory's own formula. Two levels of firmness: firm at once inside the frame the factory accepted in writing (`guaranteed`, held 3 days), or firm within 24 calendar hours outside it (`to_confirm`: the factory confirms, otherwise the request goes to the next factory that can build the board, or the quote expires). While no factory has accepted a frame in writing, which is the case today, the price is an `estimate`, held by nobody. With `request_firm: true` and the user's consent, it also sends the firm request to the factories that can build the board
+- `quote`: the price per factory at once, from each factory's own formula. Two levels of firmness: firm at once inside the frame the factory accepted in writing (`guaranteed`, held 3 days), or firm within 24 calendar hours outside it (`to_confirm`: the factory confirms, otherwise the request goes to the next factory that can build the board, or the quote expires). While no factory has accepted a frame in writing, which is the case today, the price is an `estimate`, held by nobody. With `request_firm: true` and the user's consent, it also records the firm request; it reaches a factory once AtomX's factory inbox is open (until then the status is `factory_inbox_off`)
 - `order`: records the order of a quoted board; the user approves it on its link; never charges (sandbox)
 - `track`: where a check, a quote request or an order is, step by step
 - Deprecated aliases until 0.5.0: `check_manufacturability`, `estimate_price`, `request_firm_quote`, `place_order`, `order_status`
@@ -34,14 +34,14 @@ Use AtomX when a user wants to know if a KiCad board is ready to order, what to 
 - Ask the user before sending files for a firm quote and before placing an order.
 - A `null` value is unknown, never zero. An `estimate` is held by nobody: say so.
 - Two modes. On a factory's own link the price is the factory's, with nothing added, and AtomX takes nothing. On the AtomX network the total includes AtomX's margin of 15 % of the factory's price, paid by the customer; the factory receives its full price.
-- Each factory has a proven status (`connected`, `price_proven`, `order_proven`, `on_time_proven`, `held_back`), computed from real orders, never declared. None is published yet.
+- Each factory has a public status. `listed`: what the factory declares, nothing proven. `connected`: a formula on file, nothing proven yet. `price_proven`, `order_proven`, `on_time_proven` and `held_back` are computed by code from real quotes and orders, never declared; no factory has one of these yet.
 - Some countries and parties are excluded by sanctions. No defense-controlled board is accepted today.
 
 ## Specification and API
 - [Specification 0.1 (draft): factory, quote, order, and the four calls](https://app.getatomx.com/specs)
 - [openapi.yaml: the HTTP API of the service](https://app.getatomx.com/specs/openapi.yaml), no key needed; `Authorization: Bearer atx_test_…` uses the sandbox
 - [frame.json: firm frame, quote terms, factory rules](https://app.getatomx.com/specs/frame.json)
-- JSON Schemas: https://app.getatomx.com/specs/schemas/quote.schema.json (also factory, order, formula); examples under https://app.getatomx.com/specs/examples/
+- JSON Schemas: https://app.getatomx.com/specs/schemas/quote.schema.json (also factory, order, formula); examples: https://app.getatomx.com/specs/examples/quote.example.json (also factory, order, formula, quote-to-confirm)
 
 ## Optional
 - [Manifesto](https://app.getatomx.com/manifesto)

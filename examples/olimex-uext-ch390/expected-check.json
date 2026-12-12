@@ -28,10 +28,10 @@
     },
     "assembly": {
       "sides": 1,
-      "placed_parts": 23,
+      "placed_parts": 20,
       "through_hole_parts": 3,
       "distinct_parts": 11,
-      "solder_joints": 90,
+      "solder_joints": 84,
       "bga": [],
       "qfn": [
         "U1"

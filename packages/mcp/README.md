@@ -43,7 +43,7 @@ Four tools, named after the four calls of the [AtomX specification](https://gith
 | Tool | What you get |
 | --- | --- |
 | `check` | Every BOM line in red, orange, green or grey, with the reason; the questions to settle before a firm quote, each with a proposed answer; board facts; DRC and ERC with your project's rules; fabrication files; pre-order checks (rail voltages, measuring points, I²C addresses and pull-ups, power-up order) and a bring-up plan |
-| `quote` | A price per factory at once, from each factory's own formula: every amount names its source. Each price says how firm it is: `guaranteed` (inside the frame the factory accepted in writing; held 3 days), `to_confirm` (outside it: the factory confirms within 24 hours, otherwise the request goes to the next factory or the quote expires) or `estimate` (the formula's price, held by nobody yet). With `request_firm: true` and your consent, it also sends the firm request to the factories that can build the board. Without a factory formula there is no price, never a made-up one |
+| `quote` | A price per factory at once, from each factory's own formula: every amount names its source. Each price says how firm it is: `guaranteed` (inside the frame the factory accepted in writing; held 3 days), `to_confirm` (outside it: the factory confirms within 24 hours, otherwise the request goes to the next factory or the quote expires) or `estimate` (the formula's price, held by nobody yet). With `request_firm: true` and your consent, it also records the firm request; it reaches a factory once AtomX's factory inbox is open. Without a factory formula there is no price, never a made-up one |
 | `order` | Records the order of a quoted board. You approve it, never an agent; nothing is charged or made yet |
 | `track` | Where your check, request or order is, with the firm quote once the factory has confirmed it |
 
@@ -107,7 +107,7 @@ code --add-mcp '{"name":"atomx","type":"stdio","command":"npx","args":["-y","ato
 
 ```json
 { "status": "bad", "refs": ["LAN1"], "value": "RJLBC-060TC1(LPJ4013EDNL)",
-  "reason": "Deux références possibles dans le fichier (RJLBC-060TC1 ou LPJ4013EDNL) : à trancher avant l’achat." }
+  "reason": "Two possible part numbers in the file (RJLBC-060TC1 or LPJ4013EDNL): to settle before buying." }
 ```
 
 and the questions to settle, each with a proposed answer. `quote` with `request_firm: true` takes the `check_id`, the answers and your consent, and returns an id such as `AQ-20261202-P3RGGMUF4G` to follow with `track`. Reasons, questions, pre-order checks and the bring-up plan are in English.
@@ -125,7 +125,7 @@ and the questions to settle, each with a proposed answer. `quote` with `request_
 
 ## What is free and what is not
 
-The MCP server is open source (MIT) and free. Checking and quoting are free. You pay only when you order boards: one total that includes the bare board, parts, assembly, stencil, optical inspection, shipping and duties when the customs classification is sure, excluding VAT. On a factory's own link it is the factory's price; on the AtomX network it includes AtomX's margin. No distributor price or stock is shown.
+The MCP server is open source (MIT) and free. Checking and quoting are free. You will pay only when you order boards, at one total: what it includes is said by each firm quote, shipping and duties are estimates or unknown, duties are in it only when the customs classification is sure, and VAT is excluded. Payment does not exist yet. On a factory's own link, that total is the factory's price; on the AtomX network, it includes AtomX's margin. AtomX names no distributor and shows no distributor's price or stock figure: only whether a line is in stock, and one subtotal for the lines in stock.
 
 ## FAQ
 

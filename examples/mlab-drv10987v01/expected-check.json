@@ -28,10 +28,10 @@
     },
     "assembly": {
       "sides": 2,
-      "placed_parts": 30,
-      "through_hole_parts": 11,
+      "placed_parts": 24,
+      "through_hole_parts": 7,
       "distinct_parts": 18,
-      "solder_joints": 121,
+      "solder_joints": 113,
       "bga": [],
       "qfn": [],
       "finest_pitch_mm": 0.65

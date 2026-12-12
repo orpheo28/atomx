@@ -4,7 +4,7 @@
 File, commit or archive checked; layers; size; sides used; parts placed; unique parts; through-hole parts; BGA and QFN packages; finest pitch. Where AtomX's `check` reads a different value, both, with their source.
 
 ## Order context
-Quantity; delivery country, its region for Ukraine, and its status in `frame.json delivery_countries` (open, on request, or excluded: then stop); date wanted (if any); name and company for the request; whether the board is defense-controlled (if so: `frame.json controlled_boards.rule`).
+Quantity; delivery country, its region for Ukraine, and its status in `frame.json delivery_countries` (open, on request, or excluded: then stop); date wanted (if any); name and company for the request; whether the board is defense-controlled (if so: not accepted today, `frame.json controlled_boards.rule`; then stop).
 
 ## Sources
 Each source with its URL, version and access date.

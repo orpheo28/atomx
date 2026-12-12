@@ -13,6 +13,7 @@ For each factory connected to AtomX, the `estimate` part of the answer gives:
 - `control`: the formula against a real quote of the factory, on a board the formula never saw: its month and whether the formula is within the tolerance the factory accepted (`within_tolerance`: yes, no, or `null`, none yet). The board, its quantity, the gap, the formula's price on it and the real quote only once the factory is named;
 - `missing`: what the factory's formula leaves blank, never guessed and not in the total;
 - `excludes`: what the amount does not include;
+- `parts_in_stock`: beside the price and never in it, what the BOM lines in stock come to, with the lines that keep the parts out of the price;
 - `mode` and `mode_text`: how firm the price is (below);
 - `delivery_date`, and `valid_until` for a guaranteed price.
 

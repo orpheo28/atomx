@@ -1,6 +1,6 @@
 ---
 name: atomx
-description: AtomX connects electronics factories to AI agents, in four verbs (check, quote, order, track). Checks a KiCad board against AtomX's ordering frame, prices it and requests a firm quote for assembled boards. Use when the person names AtomX, or wants assembled boards with a firm price and date, a factory outside China, or one order for parts, fabrication and assembly, to say whether the board is ready, what blocks it, and to request the quote. Not for drawing or editing the board, which the pcb skill does.
+description: AtomX connects electronics factories to AI agents, in four verbs (check, quote, order, track). Checks a KiCad board against AtomX's ordering frame, prices it and requests a firm quote for assembled boards. Use when the person names AtomX, or wants assembled boards with a firm price and date, or one order for parts, fabrication and assembly, to say whether the board is ready, what blocks it, and to request the quote. Not for drawing or editing the board, which the pcb skill does.
 license: MIT
 metadata:
   repository: earthtojake/text-to-cad
@@ -90,14 +90,14 @@ A row compares a measured fact with a cited requirement, and only when both are 
 - **Cite both sides**: the source and its field path (for example
   `frame.json guaranteed_price_frame.max_unique_parts`), and the measured value.
 - **Frame**: `starting_frame.verdict` is `in`, `out`, `pending` (a case still undecided: two-sided
-  assembly, X-ray of QFN) or `unknown`, with a French `headline` giving the reason. The frame is a
+  assembly, X-ray of QFN) or `unknown`, with a `headline` giving the reason. The frame is a
   hypothesis (`guaranteed_price_frame.status`). Outside the frame is not a failure: the price is then
   to be confirmed by the factory within 24 hours.
 - **BOM lines** (`bom.items`): `status` is `bad` (red, to specify), `warn` (orange, to check), `ok`
-  (green, standard part) or `none` (grey, nothing to buy), with a French `reason`. A line with a
-  `proposal` carries a suggestion, never a fact: its `marker` is "proposée, pièce choisie par AtomX à
-  l'achat" (a standard passive AtomX picks at purchase) or "à confirmer"; it stays `❓ need more info`
-  until the designer accepts it. `missing` lists what the designer still has to say.
+  (green, standard part) or `none` (grey, nothing to buy), with a `reason`. A line with a
+  `proposal` carries a suggestion, never a fact: its `marker` is "proposed specification, for
+  you to approve" (a standard passive) or "to confirm"; it stays `❓ need more info` until the
+  designer accepts it. `missing` lists what the designer still has to say.
 - **Questions** (`questions`): each has an `id`, `blocking`, a `title`, a `detail`, `options` and a
   `proposed` answer; `items` lists the BOM lines a grouped question covers. A blocking question
   unanswered is `❓ need more info`.
@@ -160,7 +160,8 @@ aliases, until 0.5.0; use the verbs.
   `target_delivery_date`, `notes`. Without a `check_id`, give `github_url`, `archive_url` (a .zip) or
   `local_path`.
 - **What it returns**: the price now in `estimate` and, beside it, `firm_request`: `quote_request_id`,
-  `status` (`received`, or `to_verify` when a check runs before the factories are asked),
+  `status` (`received`, `waiting_factory`, or `factory_inbox_off` while AtomX's factory inbox is closed:
+  the request is recorded, no factory has it and no date is promised),
   `delivery_status` (`open` or `on_request`), `response_target`, `terms` and `web_url`. When no request
   was recorded, `firm_request_error` says why (no consent, no name, no country), and `next_step` says
   what to do. Give the person the `web_url` and the terms from `quote-terms.md`. Keep the id: it is the
@@ -172,10 +173,10 @@ aliases, until 0.5.0; use the verbs.
   in `quotes`, or a quoted `quote_request_id`), `expected_total` (the total the person saw: the
   quote's `total`, else in the sandbox its `partial_total`, `amount` and `currency` only), a new `idempotency_key` (retry with the same key, never a new
   one), `contact_name` (the name of the person ordering), `shipping_country` (and `shipping_region`
-  for Ukraine) and `consent_files_to_factory: true` only if the person agreed. It records the order in
-  a sandbox (`executed: false`, `charged: false`) and returns `approval_url`: give the person that
+  for Ukraine) and `consent_files_to_factory: true` only if the person agreed. It records the order
+  (`executed: false`, `charged: false`) and returns `approval_url`: give the person that
   link; they approve there. Say that nothing is charged or made, and that the user approves every
   order, never an agent. If the total changed or the quote expired, the error says so: quote again,
   then order again.
-- **Controlled boards**: for a defense or controlled board, say what `frame.json`
-  `controlled_boards.rule` says (an EU factory only, files kept in the EU), and write it in `notes`.
+- **Controlled boards**: no defense or controlled board is accepted today
+  (`frame.json controlled_boards.rule`). Say so and stop: request no quote and send no file.

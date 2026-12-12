@@ -26,7 +26,7 @@ This is the service's current API. The [specification](../specs/atomx-spec.md) n
 | --- | --- | --- |
 | `check` | `POST /api/v1/checks` | Reads a KiCad project: a public GitHub link (JSON) or a `.zip` (multipart, part `project`). Answers `202` with `check_id` and `Location` ([Check, over HTTP](check.md#over-http)) |
 | | `GET /api/v1/checks/{id}` | The result, the same as the MCP `check` tool: `queued` or `analyzing` (with `Retry-After`), then `checked` or `failed` |
-| `quote` | `POST /api/v1/estimate` | The price from each factory's formula, at once. Numbers only; stores nothing |
+| `quote` | `POST /api/v1/estimate` | The price from each factory's formula, at once. Numbers only, no file and no name; with a delivery country, it records one quote per factory |
 | `quote` | `POST /api/v1/quotes` | A firm quote request; files only with the person's consent. Also the answer to the factory's question on one (`quote_request_id` and `factory_question_answer`) |
 | `order` | `POST /api/v1/orders` | An order on a quote, at the total the user saw. It returns the order's one link (`approval_url`), where the user approves. Executes nothing, charges nothing |
 | | `POST /api/commande/{token}` | The approval, called by the page of `approval_url`. The user approves; an agent cannot |
@@ -63,12 +63,15 @@ Limits are counted per key, or per address without a key, over one hour:
 
 | Route | Without a key | With a key |
 | --- | --- | --- |
+| `POST /api/v1/checks` | 12 | 120 |
 | `POST /api/v1/estimate` | 120 | 1,200 |
 | `POST /api/v1/quotes` | 10 | 100 |
 | `POST /api/v1/orders` | 30 | 300 |
 | `POST /api/commande/{token}` (approval) | 30 | (no key) |
-| `GET /api/v1/requests/{id}`, `GET /api/v1/orders/{id}`, `GET /api/v1/factories` | 600 | 6,000 |
+| `GET /api/v1/checks/{id}`, `GET /api/v1/requests/{id}`, `GET /api/v1/orders/{id}`, `GET /api/v1/factories` | 600 | 6,000 |
 | `POST /api/v1/keys` | 3 per 24 hours | (no key) |
+
+Prices computed are also limited per UTC day, so that a factory's formula stays private: 60 per address, 60 per key, and 300 per factory for all callers together.
 
 Each answer carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. Over the limit, the answer is `429` with `Retry-After`, in seconds.
 
@@ -137,9 +140,11 @@ Every error has the same shape:
 | `not_requester` | 403 | The answer to a factory's question comes from another API key than the request's; nothing is recorded |
 | `unknown_quote` | 404 | No quote request has this id, in this mode |
 | `unknown_request` | 404 | No request has this id, in this mode |
+| `unknown_factory` | 404 | No factory has this quote link id |
 | `unknown_order` | 404 | No order has this id, or the order's link is wrong |
 | `quote_declined` | 409 | The quote request was declined |
 | `total_changed` | 409 | `expected_total` is not the quote's total; nothing is recorded |
+| `idempotency_conflict` | 409 | The `idempotency_key` already has an order on another quote: choose a new key |
 | `no_open_question` | 409 | No question from the factory waits on this request |
 | `question_already_answered` | 409 | The factory's question was already answered; an answer cannot be changed |
 | `no_proposed_answer` | 409 | `use_proposed_answer: true` on a question without a `proposed_answer` |

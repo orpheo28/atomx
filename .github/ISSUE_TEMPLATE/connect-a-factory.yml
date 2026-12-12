@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        How it works: [docs/factories.md](https://github.com/orpheo28/atomx/blob/main/docs/factories.md). Setup takes about a week: you price three boards and fill a one-page grid; AtomX fits your formula and shows you your own price on a control board. Your formula stays private, and nothing is put online in your name without your written agreement.
+        How it works: [docs/factories.md](https://github.com/orpheo28/atomx/blob/main/docs/factories.md). Setup: you price three boards and fill a one-page grid; AtomX fits your formula and shows you your own price on a control board. Your formula stays private, and nothing is put online in your name without your written agreement.
         This issue is public: write here only what your website already says. Prices, contacts and your grid are exchanged privately afterwards.
   - type: input
     id: factory

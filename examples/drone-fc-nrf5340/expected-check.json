@@ -20,7 +20,7 @@
       "width_mm": 30,
       "height_mm": 40.75,
       "thickness_mm": 1.6,
-      "components_placed": 29,
+      "components_placed": 28,
       "bottom_side_components": 0,
       "min_track_mm": 0.2,
       "min_drill_mm": 0.3,
@@ -39,7 +39,7 @@
       "finest_pitch_mm": 0.5
     },
     "starting_frame": {
-      "verdict": "pending"
+      "verdict": "out"
     },
     "drc": {
       "ran": true,

@@ -25,7 +25,7 @@ The price is always computed at once. Your frame decides how firm it is:
 - **Firm at once**, inside the frame you accept in writing. The starting frame is SMD only, 2 to 4 layers, a board of 15 to 90 cm², at most 60 different parts, up to the quantity you accept (100 to start), and every part in stock beyond the quantity asked. The price is guaranteed for 3 days.
 - **Firm within 24 hours**, outside it, including any quantity above your ceiling. The customer sees the formula's price at once, marked as an estimate. You confirm the slot and the date within 24 calendar hours. If you do not answer, another factory that accepts the board is proposed, or the quote expires.
 
-## Setup, in one week
+## Setup
 
 1. You receive three boards to price and a one-page grid.
 2. You return your prices and your grid, even incomplete.
@@ -67,7 +67,7 @@ One link to a dossier ready to build: Gerber and drill files, the BOM with the p
 
 - **`guaranteed_price_frame`**: the starting frame above, a hypothesis of 3 Dec. 2026; undecided cases are listed in `pending`.
 - **`factories.rotation_offsets`**: the rotation a factory applies to a footprint family, so that parts are placed the right way. Only JLCPCB is listed, with three rules (`^SOT-23(?!-6)` 180°, `^SOIC-` 270°, `^SOT-223` 180°), each confirmed in JLCPCB's own placement preview. For any other factory no rotation is published: unknown, not zero.
-- **`controlled_boards`**: no controlled defense board is accepted today, as no EU factory is connected. Once one is, such a board is to be made in an EU factory only, with its files kept in the EU.
+- **`controlled_boards`**: no controlled defense board is accepted today.
 - **`accepted_files`**: what AtomX reads.
 
 ## Answer for yourself

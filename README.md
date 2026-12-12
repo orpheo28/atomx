@@ -89,7 +89,7 @@ While a factory has not accepted a frame in writing, which is the case of every 
 | The price | The factory's price, with nothing added | The factory's price plus AtomX's margin of 15 %, included in the guaranteed price and paid by the customer, in one total |
 | What AtomX takes | Nothing | The margin, from the customer. The factory receives its full price |
 
-**Proven status.** Each factory's status (`connected`, `price_proven`, `order_proven`, `on_time_proven`, `held_back`) is computed by code from real quotes and deliveries, never declared by the factory. The registry ([`/usines`](https://app.getatomx.com/usines)) and each quote show it. At a comparable price, factories that deliver on time come first.
+**Proven status.** Each factory's status (`connected`, `price_proven`, `order_proven`, `on_time_proven`, `held_back`) is computed by code from real quotes and deliveries, never declared by the factory. A `listed` factory is the exception: it accepted a public record of what it declares, and nothing is proven. The registry ([`/usines`](https://app.getatomx.com/usines)) and each quote show it. At a comparable price, factories that deliver on time come first.
 
 The tools of version 0.3 (`check_manufacturability`, `estimate_price`, `request_firm_quote`, `place_order`, `order_status`) still answer, as deprecated aliases, until 0.5.0.
 
@@ -161,14 +161,14 @@ These three tools call the AtomX service at `https://app.getatomx.com` (set `ATO
 
 ## Real results
 
-Five public projects, each pinned to a commit, checked with KiCad 10.0.8 on 3 Dec. 2026 (the load switch on 8 Dec., the drone flight controller on 9 Dec.). [`examples/`](examples/) holds the recorded result of each; `npm run examples` checks them again on your machine and compares.
+Five public projects, each pinned to a commit, checked with KiCad 10.0.8 on 12 Dec. 2026. [`examples/`](examples/) holds the recorded result of each; `npm run examples` checks them again on your machine and compares (run `npm run vendor` first, for the pre-order checks).
 
 | Project | BOM lines | 🟢 standard | 🟠 to check | 🔴 to specify | ⚪ nothing to buy | DRC errors | ERC errors | Questions |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [Olimex UEXT-CH390 Rev. A](examples/olimex-uext-ch390/expected-check.json) (Ethernet module) | 16 | 6 | 4 | 1 | 5 | 0 | 3 | 8 (1 blocking) |
 | [open-ambient-sensor](examples/open-ambient-sensor/expected-check.json) | 29 | 14 | 15 | 0 | 0 | 0 | 0 | 5 |
 | [MLAB DRV10987V01](examples/mlab-drv10987v01/expected-check.json) (BLDC motor driver) | 20 | 8 | 10 | 0 | 2 | 18 | 4 | 10 |
-| [Peripheral load switch](examples/peripheral-load-switch/expected-check.json) (all SMD, in the starting frame) | 6 | 4 | 1 | 1 | 0 | 5 | 1 | 8 (1 blocking) |
+| [Peripheral load switch](examples/peripheral-load-switch/expected-check.json) (all SMD, 3.6 cm²: below the starting frame's 15 cm²) | 6 | 4 | 1 | 1 | 0 | 5 | 1 | 8 (1 blocking) |
 | [Drone flight controller v2](examples/drone-fc-nrf5340/expected-check.json) (all SMD, 4 layers, part numbers on all 19 lines to buy) | 20 | 10 | 9 | 0 | 1 | 0 | 0 | 4 |
 
 These are not verdicts on the projects: they show what AtomX asks before ordering each board as published.
@@ -179,13 +179,13 @@ These are not verdicts on the projects: they show what AtomX asks before orderin
 ```json
 { "status": "bad", "refs": ["LAN1"], "qty": 1, "value": "RJLBC-060TC1(LPJ4013EDNL)",
   "footprint": "RJLBC-060TC1", "mpn": null, "manufacturer": null,
-  "reason": "Deux références possibles dans le fichier (RJLBC-060TC1 ou LPJ4013EDNL) : à trancher avant l’achat." }
+  "reason": "Two possible part numbers in the file (RJLBC-060TC1 or LPJ4013EDNL): to settle before buying." }
 ```
 
 ```json
 { "id": "ligne-alt-1-LAN1", "topic": "nomenclature", "blocking": true,
-  "title": "Quelle référence acheter pour LAN1 ?",
-  "proposed": "Celle qui est disponible au moment de l’achat" }
+  "title": "Which part number to buy for LAN1?",
+  "proposed": "Whichever is in stock when the parts are bought" }
 ```
 
 `quote` with `request_firm: true` takes the `check_id`, your answers and your consent, and returns an id such as `AQ-20261202-P3RGGMUF4G` to follow with `track`. Reasons, questions, pre-order checks and the bring-up plan are in English.
@@ -410,7 +410,7 @@ Not in this repository: the AtomX service itself (the factories' prices and grid
 
 ## What is free
 
-The MCP server, the check, the skills, the specification and the factory rules are open source (MIT) and free, and they stay free for factories too. Checking and quoting are free. You will pay only when you order boards, at one total: what it includes is said by each firm quote, shipping and duties are estimates or unknown, duties are in it only when the customs classification is sure, and VAT is excluded. Payment does not exist yet. On a factory's own link, that total is the factory's price; on the AtomX network, it includes AtomX's margin. No distributor price or stock is shown.
+The MCP server, the check, the skills, the specification and the factory rules are open source (MIT) and free, and they stay free for factories too. Checking and quoting are free. You will pay only when you order boards, at one total: what it includes is said by each firm quote, shipping and duties are estimates or unknown, duties are in it only when the customs classification is sure, and VAT is excluded. Payment does not exist yet. On a factory's own link, that total is the factory's price; on the AtomX network, it includes AtomX's margin. AtomX names no distributor and shows no distributor's price or stock figure: only whether a line is in stock, and one subtotal for the lines in stock.
 
 ## FAQ
 

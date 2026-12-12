@@ -37,7 +37,7 @@
       "finest_pitch_mm": 0.65
     },
     "starting_frame": {
-      "verdict": "in"
+      "verdict": "out"
     },
     "drc": {
       "ran": true,

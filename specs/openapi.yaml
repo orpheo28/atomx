@@ -37,7 +37,8 @@ info:
     approved total on the order's link (in the sandbox in test mode, no money), the order goes to its factory, and
     `track` shows the factory's steps, the tracking number and the delivery (`_meta.payment`, `_meta.executed`,
     `_meta.charged`). The `order` call itself never executes nor charges anything (`executed` and `charged` are
-    `false` in its answer).
+    `false` in its answer). On a factory's own link, the sandbox plays the order to delivery with a simulated factory:
+    the factory sells, sends its invoice and is paid directly, and the host takes nothing.
 
     **Keys.** A key is never required. Without one, every route answers, with lower limits per address, and every
     request is real. A key goes in `Authorization: Bearer atx_live_…` (live: higher limits) or `Bearer atx_test_…`
@@ -48,7 +49,8 @@ info:
     `estimate`, a firm request quoted at once (at the formula's price as if the factory had accepted, or by the
     "Sandbox factory" with a demonstration amount in `XTS`, the currency code reserved for tests, never a price),
     `order` on any recorded quote, the approval on its link, and `track`, which then shows the order waiting for the
-    factory (`approved`, `_meta.waiting_for: factory`). Nothing reaches a factory or AtomX, and nothing is ever
+    factory (`approved`, `_meta.waiting_for: factory`); on a factory's own link, a simulated factory then plays the
+    invoice, the payment and the steps up to delivery. Nothing reaches a factory or AtomX, and nothing is ever
     charged. Every answer carries `"mode": "sandbox"`; without a key or with a live key it carries `"mode": "live"`
     (`/api/v1/health` excepted). The sandbox and the service never see each other's ids.
 
@@ -240,7 +242,7 @@ paths:
       summary: The price from each factory's formula, at once
       description: |
         This route receives the board's price variables and its BOM lines only: no file, no reference designator and
-        no project name. It stores nothing.
+        no project name. It stores no file and no name; with a delivery country it records one quote per factory.
 
         When no factory formula can price the board, `status` is `estimate_unavailable` and no price is given. A price
         that no factory has accepted in writing is an estimate, not a commitment.
@@ -276,8 +278,9 @@ paths:
       description: |
         Records a firm quote request. The project is named in one of three ways: a public GitHub repository
         (`github_url`, read by the service), a link to an archive (`archive_url`), or a `.zip` sent as the `project`
-        part of a multipart request. Without a key it is real: it goes on its own to the connected factory that can
-        build the board. With an `atx_test_` key it is quoted at once (`status: quoted`, `quote.sandbox: true`) and
+        part of a multipart request. Without a key it is recorded in the live service, and reaches the
+        connected factory that can build the board once AtomX's factory inbox is open (`factory_inbox_off` until then).
+        With an `atx_test_` key it is quoted at once (`status: quoted`, `quote.sandbox: true`) and
         nothing is sent.
 
         Files go to factories only with the person's consent, given in `consent_files_to_factories: true`; the service
@@ -504,7 +507,7 @@ paths:
         consent is the text the page shows, sent back word for word; it is recorded with the approval. The approver's
         name is screened against sanctions lists: a match refuses the order (`status: refused`). An order made with an
         `atx_test_` key is approved in the sandbox, where payment is skipped: it then waits for the factory, which no
-        sandbox order reaches. Limited per address like `POST /api/v1/orders`, without a key; every answer carries
+        sandbox order reaches (on a factory's own link, a simulated factory takes it to delivery). Limited per address like `POST /api/v1/orders`, without a key; every answer carries
         `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
       security:
         - {}
@@ -678,7 +681,7 @@ paths:
       tags: [order]
       summary: The user cancels an order sold by its factory, before paying it
       description: |
-        The factory mode (revision 21; off on this host today: `invalid_request`): an order placed on the factory's own
+        The factory mode (revision 21; on this host, sandbox orders only: `invalid_request` otherwise): an order placed on the factory's own
         link goes to the factory once approved, and the user pays the factory directly. Until the factory confirms it
         received the payment, the page of `approval_url` can cancel the order: `cancelled`, the factory is told. Nothing
         is refunded by the host, which took no money; a payment already made to the factory is settled with it. Limited

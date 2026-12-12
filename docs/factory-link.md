@@ -2,7 +2,7 @@
 
 Each connected factory has its own quote link, `https://app.getatomx.com/f/<id>`. The factory puts it on its site, in its email signature and in its replies to customers. A customer drops a KiCad project there (a public GitHub link or a `.zip`), KiCad reads it, and the factory's own formula prices it. The customer sees the price of this factory only.
 
-On this link the factory sells. The price is the factory's, with nothing added: AtomX takes nothing. In the specification this is the `factory_link` channel ([section 2.4](../specs/atomx-spec.md#24-two-channels)); a quote on it has `channel: "factory_link"` and `host_margin` zero.
+On this link the factory sells. The price is the factory's, with nothing added: AtomX takes nothing. The customer pays the factory directly, on the factory's own invoice; AtomX never holds the money. This runs in the sandbox today, with a simulated factory. In the specification this is the `factory_link` channel ([section 2.4](../specs/atomx-spec.md#24-two-channels)); a quote on it has `channel: "factory_link"` and `host_margin` zero.
 
 | | The factory link (`factory_link`) | The AtomX network (`network`) |
 | --- | --- | --- |

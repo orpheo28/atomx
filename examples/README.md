@@ -1,6 +1,6 @@
 # Examples
 
-Five public KiCad projects, each at a pinned commit, with the result `check` gives for it. The first three are outside the starting frame of the guaranteed price (through-hole parts); the load switch is inside it (`starting_frame.verdict: "in"`: SMD only, 2 layers, 6 distinct parts). The drone flight controller gives a manufacturer part number on 19 of its 20 BOM lines, so `quote` reads their stock; its frame verdict is `pending` (X-ray of its LGA part not decided yet).
+Five public KiCad projects, each at a pinned commit, with the result `check` gives for it. All five are outside the starting frame of the guaranteed price (`starting_frame.verdict: "out"`): the first three have through-hole parts; the drone flight controller (12.2 cm²) and the load switch (3.6 cm²) are smaller than its 15 cm². The drone flight controller gives a manufacturer part number on 19 of its 20 BOM lines, so `quote` reads their stock.
 
 | Project | Commit | Licence read by the check |
 | --- | --- | --- |
@@ -13,10 +13,11 @@ Five public KiCad projects, each at a pinned commit, with the result `check` giv
 Each folder holds `project.json` (the link) and `expected-check.json`: what does not change from one run to the next (board facts, BOM lines with their status and reason, questions, DRC and ERC counts, frame verdict, rails found by the pre-order checks), with the KiCad version it was recorded with. The projects' files are not copied here; each project keeps its own licence. The BOM lines and facts are AtomX's reading of the published files.
 
 ```bash
+npm run vendor                # once: kicad-happy, for the pre-order checks
 npm run examples              # check the five again and compare (needs the network and KiCad)
 npm run examples -- --write   # record the current result
 ```
 
-Recorded on 3 Dec. 2026 (the load switch on 8 Dec. 2026, the drone flight controller on 9 Dec. 2026) with KiCad 10.0.8 and kicad-happy at commit `6b9767e`. Another KiCad version may read a project differently: the comparison then says which part differs.
+Recorded on 12 Dec. 2026 with KiCad 10.0.8 and kicad-happy at commit `6b9767e`. Another KiCad version may read a project differently: the comparison then says which part differs.
 
 These results are not a verdict on the projects: they show what AtomX asks before ordering each board as published.

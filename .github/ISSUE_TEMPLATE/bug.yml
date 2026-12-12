@@ -36,4 +36,4 @@ body:
     attributes:
       label: Versions
       description: atomx-mcp, KiCad, Node.js, your MCP client and operating system.
-      placeholder: atomx-mcp 0.4.0, KiCad 10.0.8, Node 24, Claude Code, macOS
+      placeholder: atomx-mcp 0.4.3, KiCad 10.0.8, Node 24, Claude Code, macOS

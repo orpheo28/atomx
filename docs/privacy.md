@@ -14,7 +14,7 @@ The MCP server runs on your computer. It reads your project in place and never m
 
 The deprecated aliases of 0.3 send the same as the verb they stand for.
 
-Each answer says what was sent (`sent_to_atomx`, `files_sent`). Every call to the service carries the server's version and the name of your MCP client (for example `claude-code/2.x`), never anything about you. With an API key (`ATOMX_API_KEY`, optional), the key's prefix is recorded with the request; the key itself is never stored, only its hash. Your address counts the calls for the limits, in memory only: it is never written down.
+Each answer says what was sent (`sent_to_atomx`, `files_sent`). Every call to the service carries the server's version and the name of your MCP client (for example `claude-code/2.x`), never anything about you. With an API key (`ATOMX_API_KEY`, optional), the key's prefix is recorded with the request; the key itself is never stored, only its hash. Your address counts the calls for the limits. The hourly limits keep it in memory only. The daily limit on prices keeps a keyed hash of it, never the address itself; a day's hashes are deleted once the next day's counting starts.
 
 The checks made on your machine stay in `~/.atomx` (or `ATOMX_DATA_DIR`). Delete the folder to remove them.
 
