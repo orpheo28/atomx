@@ -477,9 +477,6 @@
       },
       "then": {
         "properties": {
-          "factory_id": {
-            "type": "string"
-          },
           "host_margin": {
             "type": "object",
             "properties": {

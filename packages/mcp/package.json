@@ -1,8 +1,8 @@
 {
   "name": "atomx-mcp",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "mcpName": "io.github.orpheo28/atomx",
-  "description": "Get your circuit board made from your AI agent, in four verbs: check reads your KiCad project on your machine (BOM, DRC, ERC, pre-order checks), quote prices it per factory and asks for a firm price, order and track. MCP server for Claude Code, Codex, Cursor and any MCP client.",
+  "description": "Electronics factories for AI agents, in four verbs: check reads your KiCad project on your machine (BOM, DRC, ERC), quote prices it from a factory's own formula, order records what you approve, track follows it. MCP server, any MCP client.",
   "license": "MIT",
   "type": "module",
   "bin": {

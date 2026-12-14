@@ -4,7 +4,7 @@
 
 ## The price now
 
-`quote` sends AtomX only the price variables read in your board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number). No file, no reference designator, no project name. The answer says what was sent (`sent_to_atomx`).
+`quote` sends AtomX only the price variables read in your board (size, layers, parts, feeder positions, solder joints, sides, through-hole parts, large parts, inspection, finish, copper) and the BOM lines (quantity, value, footprint, part number, manufacturer, status). No file, no reference designator, no project name. The answer says what was sent (`sent_to_atomx`).
 
 For each factory connected to AtomX, the `estimate` part of the answer gives:
 
@@ -60,7 +60,7 @@ Before it, your agent asks for your consent, word for word: "I agree that my fil
 
 What it needs:
 
-- the `check_id` of your check (recommended: it carries the project and the questions), or a `github_url`, an `archive_url` (.zip) or a `local_path`;
+- the `check_id` of your check (recommended: it carries the project and the questions; required on the hosted server), or, on the local server and over HTTP, a `github_url` or an `archive_url` (.zip), and on the local server a `local_path`;
 - `quantity`, `delivery_country` (and `delivery_region` for Ukraine), `contact_name`;
 - optionally `contact_email`, `company`, `target_delivery_date`, `notes`, and the `answers` to the questions.
 

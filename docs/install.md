@@ -121,4 +121,4 @@ From a clone of the repository, `npm run vendor` fetches both at the commits Ato
 
 ## Update and remove
 
-To pin a version, write `atomx-mcp@0.4.3` in the client's entry; `atomx-mcp@latest` asks npm for the newest one each time the client starts it. To remove it, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`.
+To pin a version, write `atomx-mcp@0.4.4` in the client's entry; `atomx-mcp@latest` asks npm for the newest one each time the client starts it. To remove it, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`.

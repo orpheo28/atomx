@@ -20,7 +20,7 @@
 <circle cx="800" cy="154" r="15" fill="#131722" stroke="#9DB2F2" stroke-width="2"/>
 <text x="800" y="159" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#9DB2F2" text-anchor="middle" >2</text>
 <text x="834" y="160" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#EDEFF5" text-anchor="start" >quote</text>
-<text x="928" y="160" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >a firm price and date, delivered</text>
+<text x="928" y="160" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >the factory's price, at once</text>
 <circle cx="800" cy="216" r="15" fill="#131722" stroke="#9DB2F2" stroke-width="2"/>
 <text x="800" y="221" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#9DB2F2" text-anchor="middle" >3</text>
 <text x="834" y="222" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#EDEFF5" text-anchor="start" >order</text>
@@ -28,5 +28,5 @@
 <circle cx="800" cy="278" r="15" fill="#131722" stroke="#9DB2F2" stroke-width="2"/>
 <text x="800" y="283" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#9DB2F2" text-anchor="middle" >4</text>
 <text x="834" y="284" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#EDEFF5" text-anchor="start" >track</text>
-<text x="928" y="284" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >every step until delivery</text>
+<text x="928" y="284" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4BACB" text-anchor="start" >where your order is</text>
 </svg>

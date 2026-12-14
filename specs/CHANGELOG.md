@@ -2,6 +2,20 @@
 
 Each version of [`atomx-spec.md`](atomx-spec.md), its [schemas](schemas) and its [examples](examples). The rule of versions is in section 11 of the specification: a 0.x draft can change without notice, never without an entry here.
 
+## 0.1-draft, revision 25, 14 Dec. 2026
+
+**Added:** section 6, the error `delivery_changed` (409). A quote's total holds for its `delivery_country`: shipping and duties depend on it. An order to another country is refused and nothing is recorded, on `factory_link` as on `network`; so is an order to another region than the one a firm request gave, since the factory confirmed its price for that place. The caller quotes again for the new destination. Before, the order was taken at the first quote's total.
+
+**Fixed:** in `openapi.yaml`, the order's host field `_meta.quote_status` is `simulated` for a firm quote of the sandbox, which no factory holds; it read `guaranteed`.
+
+**Breaking:** for a caller that ordered a quote to another country than the quote's.
+
+## 0.1-draft, revision 24, 14 Dec. 2026
+
+**Fixed:** [`quote.schema.json`](schemas/quote.schema.json): on `factory_link`, `factory_id` may be `null`, as in the rest of the specification, while the factory has not agreed in writing to be named (the schema refused such a quote). Texts aligned with what the host does: `quote_url` is `null` until the factory has accepted its frame; `factory_snapshot` is given also for an unnamed factory; the deprecated aliases answer as the call they stand for; the host's margin rate is public (15 %, [`frame.json`](frame.json)); in `openapi.yaml`, the language of the check's texts, `unknown_check` and `approval_missing`.
+
+**Breaking:** none.
+
 ## 0.1-draft, revision 23, 11 Dec. 2026
 
 **Added:** section 3.1, three optional price variables read by `check`: `copper_oz` (the copper of each layer from the board's stackup, in ounces, null when the board does not declare it), `exposed_copper_cm2` (the copper left bare by the solder mask, both sides: what ENIG plates with gold) and `large_parts` (parts whose courtyard covers 10 cm² or more, which a factory places and solders by hand). A factory may price its bare board by its copper and its gold area, and a large module apart; without the variable, that line of its price is listed as missing.

@@ -27,6 +27,7 @@ export const API_ERROR_CODES = {
   check_not_finished: 409,
   quote_declined: 409,
   total_changed: 409,
+  delivery_changed: 409,
   idempotency_conflict: 409,
   design_changed: 409,
   no_open_question: 409,
@@ -563,6 +564,7 @@ export interface SpecOrder {
     /** True while the order is paid and not refunded (in the sandbox or in Stripe's test mode: no money moved). */
     charged: boolean;
     factory_label: string | null;
+    /** The firmness of the quote: guaranteed, to_confirm, estimate; simulated for a firm quote of the sandbox, which no factory holds. */
     quote_status: string | null;
     /** Who the order waits for now: the user (approval), payment (approved, paid on the same link when the host
      * opened payment), the factory (paid; or approved in the sandbox without payment: no factory receives it),
@@ -661,8 +663,14 @@ export const STATUS_MEANING_EN: Record<string, string> = {
 export function statusMeaningOf(row: RequestRow): string {
   if (needsConsentRenewal(row)) return CONSENT_RENEWAL_EN;
   if (row.kind === 'quote' && row.status === 'quoted' && row.response?.sandbox === true) return SANDBOX_MEANING_EN.quoted;
+  // On a factory's own link, the factory sells and is paid directly (core payments.ts factorySells): its own words.
+  if (row.kind === 'order' && row.payload.sale === 'factory' && row.status in FACTORY_SALE_MEANING_EN) {
+    const key = row.status === 'approved' && row.payload.invoice != null ? 'invoiced' : (row.status as keyof typeof FACTORY_SALE_MEANING_EN);
+    return row.payload.sandbox === true ? `Sandbox, played by a simulated factory: ${FACTORY_SALE_MEANING_EN[key]} No money moved and nothing is made.` : FACTORY_SALE_MEANING_EN[key];
+  }
   // Payment opened by the host (ATOMX_PAYMENTS, core payments.ts): the approved order is paid on the same link.
   if (row.kind === 'order' && row.status === 'approved' && row.payload.payment_open === true) return PAYMENT_MEANING_EN.approved;
+  if (row.kind === 'order' && row.status === 'awaiting_approval' && row.payload.sandbox === true && row.payload.quote_status === 'guaranteed') return `${STATUS_MEANING_EN.awaiting_approval} ${SIMULATED_PRICE_EN}`;
   if (row.kind === 'order' && row.status === 'approved' && row.payload.sandbox === true) return SANDBOX_MEANING_EN.approved;
   if (row.kind === 'order' && row.payload.simulated === true && row.status in PAYMENT_MEANING_EN) return `Sandbox, simulated: ${PAYMENT_MEANING_EN[row.status as keyof typeof PAYMENT_MEANING_EN]} No money moved and nothing is made.`;
   if (row.kind === 'order' && row.status in PAYMENT_MEANING_EN && row.payload.payment != null) return PAYMENT_MEANING_EN[row.status as keyof typeof PAYMENT_MEANING_EN];
@@ -680,6 +688,22 @@ export const PAYMENT_MEANING_EN = {
   refused: 'The order is closed: see the history for the reason (sanctions lists, or the factory declined it). A paid order was refunded in full.',
   cancelled: 'The order is cancelled: see the history (the factory did not answer within 24 hours, or none could be reached). A paid order was refunded in full.',
 } as const;
+
+/** The meanings when the factory sells, on its own link: it invoices and is paid directly; the host takes and refunds nothing. */
+export const FACTORY_SALE_MEANING_EN = {
+  approved: 'The user approved the order on its link. It goes to the factory, which sells it: the factory accepts it and sends its invoice there.',
+  invoiced: 'The factory accepted the order and sent its invoice: the user pays the factory directly, from the order\'s link.',
+  paid: 'The factory confirmed the payment, made to it directly. Steps follow in steps[] as it reports them.',
+  accepted_by_factory: 'The factory accepted the order. Steps follow in steps[] as it reports them.',
+  in_production: 'The factory reports the boards in production.',
+  shipped: 'The factory shipped the boards: tracking holds the carrier and the number. The user confirms receipt on the order\'s link.',
+  delivered: 'Delivered: actual_delivery_date is the date of receipt, delivery_gap_days its gap with the promised date.',
+  refused: 'The order is closed: see the history for the reason (sanctions lists, or the factory declined it). AtomX took no money, so it refunds none.',
+  cancelled: 'The order is cancelled: see the history for the reason. AtomX took no money, so it refunds none.',
+} as const;
+
+/** A firm quote of the sandbox, wherever its order shows it. */
+export const SIMULATED_PRICE_EN = 'Sandbox: this firm price is simulated, no factory holds it.';
 
 /** The sandbox's meanings (atx_test_ key): the whole path runs, nothing is sent to a factory, nothing is paid. */
 export const SANDBOX_MEANING_EN = {

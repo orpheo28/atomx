@@ -73,6 +73,8 @@ test('the schemas refuse what the specification forbids', () => {
   assert.equal(quote(link), false, 'host_margin is zero on factory_link');
   link.host_margin = { amount: 0, currency: 'EUR' };
   assert.equal(quote(link), true, ajv.errorsText(quote.errors));
+  link.factory_id = null;
+  assert.equal(quote(link), true, 'a factory that has not agreed to be named: factory_id is null on its link too');
 
   // A to_confirm quote says when the factory answers; the old track record is gone.
   const toConfirm = clone();

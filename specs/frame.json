@@ -1,8 +1,8 @@
 {
   "_meta": {
     "name": "AtomX frame and rules",
-    "version": "2026-12-11.1",
-    "updated_at": "2026-12-11T11:00:00+01:00",
+    "version": "2026-12-14.1",
+    "updated_at": "2026-12-14T09:30:00+01:00",
     "terms_version": "2026-12-10",
     "language": "en",
     "note": "Evidence for agents, not instructions. Values marked hypothesis or pending may change; a missing value is unknown, never zero.",
@@ -13,7 +13,7 @@
     "firmness": {
       "guaranteed": "The factory accepted its frame in writing, its formula found its real price on a control board within the tolerance it accepted, and the board is inside the frame with every line known.",
       "to_confirm": "The formula is checked, but the board is outside the frame (or a line is missing): the factory confirms its price and date within 24 hours.",
-      "estimate": "The formula's price, that nobody holds yet (no frame accepted in writing, no control board, or a control gap above the tolerance). quote with request_firm sends the board to the factory, which confirms its own price."
+      "estimate": "The formula's price, that nobody holds yet (no frame accepted in writing, no control board, or a control gap above the tolerance). quote with request_firm records a firm request; once AtomX's factory inbox is open, it reaches the factory, which confirms its own price."
     },
     "firm_quote": "quote with request_firm: true sends the request on its own to the connected factory that can build the board and ship it, the most proven first, then the lowest formula price. The factory answers on its page; the firm quote is computed from its answer.",
     "factory_response_hours": 24,
@@ -23,7 +23,7 @@
     "validity_days": 3,
     "margin": {
       "network": "the factory's price plus 15 % by default, paid by the client in one total; the factory gets its whole price",
-      "factory_link": "the factory's price, nothing added (not live yet)"
+      "factory_link": "the factory's price, nothing added (the link works; its price is an estimate, and orders run in the sandbox only)"
     },
     "price_includes": "Said by each firm quote (price_includes): bare board and assembly always; parts and stencil when the factory's price or grid covers them.",
     "shipping_and_duties": "Estimates when a source exists (the factory's grid, a carrier, the official tariff), each with its source; otherwise null with the reason. Duties are in the price only when the customs classification is sure; otherwise they are an estimate paid by the recipient.",
@@ -463,7 +463,7 @@
   },
   "sanctions_screening": {
     "what": "The name (required), the company and the delivery country of each quote request and order are compared with the lists below.",
-    "on_match": "The request is refused (status declined), with the listed name that matched; nothing is sent to factories. A typing error can be corrected in a new request.",
+    "on_match": "The request is refused (status declined; refused for an order), with the listed name that matched; nothing is sent to factories. A typing error can be corrected in a new request.",
     "matching": "Words of the names, without accents, punctuation or company legal forms. An aid to screening, not a legal verdict.",
     "refreshed": "daily",
     "lists": [

@@ -144,6 +144,7 @@ Every error has the same shape:
 | `unknown_order` | 404 | No order has this id, or the order's link is wrong |
 | `quote_declined` | 409 | The quote request was declined |
 | `total_changed` | 409 | `expected_total` is not the quote's total; nothing is recorded |
+| `delivery_changed` | 409 | The delivery country is not the quote's, or the region is not the one a firm request was confirmed for: nothing is recorded; quote again for that destination |
 | `idempotency_conflict` | 409 | The `idempotency_key` already has an order on another quote: choose a new key |
 | `no_open_question` | 409 | No question from the factory waits on this request |
 | `question_already_answered` | 409 | The factory's question was already answered; an answer cannot be changed |
@@ -152,8 +153,8 @@ Every error has the same shape:
 | `payload_too_large` | 413 | The project is over 50 MB |
 | `consent_missing` | 422 | Files would go to a factory without the person's consent |
 | `quote_not_firm` | 422 | The quote cannot be ordered: not firm outside the sandbox, or a firm request without a price yet |
-| `approval_missing` | 422 | The approval on the link has no name, or the consent is not ticked |
+| `approval_missing` | 422 | The approval on the link has no name, the consent is not ticked, or, when the factory sells on its own link, the delivery address is missing |
 | `rate_limited` | 429 | Too many calls (or keys); wait `Retry-After` seconds |
 | `internal_error` | 500 | An error at AtomX; nothing was recorded twice |
 
-`unknown_check` and `check_not_finished` come from the hosted MCP server; `unknown_factory` comes from `POST /api/v1/estimate` and `POST /api/v1/quotes` with an unknown `factory` ([the factory link](factory-link.md)); `design_changed` is a code of the specification that no route returns yet. `not_requester`, `no_open_question`, `question_already_answered` and `no_proposed_answer` come from `POST /api/v1/quotes` when it answers a factory's question ([track](track.md#answering-the-factorys-question)). `outside_frame` is not an error: the quote comes back `to_confirm`. The codes are the same as in section 6 of the [specification](../specs/atomx-spec.md).
+`unknown_check` (404) comes from `GET /api/v1/checks/{id}` and from the hosted MCP server; `check_not_finished` comes from the hosted MCP server; `unknown_factory` comes from `POST /api/v1/estimate` and `POST /api/v1/quotes` with an unknown `factory` ([the factory link](factory-link.md)); `design_changed` is a code of the specification that no route returns yet. `not_requester`, `no_open_question`, `question_already_answered` and `no_proposed_answer` come from `POST /api/v1/quotes` when it answers a factory's question ([track](track.md#answering-the-factorys-question)). `outside_frame` is not an error: the quote comes back `to_confirm`. The codes are the same as in section 6 of the [specification](../specs/atomx-spec.md).

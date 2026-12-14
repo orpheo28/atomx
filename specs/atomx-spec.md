@@ -1,10 +1,10 @@
 # AtomX specification 0.1 (draft)
 
-Version 0.1-draft, revision 23, 11 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
+Version 0.1-draft, revision 25, 14 Dec. 2026. Three objects (factory, quote, order) and four calls (`check`, `quote`, `order`, `track`). It says how an electronics factory becomes orderable by an AI agent, and what each side can rely on.
 
 **Changes from the first draft (revision 1):** three levels of firmness (`guaranteed`, `to_confirm`, `estimate`); the factory answers within 24 calendar hours; two channels (`factory_link`, `network`); the factory's proven status, computed by the host (it replaces `track_record`); the `unknown` list; duties included or paid by the receiver; suggested changes in the order of the product; the MCP tools named after the four verbs. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
-**Status.** This is a draft. The live service (`app.getatomx.com`, MCP server 0.4.3) answers the four calls as MCP tools. No person at AtomX prices, reviews or routes a request: the price comes from a factory's formula, and it stays an `estimate` while the factory has not accepted its frame in writing; the factory answers a firm request on its own page; nothing is paid or made yet: without a key the service is live and stops before payment; with an `atx_test_` key the whole path runs in a sandbox. Section 9 says what is live and what is planned. A missing value is unknown, never zero.
+**Status.** This is a draft. The live service (`app.getatomx.com`, MCP server 0.4.4) answers the four calls as MCP tools. No person at AtomX prices, reviews or routes a request: the price comes from a factory's formula, and it stays an `estimate` while the factory has not accepted its frame in writing; the factory answers a firm request on its own page; nothing is paid or made yet: without a key the service is live and stops before payment; with an `atx_test_` key the whole path runs in a sandbox. Section 9 says what is live and what is planned. A missing value is unknown, never zero.
 
 Machine-readable: [`schemas/`](schemas) (JSON Schema 2020-12; the quote and order schemas refer to definitions of the factory schema) and [`examples/`](examples) (fictional values, each validated against its schema: a `guaranteed` quote on the network, a `to_confirm` quote on a factory link). The public frame and delivery rules stay in [`frame.json`](frame.json) and [`quote-terms.md`](quote-terms.md).
 
@@ -199,7 +199,7 @@ A quote is the price of one board, one quantity, one factory or region, and one 
 | `drivers` | What moves this price: for example the number of different parts, the second side, an X-ray inspection |
 | `suggested_changes` | Changes that lower the price or the lead time (below) |
 | `outside_frame` | When `to_confirm`: the limits of the frame the board exceeds |
-| `factory_snapshot` | The factory's proven status at the time of the quote (section 2.5). `null` while only a region is named |
+| `factory_snapshot` | The factory's proven status at the time of the quote (section 2.5), given also while only a region is named |
 | `unknown` | The fields the host does not know, with the reason (section 6) |
 
 On `network`, `total` is the sum of the categories counted in it plus `host_margin`; on `factory_link`, the sum of the categories. Duties paid by the receiver are not in `total`.
@@ -379,6 +379,7 @@ Every error is one object, `{ "error": { "code": "…", "message": "…", "detai
 | --- | --- | --- |
 | `outside_frame` | 200 | Not an error: the quote is `to_confirm`, with the limits exceeded |
 | `total_changed` | 409 | `expected_total` differs from the quote's total |
+| `delivery_changed` | 409 | The delivery country is not the quote's, or the region is not the one a firm request was confirmed for: nothing is recorded; quote again for that destination |
 | `idempotency_conflict` | 409 | The `idempotency_key` already has an order on another quote: the same key replays only its own order |
 | `quote_expired` | 410 | `valid_until` is past: ask for a new quote |
 | `quote_not_firm` | 422 | The quote is `estimate` or `to_confirm`: it cannot be ordered yet |
@@ -421,7 +422,7 @@ Its registry entry then names its own `endpoint`. Its `proven_status` is still c
 
 ## 9. What is live on 12 Dec. 2026
 
-The MCP server 0.4.x names its tools after the four calls (since 0.4.0). The five tools of 0.3.0 stay as deprecated aliases until 0.5.0: they take the same inputs and return the same outputs as in 0.3.0.
+The MCP server 0.4.x names its tools after the four calls (since 0.4.0). The five tools of 0.3.0 stay as deprecated aliases until 0.5.0: they take the same inputs and answer as the call they stand for (`place_order` follows `order`).
 
 | Call | MCP tool (0.4.x) | Deprecated alias | Live | Not yet |
 | --- | --- | --- | --- | --- |
@@ -430,11 +431,11 @@ The MCP server 0.4.x names its tools after the four calls (since 0.4.0). The fiv
 | `order` | `order` | `place_order` | The order of a recorded quote, with `expected_total` and `idempotency_key`, in `awaiting_approval`, and its `approval_url`; the user approves on the link, then the order stays `approved`. Errors `total_changed`, `quote_expired`, `consent_missing`, `country_excluded`. Payment on the link, the purchase order to the factory, its steps, the receipt and `delivery_gap_days` are built and off on this host (revision 20); on `factory_link`, the factory's own invoice, payment and steps run in the sandbox only, with a simulated factory (revision 21) | Payment, sending to the factory, in production |
 | `track` | `track` | `order_status` | Status and history of a check, a quote request or an order; for an order, the order of this specification (`GET /api/v1/orders/{id}`), the steps read from the factory's replies (`steps[].source`), `expected_delivery` and `delay` | Listing the caller's orders |
 
-Nothing is paid: the path stops after approval, before payment, except in the sandbox on `factory_link`, where a simulated factory plays the invoice, the payment and the steps up to delivery. In the sandbox, an `estimate` can be ordered to try the path: `expected_total` is then its `total`, or its `partial_total` (`amount` and `currency`) while `total` is `null` (`_meta.orderable_total` gives the same amount, for the clients of server 0.4.0). The registry is live (`GET /api/v1/factories`, and the page `/usines`): it lists the factories connected on a given day, and none at all when no formula is loaded; a factory stays unnamed until it agrees in writing. After them it lists the factories that accepted their record (`listed`, section 2.5): declared capabilities with their source, no price. Each connected factory has its quote link (`quote_url`, the page `/f/<id>`), and `quote` takes `factory`, the link's id: this factory only, on `factory_link`, with `host_margin` zero; the order of such a quote carries `channel: factory_link`.
+Nothing is paid: the path stops after approval, before payment, except in the sandbox on `factory_link`, where a simulated factory plays the invoice, the payment and the steps up to delivery. In the sandbox, an `estimate` can be ordered to try the path: `expected_total` is then its `total`, or its `partial_total` (`amount` and `currency`) while `total` is `null` (`_meta.orderable_total` gives the same amount, for the clients of server 0.4.0). The registry is live (`GET /api/v1/factories`, and the page `/usines`): it lists the factories connected on a given day, and none at all when no formula is loaded; a factory stays unnamed until it agrees in writing. After them it lists the factories that accepted their record (`listed`, section 2.5): declared capabilities with their source, no price. Each connected factory has its quote link (the page `/f/<id>`; listed as `quote_url` once the factory has accepted its frame in writing, `null` before), and `quote` takes `factory`, the link's id: this factory only, on `factory_link`, with `host_margin` zero; the order of such a quote carries `channel: factory_link`.
 
 ## 10. Not in this specification
 
-The choice of factory for a board, the purchase and holding of parts, payment, the raw delivery data, the host's margin rate, and the values of every formula. These stay with the host.
+The choice of factory for a board, the purchase and holding of parts, payment, the raw delivery data, and the values of every formula. These stay with the host.
 
 ## 11. Versions
 

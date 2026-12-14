@@ -24,7 +24,7 @@ info:
     - The registry of factories is `GET /api/v1/factories`.
 
     **A factory's own quote link.** Each connected factory has a quote link, `https://app.getatomx.com/f/<id>` (its
-    `quote_url` in the registry), that it puts on its site for its own customers. The same link for agents: `factory`
+    `quote_url` in the registry once it has accepted its frame in writing, `null` before), that it puts on its site for its own customers. The same link for agents: `factory`
     with that id in `POST /api/v1/estimate` and `POST /api/v1/quotes` prices and asks this factory only, on the
     `factory_link` channel of the specification (section 2.4): the factory sells, and the total is its price with
     nothing added (`host_margin` is zero). Without `factory`, the network: every connected factory, and the total is
@@ -422,7 +422,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "409":
-          description: "`total_changed`: the quote's total is not `expected_total`; show the user the new total and order again. `idempotency_conflict`: the `idempotency_key` already has an order on another quote; choose a new key. `quote_declined` (0.3 alias): the quote request was declined."
+          description: "`total_changed`: the quote's total is not `expected_total`; show the user the new total and order again. `delivery_changed`: `shipping_country` is not the quote's `delivery_country` (or `shipping_region` is not the region of the firm request): quote again for that destination. `idempotency_conflict`: the `idempotency_key` already has an order on another quote; choose a new key. `quote_declined` (0.3 alias): the quote request was declined."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -549,7 +549,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "422":
-          description: "`approval_missing`: no name, or the consent is not ticked or not the text shown."
+          description: "`approval_missing`: no name, the consent is not ticked or not the text shown, or, when the factory sells on its own link, no delivery address."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -905,6 +905,7 @@ components:
         | `check_not_finished` | 409 |
         | `quote_declined` | 409 |
         | `total_changed` | 409 |
+        | `delivery_changed` | 409 |
         | `idempotency_conflict` | 409 |
         | `design_changed` | 409 |
         | `no_open_question` | 409 |
@@ -918,7 +919,8 @@ components:
         | `rate_limited` | 429 |
         | `internal_error` | 500 |
 
-        `unknown_check` and `check_not_finished` are returned by the hosted MCP server, not by these routes.
+        `unknown_check` is returned by `GET /api/v1/checks/{id}` and by the hosted MCP server; `check_not_finished` by the
+        hosted MCP server only.
         `unknown_factory` is returned by `POST /api/v1/estimate` and `POST /api/v1/quotes` for an unknown `factory`.
         `design_changed` is a code of the specification that no route returns yet. `not_requester`, `no_open_question`,
         `question_already_answered` and `no_proposed_answer` are returned by `POST /api/v1/quotes` when it answers a
@@ -936,6 +938,7 @@ components:
         - check_not_finished
         - quote_declined
         - total_changed
+        - delivery_changed
         - idempotency_conflict
         - design_changed
         - no_open_question
@@ -1061,10 +1064,10 @@ components:
                       kind: { type: string, enum: [ standard, named_part, footprint_model ] }
                       text:
                         type: string
-                        description: What AtomX proposes, in French
+                        description: What AtomX proposes, in English
                       marker:
                         type: string
-                        description: '"proposée, pièce choisie par AtomX à l’achat" (standard specification) or "à confirmer"'
+                        description: '"proposed specification, for you to approve" (standard specification) or "to confirm"'
                       missing:
                         type: array
                         description: What the user still has to say for this line
@@ -1202,10 +1205,10 @@ components:
                   source: { type: string, enum: [ kicad-happy, kicad, atomx ] }
                   title:
                     type: string
-                    description: French, as on the page
+                    description: The original French text; title_en and reason_en give it in English
                   reason:
                     type: string
-                    description: French, as on the page
+                    description: The original French text; title_en and reason_en give it in English
                   title_en: { type: string }
                   reason_en: { type: string }
                   refs:
@@ -1292,7 +1295,7 @@ components:
             finest_pitch_mm: { type: [ number, "null" ] }
         starting_frame:
           type: [ object, "null" ]
-          description: Whether the board fits the starting frame of the guaranteed price (a hypothesis; French). No price is computed in any case.
+          description: Whether the board fits the starting frame of the guaranteed price (a hypothesis). No price is computed in any case.
           required: [ verdict, headline, hypothesis ]
           additionalProperties: false
           properties:
@@ -1919,7 +1922,7 @@ components:
             executed: { type: boolean, description: "`true` once the order went to its factory (in the sandbox: the simulated factory)" }
             charged: { type: boolean, description: "`true` while the order is paid to the host and not refunded (in the sandbox or in test mode, no money moved); always `false` in the factory mode, paid to the factory" }
             factory_label: { type: [string, "null"], description: "`Sandbox factory` for the sandbox's demonstration factory, which exists in the sandbox only" }
-            quote_status: { type: [string, "null"] }
+            quote_status: { type: [string, "null"], description: "The firmness of the ordered quote: `guaranteed`, `to_confirm` or `estimate`; `simulated` for a firm quote of the sandbox, computed as if the factory had accepted: no factory holds it" }
             waiting_for:
               enum: [user, factory, payment, delivery, null]
               description: "Who the order waits for: `user` (approval on its link), `payment` (approved: paid on the same link where the host opened payment, otherwise not open yet), `factory` (paid: the factory accepts and reports; or approved in the sandbox without payment: no factory receives it), `delivery` (shipped: the user confirms receipt). `null` once delivered or closed."

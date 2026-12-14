@@ -7,7 +7,7 @@
 
 ## Let AI agents order hardware.
 
-Your agent sends the board. It gets a firm price from the factory's own formula, and orders when you approve. The boards arrive on the date.<br>
+Your agent checks the board, gets the price from the factory's own formula, and orders when you approve.<br>
 **Pilot: one factory. Prices are estimates until it accepts its frame in writing.**
 
 ### AtomX connects electronics factories to AI agents.<br>Your team gets a firm price and its boards delivered; the factory gets a complete, paid order.
@@ -154,7 +154,7 @@ The MCP server runs on your computer. It reads your KiCad project in place, with
 | Tool | What leaves your machine |
 | --- | --- |
 | `check` | Nothing. |
-| `quote` | The price variables read from the board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number). No file, no reference designator, no project name. With `request_firm: true`, also the project's KiCad files (project, board, schematics, libraries, 3D models, licence; no notes, no other file), **only after you agree** that they go to the factories selected for your quote, one at a time (no factory has signed a confidentiality agreement yet). For a public GitHub project, only its link. |
+| `quote` | The price variables read from the board (size, layers, parts, feeder positions, solder joints, sides, through-hole parts, large parts, inspection, finish, copper) and the BOM lines (quantity, value, footprint, part number, manufacturer, status). No file, no reference designator, no project name. With `request_firm: true`, also the project's KiCad files (project, board, schematics, libraries, 3D models, licence; no notes, no other file), **only after you agree** that they go to the factories selected for your quote, one at a time (no factory has signed a confidentiality agreement yet). For a public GitHub project, only its link. |
 | `order`, `track` | The ids and the fields you give. |
 
 These three tools call the AtomX service at `https://app.getatomx.com` (set `ATOMX_API_URL` to change it). Each answer says what was sent (`sent_to_atomx`, `files_sent`). Details: [docs/privacy.md](docs/privacy.md).
@@ -271,7 +271,7 @@ A client that speaks Streamable HTTP can use the hosted server instead:
 <details>
 <summary><b>Hosted server, nothing to install</b></summary>
 
-`https://mcp.getatomx.com/mcp` (Streamable HTTP). It reads public GitHub projects only, never a folder on your machine. The same check runs at [app.getatomx.com](https://app.getatomx.com), which also reads Gerber, BOM and placement files from other tools (Altium, Eagle, Fusion).
+`https://mcp.getatomx.com/mcp` (Streamable HTTP). It reads public GitHub projects only, never a folder on your machine. The same check runs at [app.getatomx.com](https://app.getatomx.com), which also takes a KiCad project as a `.zip`, or a `.kicad_pcb` file.
 
 </details>
 
@@ -284,7 +284,7 @@ The pre-order checks use [kicad-happy](https://github.com/aklofas/kicad-happy) (
 
 **Skills.** [`skills/atomx/`](skills/atomx/SKILL.md) tells any agent how to read a check, report it and request a quote. [`skills/text-to-cad/atomx/`](skills/text-to-cad/atomx/SKILL.md) is the same skill for [text-to-cad](https://github.com/earthtojake/text-to-cad), with its `cad` tool.
 
-**Update and remove.** `atomx-mcp@0.4.3` pins a version; `atomx-mcp@latest` takes the newest each time the client starts it. To remove AtomX, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`. More in [docs/install.md](docs/install.md).
+**Update and remove.** `atomx-mcp@0.4.4` pins a version; `atomx-mcp@latest` takes the newest each time the client starts it. To remove AtomX, delete the `atomx` entry from your client (`claude mcp remove atomx` in Claude Code) and the folder `~/.atomx`. More in [docs/install.md](docs/install.md).
 
 ### Settings
 
@@ -347,7 +347,7 @@ Today no factory has accepted its frame in writing: every price is an `estimate`
 
 ## The specification
 
-[`specs/atomx-spec.md`](specs/atomx-spec.md), version 0.1, a draft (revision 23, 11 Dec. 2026): how an electronics factory becomes orderable by an AI agent. Changes: [`specs/CHANGELOG.md`](specs/CHANGELOG.md).
+[`specs/atomx-spec.md`](specs/atomx-spec.md), version 0.1, a draft (revision 25, 14 Dec. 2026): how an electronics factory becomes orderable by an AI agent. Changes: [`specs/CHANGELOG.md`](specs/CHANGELOG.md).
 
 | Object | What it holds | Schema |
 | --- | --- | --- |
@@ -452,7 +452,7 @@ Nowhere, for a check made by the local server (the hosted server and the browser
 <details>
 <summary><b>My board is not in KiCad.</b></summary>
 
-The MCP server reads KiCad projects (8, 9 and 10). In the browser, [app.getatomx.com](https://app.getatomx.com) also reads Gerber, BOM and placement files from Altium, Eagle, Fusion and other tools.
+KiCad projects only for now, on your machine, on the hosted server and in the browser ([what is read](docs/check.md)). Altium, Eagle, Fusion and Gerber files are not read yet.
 
 </details>
 

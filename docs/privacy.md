@@ -7,7 +7,7 @@ The MCP server runs on your computer. It reads your project in place and never m
 | Tool | Sent to AtomX |
 | --- | --- |
 | `check` | Nothing. For a GitHub project, your machine downloads the public repository from GitHub; AtomX is not called |
-| `quote` | The price variables read in the board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number, manufacturer, status). No file, no reference designator, no project name |
+| `quote` | The price variables read in the board (size, layers, parts, feeder positions, solder joints, sides, through-hole parts, large parts, inspection, finish, copper) and the BOM lines (quantity, value, footprint, part number, manufacturer, status). No file, no reference designator, no project name |
 | `quote` with `request_firm: true` | Also, only with your consent: for a local folder, its KiCad files (project, board, schematics, libraries, design rules, 3D models, licence), zipped; never notes, CSV, JSON, Markdown or archives. For a GitHub project, its link only. Plus the fields you give: quantity, delivery country, name, and optionally email, company, date, notes, answers |
 | `order` | The quote id and the fields you give |
 | `track` | The id, for a quote request or an order; a check made on your machine is answered there |

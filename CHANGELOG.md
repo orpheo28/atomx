@@ -2,7 +2,26 @@
 
 All notable changes to this repository are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the npm package `atomx-mcp` follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); before 1.0.0, a minor version can break things, and says so here.
 
-**Two numbers.** This file follows the package `atomx-mcp` (0.4.3). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
+**Two numbers.** This file follows the package `atomx-mcp` (0.4.4). The [specification](specs/atomx-spec.md) has its own number, 0.1-draft, and its own [changelog](specs/CHANGELOG.md): a new package does not change the specification, and the other way round.
+
+## [0.4.4] - 2026-12-14
+
+Texts that say what runs today, one fixed schema, and an order that keeps to its quote's destination. The tools, their inputs and what they send are those of 0.4.3.
+
+### Fixed
+- `quote.schema.json` accepts a quote on a factory's own link while the factory has not agreed to be named (`factory_id: null`); it refused it. Specification 0.1-draft, revision 24.
+- `order` refuses a delivery country that is not the quote's (`delivery_changed`, 409), on the AtomX network and on a factory's own link; so does a region other than the one a firm request gave. Quote again for that destination: the total, its shipping and its duties were for the first one. Specification 0.1-draft, revision 25.
+- In the sandbox, an order on a firm quote says that its price is simulated and that no factory holds it, in the answers of `order` and `track` (`_meta.quote_status: "simulated"`) and on its page. It read `guaranteed`.
+- `track`, for an order on a factory's own link: `status_meaning` says that the factory invoices and is paid directly. It spoke of an order that stays at AtomX and of a refund by AtomX.
+- The proposals quoted in the package's README and in the skills are in English, as the server gives them.
+
+### Changed
+- The server's instructions no longer say that AtomX buys the parts and ships the boards: nothing is made, bought or shipped yet. `quote` and its `request_firm` say that a firm request is recorded, and reaches a factory only once AtomX's factory inbox is open. `order` and `track` say that, on a factory's own link, the sandbox's simulated factory plays the order to delivery.
+- On the hosted server, `quote` without a `check_id` says to call `check` first. `estimate_price` (deprecated) says that it records a quote when a delivery country is given.
+- What `quote` sends is listed in full: feeder positions, large parts and copper among the price variables; manufacturer and status in the BOM lines. Nothing more is sent than in 0.4.3.
+- The skills accept no defense or controlled board, and no longer promise a factory outside China.
+- The package's README says that payment does not exist yet, and what a firm quote includes.
+- The repository's README promises no firm price and no delivery date today, and no longer says that the browser reads Altium, Eagle, Fusion or Gerber files: KiCad only for now.
 
 ## [0.4.3] - 2026-12-11
 
@@ -102,4 +121,8 @@ The first public release. No earlier version was published on npm.
 
 The state of the repository when it became public, on 8 Dec. 2026: the MCP server running on the user's machine, with five tools (`check_manufacturability`, `estimate_price`, `request_firm_quote`, `place_order`, `order_status`), AtomX Check, the skills, and the public frame and quote terms.
 
+[0.4.4]: https://github.com/orpheo28/atomx/releases/tag/v0.4.4
+[0.4.3]: https://github.com/orpheo28/atomx/releases/tag/v0.4.3
+[0.4.2]: https://www.npmjs.com/package/atomx-mcp/v/0.4.2
+[0.4.1]: https://github.com/orpheo28/atomx/releases/tag/v0.4.1
 [0.4.0]: https://github.com/orpheo28/atomx/releases/tag/v0.4.0

@@ -31,7 +31,7 @@ The server runs on your computer. It reads your KiCad project in place, with the
 | Tool | What leaves your machine |
 | --- | --- |
 | `check` | Nothing. |
-| `quote` | The price variables read in the board (size, layers, parts, solder joints, sides, through-hole parts, inspection, finish) and the BOM lines (quantity, value, footprint, part number). No file, no reference designator, no project name. With `request_firm: true`, also the project's KiCad files (project, board, schematics, libraries, 3D models, licence; no notes, no other file), **only after you agree** that they go to the factories selected for your quote, one at a time (no factory has signed a confidentiality agreement yet). For a public GitHub project, only its link. |
+| `quote` | The price variables read in the board (size, layers, parts, feeder positions, solder joints, sides, through-hole parts, large parts, inspection, finish, copper) and the BOM lines (quantity, value, footprint, part number, manufacturer, status). No file, no reference designator, no project name. With `request_firm: true`, also the project's KiCad files (project, board, schematics, libraries, 3D models, licence; no notes, no other file), **only after you agree** that they go to the factories selected for your quote, one at a time (no factory has signed a confidentiality agreement yet). For a public GitHub project, only its link. |
 | `order`, `track` | The ids and the fields you give. |
 
 These three tools call the AtomX service at `https://app.getatomx.com` (`ATOMX_API_URL` to change it). Each answer says what was sent (`sent_to_atomx`, `files_sent`).

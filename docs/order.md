@@ -49,11 +49,13 @@ Refusals, and nothing is recorded:
 | Code | HTTP | When |
 | --- | --- | --- |
 | `total_changed` | 409 | The quote's total is no longer `expected_total`: show the user the new total |
+| `delivery_changed` | 409 | The order is for another country than the quote, or another region than the firm request: quote again for that destination |
 | `quote_expired` | 410 | The quote is past its `valid_until` |
 | `quote_not_firm` | 422 | The quote is not firm (outside the sandbox), or a firm request has no price yet: follow it with [`track`](track.md) |
 | `consent_missing` | 422 | `consent_files_to_factory` is not `true` |
 | `country_excluded` | 403 | AtomX does not deliver to the shipping country ([quote](quote.md#delivery-countries)) |
 | `unknown_quote` | 404 | No quote has this id, in this mode |
+| `idempotency_conflict` | 409 | The `idempotency_key` already has an order on another quote: choose a new key |
 
 Planned, in the [specification](../specs/atomx-spec.md#5-the-order): payment in full at the order; then the order goes to the factory complete and paid, and the factory reports its steps.
 

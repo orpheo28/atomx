@@ -10,7 +10,7 @@ It returns:
 
 - the `status`, and what that status means (`status_meaning`);
 - the firm quote once there is one (`quote`: price, currency, what is included, delivery date, valid until);
-- the linked requests and the history (`events`: when, which status, a note, and who: `client`, `mcp`, `api`, `atomx` or the factory).
+- the linked requests and the history (`history`: `at`, `status`, `note`, and `actor`: who did it, such as the client, the MCP server, the API, AtomX or the factory).
 
 Over HTTP, the same answer is at `GET /api/v1/requests/{id}` ([HTTP API](api.md)). A check made on your machine is answered on your machine; quote requests and orders are answered by the AtomX service.
 

@@ -14,7 +14,7 @@ npm run typecheck
 npm test
 ```
 
-With KiCad 8, 9 or 10 installed, `npm run examples` checks the three example projects and compares them with the recorded result; `npm run vendor` fetches kicad-happy and InteractiveHtmlBom at their pinned commits for the pre-order checks.
+With KiCad 8, 9 or 10 installed, `npm run examples` checks the five example projects and compares them with the recorded result; `npm run vendor` fetches kicad-happy and InteractiveHtmlBom at their pinned commits for the pre-order checks.
 
 Run the server from the sources in your client: `node packages/mcp/src/stdio.ts` instead of `npx -y atomx-mcp`.
 

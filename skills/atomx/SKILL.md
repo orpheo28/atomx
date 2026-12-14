@@ -146,7 +146,7 @@ aliases, until 0.5.0; use the verbs.
   (required: the name of the person asking), the `answers` (question `id` -> answer; the `proposed`
   answer when the person accepts it), and if they give them `contact_email`, `company`,
   `target_delivery_date`, `notes`. Without a `check_id`, give `github_url`, `archive_url` (a .zip) or
-  `local_path`.
+  `local_path`; on the hosted server, call `check` first: it needs the `check_id`.
 - **What it returns**: the price now in `estimate` and, beside it, `firm_request`: `quote_request_id`,
   `status` (`received`, `waiting_factory`, or `factory_inbox_off` while AtomX's factory inbox is closed:
   the request is recorded, no factory has it and no date is promised),
